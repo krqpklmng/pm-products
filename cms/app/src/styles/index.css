@@ -1,0 +1,11 @@
+@import "tailwindcss";
+@import "@pm/ui/tokens.css";
+@source "../../../packages/ui/src";
+
+@media print {
+  /* Receipts. A report print (body.print-report) uses analytics/print.css instead. */
+  body:not(.print-report) * { visibility: hidden; }
+  body:not(.print-report) #receipt, body:not(.print-report) #receipt * { visibility: visible; }
+  body:not(.print-report) #receipt { position: fixed; inset: 0 auto auto 0; width: 72mm; max-width: none; color: #000; }
+  dialog::backdrop { display: none; }
+}

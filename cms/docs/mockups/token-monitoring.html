@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Token monitoring mockup</title>
+<style>
+:root{--accent:#15803d;--soft:#eaf6ee;--fill:#f2f3f5;--ink:#111827;--muted:#5b6370;--line:rgb(17 24 39/.1);--out:#15803d;--write:#0a63f6;--read:#d97706}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#fff;font:16px/1.5 "Inter Variable",Inter,"Segoe UI",sans-serif}
+h1,h2,p{margin:0}.shell{display:flex;min-height:100vh}
+aside{width:248px;flex:none;border-right:1px solid var(--line);padding:16px 12px}
+.brand{padding:0 8px 16px;font-weight:600;line-height:1.3}.brand span{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+aside a{display:flex;align-items:center;height:44px;padding:0 12px;border-radius:10px;font-size:15px;color:inherit;text-decoration:none}
+aside a[aria-current]{background:var(--soft);color:var(--accent);font-weight:600}
+main{flex:1;min-width:0}.page{max-width:1024px;margin:auto;padding:24px 32px 48px}
+.mock{background:#fff7ed;color:#9a3412;font-size:14px;padding:8px 32px}
+h1{font-size:26px;letter-spacing:-.02em;font-weight:600;line-height:1.2}h2{font-size:18px;font-weight:600}
+.sub{color:var(--muted);font-size:14px}.card{border:1px solid var(--line);border-radius:16px;padding:24px}
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:32px;margin:24px 0 16px}
+.big{font-size:72px;font-weight:600;letter-spacing:-.04em;line-height:1.1}
+.facts{display:grid;gap:12px;align-content:center;border-left:1px solid var(--line);padding-left:32px;margin:0}
+.facts div{display:flex;justify-content:space-between;gap:16px}.facts dt{color:var(--muted)}.facts dd{margin:0;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 16px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.days{display:grid;gap:16px}.row{display:grid;grid-template-columns:56px 1fr 60px;gap:12px;align-items:center;font-size:14px}
+.bar{display:flex;gap:2px;height:20px}.bar span{height:100%}.bar span:last-child{border-radius:0 4px 4px 0}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}th{font-weight:500;color:var(--muted);text-align:left}th,td{padding:10px 0;border-bottom:1px solid var(--line)}tr:last-child td{border:0}
+td:not(:first-child),th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.fire{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:20px}.meter{height:8px;border-radius:4px;background:var(--soft);margin:8px 0;overflow:hidden}.meter i{display:block;height:100%;background:var(--accent)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline}
+.sample{font-size:13px;color:#9a3412}.foot{margin-top:16px}
+@media(max-width:767px){aside{display:none}.page{padding:24px 20px 96px}.mock{padding:8px 20px}.hero,.two,.fire{grid-template-columns:minmax(0,1fr)}.facts{border-left:0;border-top:1px solid var(--line);padding:20px 0 0}.big{font-size:52px}}
+</style></head><body><div class="shell">
+<aside><p class="brand">PickleManage<span>Licensing</span></p><nav aria-label="Main">
+<a href="#">Clients</a><a href="#">Expiring soon</a><a href="#">Payments</a><a href="#">Packages</a><a href="#">Products &amp; modules</a><a href="#">Devices &amp; system</a><a href="#" aria-current="page">Token monitoring</a></nav></aside>
+<main><p class="mock">Design mockup. Claude figures are real. Firebase figures are samples until connected.</p>
+<div class="page"><div class="head"><h1>Token monitoring</h1><p class="sub">Nov 24 to 26, 2026. Today is partial.</p></div>
+
+<section class="card hero"><div><p class="sub">Claude usage value at API list prices</p><p class="big" id="usd">$75.21</p><p class="sub">AI used to build PickleManage. This is not an invoice.</p></div>
+<dl class="facts"><div><dt>Tokens processed</dt><dd>157.8M</dd></div><div><dt>Claude responses</dt><dd>484</dd></div><div><dt>Average per day</dt><dd>$25.07</dd></div><div><dt>30 days at this pace</dt><dd>$752 projected</dd></div></dl></section>
+
+<div class="two"><section class="card"><h2>Value by day</h2>
+<p class="legend"><span><i style="background:var(--out)"></i>Output</span><span><i style="background:var(--write)"></i>Cache writes</span><span><i style="background:var(--read)"></i>Cache reads</span></p><div class="days" id="days"></div></section>
+<section class="card"><h2>Where the tokens went</h2><table><thead><tr><th>Type</th><th>Tokens</th><th>Value</th></tr></thead><tbody>
+<tr><td>Cache reads</td><td>153,724,321</td><td>$30.74</td></tr><tr><td>Cache writes</td><td>3,129,897</td><td>$25.04</td></tr><tr><td>Output</td><td>971,199</td><td>$19.42</td></tr><tr><td>Input</td><td>1,138</td><td>&lt;$0.01</td></tr></tbody></table></section></div>
+
+<section class="card"><div class="head"><h2>Firebase utilization</h2><span class="sample">Sample values, not connected</span></div>
+<p class="sub">Project picklepos-1da7b. Billing is off, so the current Firebase charge is $0.</p>
+<div class="fire"><div><p class="sub">Firestore reads today</p><p><b>18,400</b> of 50,000</p><div class="meter" role="meter" aria-label="Firestore reads, sample" aria-valuemin="0" aria-valuemax="50000" aria-valuenow="18400"><i style="width:36.8%"></i></div></div>
+<div><p class="sub">Firestore writes today</p><p><b>3,200</b> of 20,000</p><div class="meter" role="meter" aria-label="Firestore writes, sample" aria-valuemin="0" aria-valuemax="20000" aria-valuenow="3200"><i style="width:16%"></i></div></div>
+<div><p class="sub">Stored data</p><p><b>0.22</b> of 1 GiB</p><div class="meter" role="meter" aria-label="Stored data, sample" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.22"><i style="width:22%"></i></div></div></div></section>
+<p class="sub foot">Claude source: Claude Code logs for PicklePOS on one computer. Opus 5.5 rates per million: input $4, output $20, 1-hour cache write $8, cache read $0.20.</p>
+</div></main></div>
+<script>
+const D=[["Nov 24",9.57,11.12,18.58],["Nov 25",6.46,8.84,8.94],["Nov 26",3.40,5.08,3.23]],names=["Output","Cache writes","Cache reads"],colors=["--out","--write","--read"];
+const total=[39.27,24.24,11.71],box=document.getElementById("days");
+D.forEach((d,i)=>{const r=document.createElement("div");r.className="row";r.innerHTML=`<span>${d[0]}</span><div class="bar" role="img" aria-label="${names.map((n,k)=>n+" $"+d[k+1].toFixed(2)).join(", ")}">${names.map((n,k)=>`<span title="${n}: $${d[k+1].toFixed(2)}" style="background:var(${colors[k]});width:${d[k+1]/39.27*100}%"></span>`).join("")}</div><b class="n">$${total[i].toFixed(2)}</b>`;box.append(r)});
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches){const e=document.getElementById("usd"),s=performance.now();const f=t=>{const p=Math.min(1,(t-s)/1200);e.textContent="$"+(75.21*(1-(1-p)**3)).toFixed(2);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f);setTimeout(()=>e.textContent="$75.21",1500)}
+</script></body></html>

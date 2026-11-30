@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.wrangler/
+.env
+.env.local
+.env.usage
+*.log
+.superpowers/
+.dev.vars
+service-account*.json

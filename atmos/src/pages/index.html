@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATMOS · Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0D1411; --navy-deep:#0D1411;
+    --gold:#3F8A22; --orange:#E07A12; --blue:#2F7FB0; --red:#B4232B;
+    --bg:#F5F6F3; --surface:#ffffff; --surface-2:#F7F8F6;
+    --text:#121A15; --muted:#5C665F; --border:#E2E5DF;
+    --ink:#0D1411; --signal:#6CC144; --signal-soft:#9FD47F; --green-strong:#2F6B19;
+    --shadow: 0 6px 20px rgba(38,42,38,0.08); --radius:14px;
+  }
+  html[data-theme="dark"]{
+    --gold:#6cc144; --bg:#0A100D; --surface:#141D18; --surface-2:#111814;
+    --text:#E8EEE9; --muted:#9AA89F; --border:#26322B; --green-strong:#4F9D2D;
+    --shadow: 0 6px 24px rgba(0,0,0,0.35);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;}
+  h1,h2,h3,.headline{font-family:'Space Grotesk',system-ui,sans-serif;}
+
+  header.top{
+    background:linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 100%);
+    color:#fff;padding:20px clamp(16px,4vw,40px);
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    position:relative;overflow:hidden;
+  }
+  header.top::after{content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;
+    background:radial-gradient(circle, rgba(79,157,45,0.25) 0%, transparent 70%);}
+  header.top .titles{position:relative;z-index:1;}
+  header.top h1{margin:0;font-size:clamp(19px,3vw,27px);font-weight:700;line-height:1.05;}
+  header.top .sub{margin-top:0;line-height:1.15;font-size:13px;color:#c3cdc3;font-weight:500;}
+  .top-actions{position:relative;z-index:1;display:flex;align-items:center;gap:14px;}
+  .btn-danger-ghost{background:rgba(187,20,33,0.18);color:#ffd7da;border:1px solid rgba(187,20,33,0.5);
+    padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;}
+  .btn-danger-ghost:hover{background:rgba(187,20,33,0.32);}
+  .btn-top{background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.3);
+    padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .btn-top:hover{background:rgba(255,255,255,0.22);}
+  .top-actions{flex-wrap:wrap;justify-content:flex-end;}
+  .modal.wide{max-width:760px;}
+  .snap-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);
+    border-radius:10px;background:var(--surface-2);margin-bottom:8px;}
+  .snap-title{font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .snap-meta{font-size:12px;color:var(--muted);margin-top:3px;}
+  .snap-actions{display:flex;gap:6px;flex:none;}
+  .snap-sec{margin-top:16px;}
+  .snap-sec h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);}
+  .snap-line{font-size:13.5px;padding:5px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:10px;}
+  .snap-line:last-child{border-bottom:none;}
+  .toggle-pill{width:56px;height:30px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);
+    border-radius:20px;position:relative;cursor:pointer;flex-shrink:0;}
+  .toggle-pill .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--gold);
+    transition:transform .2s ease;display:flex;align-items:center;justify-content:center;font-size:12px;}
+  html[data-theme="dark"] .toggle-pill .knob{transform:translateX(26px);background:var(--blue);}
+
+  nav.tabs{display:flex;gap:6px;max-width:1800px;margin:18px auto 0;padding:0 clamp(16px,4vw,40px);flex-wrap:wrap;}
+  nav.tabs button{background:var(--surface);border:1px solid var(--border);color:var(--muted);
+    padding:10px 18px;border-radius:10px 10px 0 0;font-family:'Inter',sans-serif;font-weight:600;
+    font-size:14px;cursor:pointer;border-bottom:none;position:relative;top:1px;}
+  nav.tabs button.active{color:var(--navy);border-bottom:1px solid var(--surface);background:var(--surface);
+    box-shadow:0 -3px 0 var(--gold) inset;}
+  html[data-theme="dark"] nav.tabs button.active{color:#fff;}
+
+  main{max-width:1800px;margin:0 auto;padding:20px clamp(16px,4vw,40px) 60px;border-top:1px solid var(--border);}
+  /* ---- Sponsors tab ---- */
+  .sp-layout{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:18px;align-items:start;}
+  @media(max-width:900px){.sp-layout{grid-template-columns:1fr;}}
+  .sp-stack{display:grid;gap:18px;}
+  .sp-card{padding:18px 20px;}
+  .sp-card h3{margin:0 0 4px;font-size:17px;}
+  .sp-card .sp-sub{margin:0 0 16px;}
+  .sp-card .field textarea{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 10px;font-size:14px;font-family:inherit;width:100%;resize:vertical;min-height:70px;}
+  .sp-card .sp-grid3 input{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 10px;font-size:14px;font-family:inherit;width:100%;}
+  .sp-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+  .field .sp-seg label{display:flex;align-items:center;justify-content:center;text-align:center;padding:9px 6px;border:1px solid var(--border);border-radius:8px;cursor:pointer;
+    font-size:13px;font-weight:600;color:var(--text);text-transform:none;letter-spacing:0;background:var(--surface-2);}
+  .sp-seg input{position:absolute;opacity:0;pointer-events:none;}
+  .field .sp-seg label:has(input:checked){background:var(--gold);border-color:var(--gold);color:#fff;}
+  .sp-seg label:focus-within,.sp-drop:focus-visible{outline:3px solid rgba(57,146,185,.5);outline-offset:2px;}
+  .sp-drop{border:1.5px dashed var(--border);border-radius:10px;padding:16px;text-align:center;cursor:pointer;color:var(--muted);font-size:13px;line-height:1.5;}
+  .sp-drop strong{color:var(--text);}
+  .sp-drop:hover,.sp-drop.over{border-color:var(--gold);}
+  .sp-preview{display:none;align-items:center;gap:12px;border:1px solid var(--border);border-radius:10px;padding:10px;}
+  .sp-preview.show{display:flex;}
+  .sp-img{width:110px;height:66px;border-radius:8px;background:#fff;display:grid;place-items:center;overflow:hidden;border:1px solid var(--border);flex:none;}
+  .sp-img img{max-width:100%;max-height:100%;object-fit:contain;}
+  .sp-actions{display:flex;gap:8px;flex-wrap:wrap;}
+  .sp-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .sp-tier{margin-bottom:20px;}
+  .sp-tier:last-child{margin-bottom:0;}
+  .sp-tier-h{display:flex;align-items:center;gap:10px;margin:0 0 10px;}
+  .sp-tier-h h4{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);}
+  .sp-pill{font-size:12px;font-weight:700;padding:1px 9px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);}
+  .sp-row{display:flex;align-items:center;gap:12px;padding:9px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--surface-2);}
+  .sp-row.editing{border-color:var(--gold);box-shadow:0 0 0 3px rgba(79,157,45,.18);}
+  .sp-thumb{width:60px;height:38px;border-radius:6px;background:#fff;border:1px solid var(--border);display:grid;place-items:center;overflow:hidden;flex:none;}
+  .sp-thumb img{max-width:100%;max-height:100%;object-fit:contain;}
+  .sp-thumb span{font-weight:800;font-size:14px;color:#6a706a;}
+  .sp-nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sp-tools{display:flex;gap:4px;align-items:center;flex:none;}
+  .sp-tools .btn-icon{color:var(--text);font-size:14px;}
+  .sp-tools .sp-del{color:var(--red);}
+  html[data-theme="dark"] .sp-tools .sp-del{color:#ff8a8f;}
+  .sp-empty{border:1px dashed var(--border);border-radius:10px;padding:14px;color:var(--muted);font-size:13px;text-align:center;}
+  .tvimg-box{height:200px;border-radius:10px;background:#000;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .tvimg-box img{max-width:100%;max-height:100%;object-fit:contain;display:none;}
+  .tvimg-box.has img{display:block;}
+  .tvimg-box.has span{display:none;}
+  .tvimg-box span{color:#9aa49a;font-size:13px;}
+  /* ---- Tab 4 · Playoffs ---- */
+  .po-toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;padding:14px 16px 2px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;}
+  .po-toolbar select{font-family:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);min-width:160px;}
+  .po-toolbar .seg button{padding:7px 14px;font-size:13.5px;}
+  .po-toolbar .btn{margin-bottom:14px;}
+  .po-bo-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .po-bo{display:flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:3px 4px 3px 10px;font-size:12.5px;font-weight:700;}
+  .po-bo select{min-width:0;border:none;background:var(--surface);padding:4px 6px;font-size:12.5px;font-weight:600;}
+  .po-meta{font-size:12.5px;color:var(--muted);margin:0 0 14px 2px;}
+  .po-meta b{color:var(--text);}
+  .po-wrap{overflow-x:auto;padding-bottom:10px;}
+  .po-bracket{display:flex;align-items:stretch;min-width:max-content;margin:0 auto;}
+  .po-half{display:flex;}
+  .po-half.right{flex-direction:row-reverse;}
+  .po-col{display:flex;flex-direction:column;width:256px;}
+  .po-colhead{text-align:center;font-family:'Space Grotesk';font-weight:700;font-size:15px;color:var(--text);padding-bottom:4px;}
+  .po-colhead small{display:block;font-family:Inter;font-weight:600;font-size:11px;color:var(--muted);margin-top:-3px;}
+  .po-colbody{flex:1;display:flex;flex-direction:column;justify-content:space-around;}
+  .po-pair{position:relative;display:flex;flex-direction:column;justify-content:space-around;flex:1;}
+  .po-sw{flex:1;display:flex;align-items:center;padding:8px 22px;position:relative;}
+  .po-half .po-sw::after,.po-half .inner .po-sw::before{content:"";position:absolute;top:50%;width:22px;border-top:2px solid var(--border);}
+  .po-half.left .po-sw::after{right:0;} .po-half.right .po-sw::after{left:0;}
+  .po-half.left .inner .po-sw::before{left:0;} .po-half.right .inner .po-sw::before{right:0;}
+  .po-pair::after{content:"";position:absolute;top:25%;bottom:25%;}
+  .po-half.left .po-pair::after{right:0;border-right:2px solid var(--border);}
+  .po-half.right .po-pair::after{left:0;border-left:2px solid var(--border);}
+  .po-pair.single::after{display:none;}
+  .po-center{display:flex;flex-direction:column;justify-content:center;align-items:center;width:270px;position:relative;}
+  .po-center::before,.po-center::after{content:"";position:absolute;top:50%;width:22px;border-top:2px solid var(--border);}
+  .po-center::before{left:0;} .po-center::after{right:0;}
+  .po-center .po-sw{flex:none;width:100%;padding:0 22px;}
+  .po-final-title{font-family:'Space Grotesk';font-weight:800;font-size:22px;}
+  .po-match{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:11px;box-shadow:var(--shadow);overflow:hidden;font-size:13px;}
+  .po-match.final{border:2px solid var(--gold);}
+  .po-mhead{display:flex;justify-content:space-between;align-items:center;padding:5px 9px;background:var(--surface-2);border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--muted);}
+  .po-badge{font-size:10.5px;font-weight:700;border-radius:20px;padding:2px 8px;}
+  .po-badge.wait{background:var(--surface);color:var(--muted);border:1px solid var(--border);}
+  .po-badge.ready{background:rgba(79,157,45,.15);color:var(--gold);}
+  .po-badge.queue{background:rgba(57,146,185,.15);color:var(--blue);}
+  .po-badge.play{background:rgba(255,102,0,.15);color:var(--orange);}
+  .po-badge.done{background:var(--navy);color:#fff;}
+  .po-badge.bye{background:rgba(124,77,206,.14);color:#7c4dce;}
+  .po-side{display:flex;align-items:center;gap:6px;padding:7px 9px;min-height:42px;border-bottom:1px solid var(--border);}
+  .po-names{flex:1;line-height:1.25;font-weight:600;min-width:0;}
+  .po-names .p2{display:block;}
+  .po-score{display:flex;gap:3px;}
+  .po-score span{min-width:22px;text-align:center;font-weight:700;background:var(--surface-2);border-radius:5px;padding:1px 3px;font-size:12px;}
+  .po-score span.w{background:rgba(79,157,45,.18);color:var(--gold);}
+  .po-side.win .po-names{color:var(--gold);}
+  .po-side.lose .po-names{color:var(--muted);text-decoration:line-through;}
+  .po-side.empty .po-names{color:var(--muted);font-weight:500;font-style:italic;}
+  .po-bye{color:#7c4dce;}
+  .po-assign{border:1.5px dashed var(--border);background:transparent;border-radius:7px;padding:5px 8px;color:var(--blue);font-weight:600;font-size:12px;cursor:pointer;width:100%;text-align:left;font-family:inherit;font-style:normal;}
+  .po-assign:hover{border-color:var(--blue);}
+  .po-assign.filled{border-color:transparent;color:var(--text);padding:0;}
+  .po-assign.filled:hover{text-decoration:underline dotted;}
+  .po-mfoot{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:6px 9px;background:var(--surface-2);}
+  .po-info{font-size:11px;color:var(--muted);font-weight:600;}
+  .po-mfoot .po-gen{padding:5px 10px;font-size:11.5px;border-radius:7px;white-space:nowrap;}
+  .po-link{font-size:11px;color:var(--muted);background:none;border:none;cursor:pointer;font-weight:700;text-decoration:underline;padding:0;font-family:inherit;}
+  .po-champ{margin-top:22px;text-align:center;}
+  .po-champ h3{margin:0 0 6px;font-size:16px;}
+  .po-champbox{min-width:210px;border:2px solid var(--gold);border-radius:11px;padding:10px 14px;font-weight:700;}
+  .po-third{margin-top:22px;width:100%;}
+  .po-third .po-sw{padding:0 22px;}
+  .po-match.third{border:2px solid #c98b4b;}
+  .po-toolbar .field label.po-check{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--text);text-transform:none;letter-spacing:0;height:36px;margin:0;cursor:pointer;white-space:nowrap;}
+  .po-toolbar .field label.po-check input{width:16px;height:16px;margin:0;}
+  .po-champbox.empty{color:var(--muted);font-weight:500;font-style:italic;border-style:dashed;}
+  .po-pick-list{max-height:52vh;overflow:auto;margin:10px 0 0;border-top:1px solid var(--border);}
+  .po-pitem{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--border);font-size:14px;cursor:pointer;}
+  .po-pitem:hover{background:var(--surface-2);}
+  .po-pitem .po-dupr{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;}
+  .po-pitem.used{opacity:.45;cursor:not-allowed;}
+  .po-tag{display:inline-block;font-size:10.5px;font-weight:800;color:#5a4300;background:#ffd25a;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  .bucket-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start;}
+
+  .bucket-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden;}
+  .bucket-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:16px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+  .bucket-head h3{margin:0;font-size:17px;}
+  .bucket-head .count{font-size:12px;color:var(--muted);font-weight:600;}
+  .bucket-tag{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  thead th{text-align:left;background:var(--surface-2);color:var(--muted);font-size:10.5px;
+    text-transform:uppercase;letter-spacing:.5px;padding:9px 12px;border-bottom:1px solid var(--border);}
+  tbody td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:var(--surface-2);}
+  .empty-row td{padding:26px;text-align:center;color:var(--muted);}
+
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;}
+  .badge.active{background:#2e9e5b;}
+  .badge.resting{background:var(--muted);}
+  .badge.queued{background:var(--orange);}
+  .badge.hold{background:var(--muted);}
+  .badge.playing{background:#1f7fb8;}
+  tr.draggable-row{cursor:grab;}
+  tr.draggable-row.dragging{opacity:.45;}
+  .bucket-card.drop-target{outline:3px dashed var(--gold);outline-offset:-5px;}
+  .pending-list{display:flex;flex-direction:column;gap:6px;max-height:170px;overflow-y:auto;}
+  .pending-item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface-2);
+    border:1px solid var(--blue);border-radius:9px;padding:7px 10px;font-size:13.5px;}
+  .pending-item button{background:none;border:none;color:var(--red);cursor:pointer;font-weight:700;font-size:14px;}
+  .lb-table td,.lb-table th{padding:8px 8px;}
+  .lb-table td.num,.lb-table th.num{text-align:center;font-variant-numeric:tabular-nums;}
+  .lb-table td.rank{font-family:'Space Grotesk';font-weight:800;color:var(--muted);text-align:center;width:34px;}
+  .lb-pos{color:#2e9e5b;font-weight:700;} .lb-neg{color:var(--red);font-weight:700;}
+  .lb-name{font-weight:700;}
+
+  .btn{border:none;border-radius:9px;padding:9px 16px;font-family:'Inter',sans-serif;font-weight:600;
+    font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-primary{background:var(--gold);color:#ffffff;}
+  .btn-primary:hover:not(:disabled){box-shadow:0 4px 14px rgba(79,157,45,.4);}
+  .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border);}
+  .btn-ghost:hover:not(:disabled){border-color:var(--blue);}
+  .btn-sm{padding:6px 11px;font-size:12.5px;border-radius:7px;}
+  .btn-icon{background:var(--surface-2);border:1px solid var(--border);width:28px;height:28px;border-radius:7px;
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;}
+  .btn-icon:disabled{opacity:.35;cursor:not-allowed;}
+  .btn-icon.danger:hover:not(:disabled){border-color:var(--red);color:var(--red);}
+  .btn-icon.warn:hover:not(:disabled){border-color:var(--orange);color:var(--orange);}
+  .row-actions{display:flex;gap:6px;flex-wrap:wrap;}
+
+  /* Suggestions */
+  .sugg-toolbar{display:flex;gap:10px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--border);align-items:center;}
+  .sugg-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px;}
+  .sugg-card{border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--surface-2);
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .sugg-side{flex:1;min-width:150px;}
+  .sugg-side .side-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;}
+  .sugg-slot select{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);
+    border-radius:8px;padding:7px 8px;font-size:13px;margin-bottom:6px;font-family:inherit;}
+  .sugg-vs{font-family:'Space Grotesk';font-weight:700;color:var(--navy);font-size:15px;padding:0 4px;}
+  html[data-theme="dark"] .sugg-vs{color:var(--blue);}
+  .sugg-avg{font-size:11px;color:var(--muted);}
+  .sugg-actions{display:flex;flex-direction:column;gap:6px;}
+  .round-block{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;border-bottom:1px dashed var(--border);}
+  .round-block:last-child{border-bottom:none;padding-bottom:0;}
+  .round-head{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .round-title{font-family:'Space Grotesk';font-weight:700;font-size:16px;color:var(--navy);}
+  html[data-theme="dark"] .round-title{color:var(--blue);}
+  .sugg-card.added{opacity:.55;font-weight:600;}
+  .added-tag{font-size:12px;font-weight:700;color:#2e9e5b;}
+  .gen-tools{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px;}
+  .gen-list{max-height:300px;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);}
+  .gen-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer;font-size:14px;}
+  .gen-row:last-child{border-bottom:none;}
+  .gen-row input{width:17px;height:17px;flex:none;}
+  .gen-name{flex:1;font-weight:600;}
+  .gen-state{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;color:#fff;background:#2e9e5b;}
+  .gen-state.s-playing{background:#1f7fb8;}
+  .gen-state.s-queued{background:var(--gold);color:#ffffff;}
+  .gen-state.s-resting{background:#8a97a0;}
+  .gen-rounds{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600;font-size:14px;}
+  .gen-rounds input{width:80px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;}
+  .gen-summary{margin-top:10px;font-size:13px;color:var(--muted);}
+  .bench-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;}
+  .bench-chip select{background:var(--surface);border:1px dashed var(--border);color:var(--muted);
+    border-radius:20px;padding:6px 10px;font-size:12.5px;font-family:inherit;}
+
+  /* Courts & Queue */
+  .courts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:22px;}
+  .court-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:16px;box-shadow:var(--shadow);transition:border-color .15s ease;}
+  .court-card.assigned{border-color:var(--gold);}
+  .court-card.busy{border-color:var(--orange);}
+  .court-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .court-title h3{margin:0;font-size:16px;}
+  .court-status{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;}
+  .court-status.free{background:#2e9e5b;}
+  .court-status.busy{background:var(--orange);}
+  .court-status.assigned{background:var(--gold);color:#ffffff;}
+  .court-match .mid{font-size:12px;color:var(--muted);margin-bottom:4px;}
+  .court-match .teams{font-weight:700;margin-bottom:6px;}
+  .court-timer{font-family:'Space Grotesk';font-size:22px;color:var(--navy);margin-bottom:10px;}
+  html[data-theme="dark"] .court-timer{color:var(--blue);}
+  /* Tab 6 · Mobile Companion */
+  .mc-layout{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:18px;align-items:start;}
+  @media (max-width:900px){.mc-layout{grid-template-columns:1fr;}}
+  .mc-link{display:flex;gap:8px;align-items:center;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:6px 6px 6px 10px;}
+  .mc-link code{flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mc-seg{display:flex;flex-wrap:wrap;}
+  .mc-seg button{flex:1;}
+  .mc-table{width:100%;border-collapse:collapse;font-size:14px;}
+  .mc-table th{font-size:12px;color:var(--muted);text-align:left;font-weight:700;padding:8px;border-bottom:1px solid var(--border);}
+  .mc-table td{padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  .mc-table input{width:120px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 9px;font:600 14px inherit;}
+  .mc-pin{font-weight:800;letter-spacing:.2em;font-size:15px;}
+  .mc-st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap;}
+  .mc-st::before{content:'';width:8px;height:8px;border-radius:50%;background:#b8bcb7;}
+  .mc-st.on::before{background:var(--gold);}
+  .mc-now{font-size:13px;color:var(--muted);} .mc-now b{color:var(--text);}
+  .mc-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;}
+  /* Tab 7 · OBS Overlay */
+  .obs-chips{display:flex;gap:6px;flex-wrap:wrap;}
+  .obs-chips button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer;}
+  .obs-chips button.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .obs-colors{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .obs-color{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:6px 8px;cursor:pointer;font-weight:600;font-size:14px;}
+  .obs-color input{width:34px;height:30px;border:0;padding:0;background:none;cursor:pointer;}
+  .obs-prev{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:repeating-conic-gradient(#d6d6d6 0 25%,#f2f2f2 0 50%) 0 0/24px 24px;}
+  .obs-prev iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;}
+  /* TV header settings */
+  .th-logo{display:flex;gap:14px;align-items:center;}
+  .th-logo-box{width:150px;height:84px;border-radius:12px;background:#2f332e;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;}
+  .th-logo-box img{max-width:100%;max-height:100%;object-fit:contain;display:none;}
+  .th-logo-box.has img{display:block;} .th-logo-box.has span{display:none;}
+  .th-logo-box span{color:rgba(255,255,255,.6);font-size:12px;font-weight:600;}
+  .th-logo-actions{display:flex;flex-direction:column;gap:6px;align-items:flex-start;}
+  /* live score from the umpire app, next to "Court N" */
+  .live-chip{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--gold);color:#fff;font-size:13px;font-weight:800;vertical-align:middle;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .live-chip[hidden]{display:none}
+  .live-chip::before{content:'';width:6px;height:6px;border-radius:50%;background:#fff;animation:tpulse 1.4s ease-in-out infinite}
+  .live-chip.paused{background:#8a5cc7}
+  /* Game timer */
+  .gt-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;}
+  .gt-legend{display:flex;gap:8px;margin:4px 0 6px;font-size:12px;font-weight:700;}
+  .gt-legend span{padding:3px 9px;border-radius:20px;}
+  .gt-legend .lv-warn1,.tlv.lv-warn1{background:#f5c518;color:#1d1d1f;}
+  .gt-legend .lv-warn2,.tlv.lv-warn2{background:#ff8a00;color:#fff;}
+  .gt-legend .lv-final,.tlv.lv-final{background:#e5484d;color:#fff;}
+  .gt-legend .lv-over,.tlv.lv-over{background:#9b1c22;color:#fff;}
+  .court-timer.tlv{display:inline-block;padding:2px 12px;border-radius:12px;}
+  .court-timer.tlv.lv-final{animation:tpulse 1s ease-in-out infinite;}
+  .court-timer .cap{font-size:14px;opacity:.75;}
+  .court-timer .over{font-size:14px;font-weight:800;margin-left:6px;}
+  .court-card.lv-warn1{border-color:#f5c518;border-width:2px;}
+  .court-card.lv-warn2{border-color:#ff8a00;border-width:2px;}
+  .court-card.lv-final,.court-card.lv-over{border-color:#e5484d;border-width:2px;}
+  .warmup-badge{display:inline-flex;align-items:baseline;gap:8px;background:#2f7fd6;color:#fff;border-radius:12px;padding:4px 12px;font-family:'Space Grotesk';font-size:20px;margin-bottom:10px;}
+  .warmup-badge small{font-family:'Inter';font-size:11px;font-weight:800;letter-spacing:.08em;}
+  .warmup-badge.ready{background:#2e9e5b;}
+  .btn.pulse{animation:tpulse 1s ease-in-out infinite;}
+  @keyframes tpulse{0%,100%{opacity:1;}50%{opacity:.45;}}
+  @media (prefers-reduced-motion: reduce){.court-timer.tlv.lv-final,.btn.pulse{animation:none;}}
+  .court-empty{color:var(--muted);font-size:13px;text-align:center;padding:20px 0;}
+
+  .queue-list{display:flex;flex-direction:column;gap:10px;}
+  .queue-row{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:var(--shadow);cursor:grab;}
+  .queue-row.onhold{opacity:.6;}
+  .queue-row{position:relative;}
+  .est-tip{display:none;position:absolute;left:44px;bottom:calc(100% + 6px);z-index:20;background:#1d1d1f;color:#fff;font-size:12.5px;font-weight:600;
+    padding:7px 11px;border-radius:9px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none;}
+  .est-tip::after{content:'';position:absolute;left:16px;top:100%;border:6px solid transparent;border-top-color:#1d1d1f;}
+  .queue-row:hover .est-tip,.queue-row.tip-open .est-tip{display:block;}
+  .queue-row.onhold .est-tip{opacity:1;}
+  .queue-row .drag-handle{color:var(--muted);font-size:16px;}
+  .queue-row .qid{font-family:'Space Grotesk';font-weight:700;color:var(--navy);font-size:14px;min-width:56px;}
+  html[data-theme="dark"] .queue-row .qid{color:var(--blue);}
+  .queue-row .qteams{flex:1;min-width:200px;font-weight:600;}
+  .queue-row .qmeta{font-size:12px;color:var(--muted);}
+  .reorder-btns{display:flex;flex-direction:column;gap:2px;}
+  .reorder-btns button{background:none;border:1px solid var(--border);border-radius:5px;width:22px;height:20px;
+    font-size:10px;cursor:pointer;color:var(--text);}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(4,15,22,.55);display:none;align-items:center;justify-content:center;
+    padding:20px;z-index:60;}
+  .overlay.show{display:flex;}
+  .modal{background:var(--surface);border-radius:16px;width:100%;max-width:500px;padding:26px;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:90vh;overflow-y:auto;}
+  .modal h2{margin:0 0 4px;font-size:21px;}
+  .modal .modal-sub{color:var(--muted);font-size:13px;margin-bottom:16px;}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .field label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+  .field input,.field select{background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+    border-radius:8px;padding:9px 10px;font-size:14px;font-family:inherit;width:100%;}
+  .error-text{font-size:12px;color:var(--red);min-height:14px;}
+  .source-toggle{display:flex;gap:8px;margin-bottom:14px;}
+  .source-toggle button{flex:1;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);
+    color:var(--text);cursor:pointer;font-weight:600;font-size:13.5px;}
+  .source-toggle button.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .combo-wrap{position:relative;}
+  .combo-results{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--surface);
+    border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);max-height:220px;overflow-y:auto;
+    z-index:10;display:none;}
+  .combo-results.show{display:block;}
+  .combo-item{padding:9px 12px;cursor:pointer;font-size:13.5px;display:flex;justify-content:space-between;}
+  .combo-item:hover{background:var(--surface-2);}
+  .selected-chip{display:flex;align-items:center;justify-content:space-between;background:var(--surface-2);
+    border:1px solid var(--blue);border-radius:9px;padding:9px 12px;font-size:13.5px;}
+  .selected-chip button{background:none;border:none;color:var(--red);cursor:pointer;font-weight:700;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;}
+
+  .court-pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px;}
+  .court-pick-btn{padding:16px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);
+    cursor:pointer;font-weight:700;font-size:15px;color:var(--text);}
+  .court-pick-btn:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through;}
+  .court-pick-btn:hover:not(:disabled){border-color:var(--gold);}
+
+  .score-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .leading-text{font-size:12px;color:var(--muted);margin:-6px 0 14px;min-height:14px;}
+
+  .edit-teams{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:6px;}
+  .edit-team-col{flex:1;min-width:160px;}
+  .edit-team-col .side-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;}
+  .edit-team-col select{margin-bottom:8px;}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;
+    padding:12px 20px;border-radius:10px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:100;
+    opacity:0;pointer-events:none;transition:opacity .25s ease, bottom .25s ease;}
+  .toast.show{opacity:1;bottom:30px;}
+  .toast.error{background:var(--red);}
+
+  .section-title{font-size:15px;font-weight:700;margin:0 0 12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+
+  .stat-hover{cursor:help;border-bottom:1px dashed var(--border);}
+  .stat-tooltip{position:fixed;z-index:200;background:var(--navy-deep);color:#eef1ec;padding:12px 14px;
+    border-radius:10px;font-size:12px;max-width:280px;box-shadow:0 10px 30px rgba(0,0,0,.4);
+    pointer-events:none;display:none;line-height:1.6;}
+  .stat-tooltip.show{display:block;}
+  .stat-tooltip .t-name{font-family:'Space Grotesk';font-weight:700;font-size:14px;color:var(--gold);margin-bottom:4px;}
+
+  .logs-toolbar{display:flex;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;}
+
+  @media (max-width:640px){ .score-row{grid-template-columns:1fr;} .court-pick-grid{grid-template-columns:1fr;} }
+
+  /* ---- buckets / queue reorder additions ---- */
+  .mode-tag{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:700;
+    background:var(--surface-2);border:1px solid var(--border);color:var(--muted);vertical-align:middle;font-family:'Inter',sans-serif;}
+  .queue-row.drop-before{box-shadow:0 -3px 0 0 var(--gold);}
+  .queue-row.drop-after{box-shadow:0 3px 0 0 var(--gold);}
+  .btn-icon:disabled{opacity:.35;cursor:not-allowed;}
+  .participants-toolbar{display:flex;justify-content:flex-end;margin-bottom:14px;}
+  .field .court-checks{display:flex;gap:8px;flex-wrap:wrap;}
+  .field .court-checks label{display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--border);border-radius:9px;
+    background:var(--surface-2);cursor:pointer;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text);}
+  .field .court-checks input{width:16px;height:16px;min-width:0;margin:0;}
+  .gen-meta{font-weight:500;font-size:12.5px;color:var(--muted);margin-left:6px;white-space:nowrap;}
+  .queue-row .q-move{gap:4px;}
+  .opt-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:6px 0 4px;}
+  .opt-col h4{margin:0 0 8px;font-size:13px;color:var(--muted);}
+  .opt-list{max-height:46vh;overflow:auto;padding-right:2px;}
+  .opt-row{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--border);border-radius:9px;margin-bottom:6px;font-size:13px;background:var(--surface-2);}
+  .opt-row.moved{border-color:var(--gold);}
+  .opt-row.fixed{opacity:.7;}
+  .opt-row .opt-pos{font-family:'Space Grotesk';font-weight:800;color:var(--muted);min-width:20px;text-align:center;}
+  .opt-row .opt-body{flex:1;min-width:0;}
+  .opt-row .opt-teams{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .opt-row .opt-sub{font-size:11px;color:var(--muted);}
+  .opt-move{font-weight:800;font-size:12px;white-space:nowrap;}
+  .opt-move.up{color:#2e9e5b;} .opt-move.down{color:var(--orange);}
+  .opt-metrics{background:var(--surface-2);border:1px dashed var(--border);border-radius:9px;padding:10px 12px;font-size:13px;margin-top:8px;}
+  @media (max-width:760px){ .opt-cols{grid-template-columns:1fr;} }
+  .bucket-drag{cursor:grab;color:var(--muted);font-size:18px;padding:0 4px;user-select:none;}
+  .court-card.inactive{opacity:.5;filter:grayscale(1);}
+  .wt{color:var(--muted);font-weight:500;font-size:12px;white-space:nowrap;}
+  .tv-switch{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text);cursor:pointer;}
+  .tv-switch input{width:16px;height:16px;margin:0;}
+  .rp-note{font-size:12px;color:var(--muted);margin-bottom:10px;}
+  header.top .brand-logo{height:46px;width:46px;border-radius:10px;margin-right:12px;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  header.top .session-chip{margin-left:auto;margin-right:14px;font-size:12.5px;color:rgba(255,255,255,.82);text-align:right;}
+  tr.dup-row td{background:rgba(255,102,0,.16);}
+  tr.dup-row td:first-child{box-shadow:inset 4px 0 0 var(--orange);}
+  .badge.dup{background:var(--orange);color:#fff;margin-left:6px;cursor:help;}
+  /* ---- Mixed Doubles: gender tag ---- */
+  .gtoggle{display:inline-flex;margin-left:8px;vertical-align:middle;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  .gtoggle button{border:0;background:transparent;padding:2px 10px;font-weight:700;font-size:12px;cursor:pointer;color:var(--muted);font-family:'Inter',sans-serif;}
+  .gtoggle button + button{border-left:1px solid var(--border);}
+  .gtoggle button.on.m{background:#1f7fb8;color:#fff;}
+  .gtoggle button.on.f{background:#d6458f;color:#fff;}
+  .badge.nogender{background:var(--muted);margin-left:6px;}
+  .gen-row.nogender{opacity:.55;cursor:default;}
+  .gen-row.nogender .gtoggle{opacity:1;}
+  .gsym{font-weight:700;margin-left:4px;}
+  .gsym.m{color:#1f7fb8;} .gsym.f{color:#d6458f;}
+  /* ---- Queue light (good-to-go indicator) ---- */
+  .qlight{width:14px;height:14px;border-radius:50%;flex:none;cursor:help;border:2px solid rgba(255,255,255,.75);}
+  .qlight.green{background:#2fbf6b;box-shadow:0 0 8px 2px rgba(47,191,107,.65);}
+  .qlight.orange{background:#ff9f1a;box-shadow:0 0 8px 2px rgba(255,159,26,.65);}
+  .qlight.red{background:#e5484d;box-shadow:0 0 8px 2px rgba(229,72,77,.6);}
+  .qlegend{font-size:12px;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0;display:inline-flex;gap:12px;align-items:center;flex-wrap:wrap;}
+  .qlegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;}
+  /* ---- Pools ---- */
+  .pool-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 2px 10px;}
+  .pool-chip{display:inline-flex;align-items:center;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:3px 6px 3px 10px;font-size:12.5px;font-weight:700;}
+  .pool-chip.un{border-color:var(--orange);color:var(--orange);padding-right:10px;}
+  .pool-chip button{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:12px;padding:0 3px;}
+  tr.pool-row td{background:var(--surface-2);font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:6px 10px;}
+  tr.pool-row.un td{color:var(--orange);}
+  .pool-select{max-width:130px;padding:3px 6px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:'Inter',sans-serif;font-size:12.5px;}
+  .pool-tag{display:inline-block;font-size:10.5px;font-weight:800;background:var(--blue);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;}
+  .sugg-vs .pool-tag{display:block;margin:4px 0 0;text-align:center;}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .seg button{border:0;background:transparent;padding:6px 12px;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--muted);font-family:'Inter',sans-serif;}
+  .seg button + button{border-left:1px solid var(--border);}
+  .seg button.on{background:var(--blue);color:#fff;}
+  /* ---- End session recap ---- */
+  .recap-card{padding:18px;border-radius:14px;background:var(--surface);border:1px solid var(--border);margin-bottom:6px;}
+  .recap-title{font-family:'Space Grotesk';font-weight:800;font-size:21px;color:var(--navy);}
+  html[data-theme="dark"] .recap-title{color:var(--blue);}
+  .recap-sub{color:var(--muted);font-size:12.5px;margin:2px 0 4px;}
+  .recap-h{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px;}
+  .recap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+  .recap-tile{background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;}
+  .recap-tile .v{font-family:'Space Grotesk';font-weight:800;font-size:22px;line-height:1.15;}
+  .recap-tile .l{font-size:11.5px;color:var(--muted);font-weight:700;}
+  .recap-tile .s{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .recap-bucket{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--surface-2);}
+  .recap-bucket h4{margin:0 0 6px;font-size:14px;}
+  .recap-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 12px;font-size:12.5px;}
+  .recap-kv span{color:var(--muted);display:block;font-size:11px;font-weight:700;}
+  .recap-kv b{font-weight:700;}
+  .recap-warn{background:rgba(229,72,77,.1);border:1px solid #e5484d;color:var(--text);border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:12px;}
+  .gen-note{font-size:12px;color:var(--orange);padding:8px 12px;border-bottom:1px solid var(--border);}
+  .sync-chip{margin-right:12px;padding:5px 11px;border-radius:14px;font-size:12px;font-weight:700;white-space:nowrap;}
+  .sync-chip.busy{background:rgba(255,255,255,.16);color:#fff;}
+  .sync-chip.off{background:var(--orange);color:#fff;}
+
+  /* ---- PickleManage: login gate + account chip ---- */
+  #pmGate{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;}
+  #pmGate .pm-gate-box{display:flex;flex-direction:column;align-items:center;gap:14px;font-weight:600;color:var(--muted);max-width:420px;}
+  #pmGate .pm-spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--border);border-top-color:var(--gold);animation:pmspin .8s linear infinite;}
+  @keyframes pmspin{to{transform:rotate(360deg)}}
+  .pm-user{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.88);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;}
+  a.btn-top{text-decoration:none;display:inline-block;}
+
+  .helper{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4;}
+  .csv-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px;}
+  label.btn input[type=file]{display:none;}
+  .csv-report{font-size:12.5px;line-height:1.5;}
+  .csv-ok{color:#2e9e5b;font-weight:700;}
+  .csv-skip{max-height:150px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:6px 10px;margin-top:6px;background:var(--surface-2);}
+  .csv-skip div{padding:2px 0;border-bottom:1px solid var(--border);}
+  .csv-skip div:last-child{border-bottom:none;}
+
+  /* ================= ATMOS theme (2026-11-30 redesign) ================= */
+  body{background:var(--bg);}
+  h1,h2,h3,.headline{letter-spacing:-.005em;}
+  :focus-visible{outline:3px solid rgba(63,138,34,.45);outline-offset:2px;}
+
+  /* header */
+  header.top{background:var(--ink);padding:0 clamp(14px,2vw,24px);min-height:60px;justify-content:flex-start;gap:14px;flex-wrap:wrap;}
+  header.top::after{display:none;}
+  .atmos-brand{display:flex;align-items:center;gap:9px;color:#E8EEE9;flex-shrink:0;}
+  .atmos-brand span{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:17px;letter-spacing:.18em;}
+  .top-sep{width:1px;height:26px;background:rgba(255,255,255,.12);flex-shrink:0;}
+  header.top .session-chip{margin:0;font-size:13.5px;font-weight:600;color:#fff;text-align:left;}
+  .sync-chip{margin:0;}
+  .sync-chip.busy{background:rgba(108,193,68,.14);color:var(--signal-soft);}
+  .top-actions{margin-left:auto;gap:6px;padding:10px 0;}
+  .btn-top,.btn-danger-ghost{height:36px;padding:0 12px;border-radius:8px;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+  .btn-top{background:transparent;color:#E8EEE9;border:1px solid rgba(255,255,255,.14);}
+  .btn-top:hover{background:rgba(255,255,255,.08);}
+  .btn-danger-ghost{background:transparent;color:#F4A3A3;border:1px solid rgba(240,120,120,.4);}
+  .btn-danger-ghost:hover{background:rgba(240,120,120,.12);}
+  .btn-top-icon{width:36px;padding:0;}
+  a.btn-top.btn-top-icon{display:inline-flex;}
+  .pm-user{color:#A9B5AD;font-weight:500;}
+  .toggle-pill{width:52px;height:28px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);}
+  .toggle-pill .knob{top:2px;left:3px;background:var(--signal);}
+  html[data-theme="dark"] .toggle-pill .knob{transform:translateX(22px);background:#2F7FB0;}
+
+  /* tabs */
+  nav.tabs{max-width:none;margin:0;padding:0 clamp(14px,2vw,24px);gap:2px;background:var(--surface);border-bottom:1px solid var(--border);}
+  nav.tabs button{background:transparent;border:0;border-radius:0;padding:0 13px;height:46px;top:0;font-size:13.5px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;}
+  nav.tabs button:hover{color:var(--text);}
+  nav.tabs button.active{background:transparent;box-shadow:none;border-bottom:3px solid var(--gold);color:var(--text);font-weight:700;}
+  html[data-theme="dark"] nav.tabs button.active{color:#fff;}
+  main{max-width:1800px;padding:18px clamp(14px,2vw,24px) 48px;border-top:0;}
+
+  /* buttons */
+  .btn-primary{background:var(--green-strong);}
+  .btn-primary:hover:not(:disabled){box-shadow:none;filter:brightness(.92);}
+  .btn-ghost{background:var(--surface);border-color:#D6DAD4;}
+  html[data-theme="dark"] .btn-ghost{background:transparent;border-color:var(--border);}
+  .btn-ghost:hover:not(:disabled){border-color:var(--gold);}
+  .btn-sm{height:34px;padding:0 12px;border-radius:8px;}
+  .btn-icon{width:32px;height:32px;border-radius:8px;background:var(--surface);color:var(--text);}
+  .btn-icon svg{width:16px;height:16px;}
+  .btn-icon.warn{color:#A35A00;} .btn-icon.danger{color:var(--red);}
+  html[data-theme="dark"] .btn-icon.warn{color:#F2C66D;} html[data-theme="dark"] .btn-icon.danger{color:#ff8a8f;}
+  .bucket-card{box-shadow:none;border-radius:12px;}
+
+  /* operator toolbars (Courts / Waiting queue) */
+  .op-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;text-transform:none;letter-spacing:0;color:var(--text);}
+  .op-h{margin:0 6px 0 0;font-size:19px;font-weight:700;color:var(--text);}
+  .op-sep{width:1px;height:22px;background:var(--border);margin:0 4px;}
+  .court-stepper{display:inline-flex;align-items:center;border:1px solid #D6DAD4;border-radius:8px;background:var(--surface);height:34px;}
+  html[data-theme="dark"] .court-stepper{border-color:var(--border);}
+  .court-stepper .btn{border:0;background:transparent;width:34px;height:32px;padding:0;justify-content:center;font-size:16px;}
+  #courtCountLabel{font-size:12.5px;font-weight:600;color:var(--text);padding:0 4px;white-space:nowrap;}
+  .qlegend{margin-left:auto;font-size:12px;color:var(--muted);gap:14px;}
+  .qlegend i{width:8px;height:8px;}
+
+  /* court cards — compact so the queue stays visible */
+  .courts-grid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:20px;}
+  .court-card{padding:12px 14px;border-radius:12px;box-shadow:none;border-left:4px solid var(--border);display:flex;flex-direction:column;gap:8px;}
+  .court-card.busy{border-color:var(--border);border-left-color:var(--gold);}
+  .court-card.assigned{border-color:var(--border);border-left-color:#D9A23A;}
+  .court-card.free{background:var(--surface-2);border:1.5px dashed #C9CEC6;}
+  html[data-theme="dark"] .court-card.free{border-color:var(--border);}
+  .court-title{margin:0;gap:8px;}
+  .court-title h3{font-size:16px;display:flex;align-items:center;gap:8px;}
+  .court-status{font-size:11.5px;padding:3px 9px;border-radius:999px;}
+  .court-status.busy{background:#E6F3DE;color:#2F6B19;}
+  .court-status.assigned{background:#FCF0D9;color:#7A4300;}
+  .court-status.free{background:#EEF0EC;color:#4A534D;}
+  html[data-theme="dark"] .court-status.busy{background:rgba(108,193,68,.16);color:#9FD47F;}
+  html[data-theme="dark"] .court-status.assigned{background:rgba(242,198,109,.16);color:#F2C66D;}
+  html[data-theme="dark"] .court-status.free{background:rgba(255,255,255,.08);color:#C9D2CC;}
+  .court-match .mid{font-size:11.5px;margin-bottom:3px;}
+  .court-match .teams{font-size:13.5px;font-weight:600;line-height:1.35;margin:0;}
+  .court-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .court-foot .court-timer{margin:0 auto 0 0;font-size:16px;font-weight:600;color:var(--green-strong);}
+  html[data-theme="dark"] .court-foot .court-timer{color:var(--signal-soft);}
+  .court-card .row-actions{margin:0 !important;}
+  .court-card .btn-sm{height:34px;padding:0 10px;white-space:nowrap;}
+  .court-card .gt-slot:empty{display:none;}
+  .warmup-badge{font-size:16px;margin:0;}
+  .court-empty{padding:10px 0;font-size:12.5px;}
+  .live-chip{margin-left:0;height:22px;padding:0 8px;font-size:12px;background:#B7791F;}
+
+  /* waiting queue — one tight row per match */
+  .queue-list{gap:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;}
+  .queue-list > .empty-row{border-radius:12px;}
+  .queue-row{border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none;padding:8px 14px;gap:10px;}
+  .queue-row:first-child{border-top:0;border-radius:12px 12px 0 0;}
+  .queue-row:last-child{border-radius:0 0 12px 12px;}
+  .queue-row:hover{background:var(--surface-2);}
+  .queue-row.onhold{opacity:1;background:#FBF7EE;}
+  html[data-theme="dark"] .queue-row.onhold{background:rgba(242,198,109,.07);}
+  .queue-row.onhold .qteams,.queue-row.onhold .qid{opacity:.7;}
+  .queue-row .drag-handle{color:#A3AAA5;cursor:grab;}
+  .queue-row .qid{color:var(--text);min-width:58px;}
+  html[data-theme="dark"] .queue-row .qid{color:var(--text);}
+  .queue-row .qteams{font-size:13.5px;}
+  .queue-row .q-move .btn-icon{width:30px;height:30px;}
+  .queue-row > .btn-sm{min-width:108px;justify-content:center;}
+
+  /* modals + fields */
+  .overlay{background:rgba(13,20,17,.62);}
+  .modal{border-radius:18px;padding:28px;}
+  .modal h2{font-size:24px;}
+  .field input,.field select{border-radius:10px;}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px rgba(108,193,68,.2);}
+
+  /* big score entry (End match + Edit match result): up to 2 digits */
+  .modal:has(.score-row-big){max-width:660px;}
+  .score-row-big{grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:10px;}
+  .score-dash{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px;color:var(--muted);}
+  .field.score-big{align-items:center;gap:12px;margin:0;padding:18px 10px;border-radius:16px;background:var(--surface-2);border:2px solid transparent;transition:border-color .15s,background .15s;}
+  .field.score-big label{font-size:15px;font-weight:700;color:var(--text);text-transform:none;letter-spacing:0;text-align:center;line-height:1.3;}
+  .field.score-big input{width:168px;height:140px;padding:0;text-align:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:96px;line-height:1;
+    background:var(--surface);border:2px solid #C9CEC6;border-radius:16px;font-variant-numeric:tabular-nums;}
+  html[data-theme="dark"] .field.score-big input{border-color:var(--border);}
+  .field.score-big.lead{background:rgba(108,193,68,.12);border-color:var(--gold);}
+  .field.score-big.lead input{border-color:var(--gold);}
+  .score-step{display:flex;gap:10px;}
+  .score-step .step{width:64px;height:52px;border:1px solid #D6DAD4;border-radius:12px;background:var(--surface);color:var(--text);font:700 24px 'Inter',sans-serif;cursor:pointer;}
+  html[data-theme="dark"] .score-step .step{border-color:var(--border);}
+  .score-step .step:hover{border-color:var(--gold);}
+  .leading-text{text-align:center;color:var(--text);font-size:15px;font-weight:600;padding:12px;border-radius:12px;background:var(--surface-2);margin:6px 0 4px;}
+  .leading-text:empty{display:none;}
+  @media (max-width:640px){
+    .score-row-big{grid-template-columns:1fr;}
+    .score-dash{display:none;}
+    .field.score-big input{width:132px;height:112px;font-size:76px;}
+  }
+  @media (max-width:760px){ .top-actions{margin-left:0;} .qlegend{margin-left:0;} }
+</style>
+</head>
+<body>
+<div id="pmGate"><div class="pm-gate-box"><div class="pm-spin" id="pmSpin"></div><div id="pmGateMsg">Checking your license…</div><a class="btn btn-primary" id="pmGateBack" href="login.html" style="display:none;text-decoration:none;">Back to login</a></div></div>
+
+
+<header class="top">
+  <div class="atmos-brand" title="ATMOS · Automated Tournament Management and Operations System"><svg class="atmos-mark" width="26" height="26" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="19" stroke="#6CC144" stroke-width="2.5"/><circle cx="22" cy="22" r="11" stroke="#6CC144" stroke-opacity=".55" stroke-width="2"/><circle cx="38" cy="14" r="4" fill="#6CC144"/></svg><span>ATMOS</span></div>
+  <span class="top-sep"></span>
+  <div class="session-chip" id="sessionLabel">Loading session…</div>
+  <div class="sync-chip" id="syncChip" style="display:none;"></div>
+  <div class="top-actions">
+    <button class="btn-top" id="btnTvHeader" title="Logo, titles, theme and Up next times on the TV">TV display</button>
+    <button class="btn-top" id="btnSaveSnap" title="Save a snapshot of the current session">Save</button>
+    <button class="btn-top" id="btnSnapshots" title="View or restore saved snapshots">Snapshots</button>
+    <button class="btn-danger-ghost" id="btnEndSession" title="End the session and see the recap">End session</button>
+    <button class="btn-danger-ghost" id="btnNewSession">New session</button>
+    <span class="top-sep"></span>
+    <span class="pm-user" id="pmUser"></span>
+    <a class="btn-top btn-top-icon" id="btnPmSuper" href="superadmin.html" style="display:none;" title="Superadmin" aria-label="Superadmin"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg></a>
+    <div class="toggle-pill" id="themeToggle" title="Toggle light/dark mode" role="button" tabindex="0" aria-label="Toggle light or dark mode"><div class="knob" id="themeKnob">☀️</div></div>
+    <button class="btn-top btn-top-icon" id="btnLogout" title="Log out of ATMOS" aria-label="Log out"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/></svg></button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-tab="participants" class="active">Participants</button>
+  <button data-tab="matchups">Match Suggestions</button>
+  <button data-tab="queue">Queue &amp; Courts</button>
+  <button data-tab="playoffs">Playoffs</button>
+  <button data-tab="leaderboard">Leaderboard</button>
+  <button data-tab="sponsors">Sponsors</button>
+  <button data-tab="mobile">Mobile Companion</button>
+  <button data-tab="obs">OBS Overlay</button>
+  <button data-tab="logs">Logs</button>
+</nav>
+
+<main>
+  <section class="panel active" id="panel-participants">
+    <div class="participants-toolbar"><button class="btn btn-primary" onclick="openBucketModal()">+ Add category</button></div>
+    <div class="bucket-grid" id="bucketCards-participants"></div>
+  </section>
+  <section class="panel" id="panel-matchups"><div class="bucket-grid" id="bucketCards-matchups"></div></section>
+
+  <section class="panel" id="panel-queue">
+    <div class="section-title op-bar"><h2 class="op-h">Courts</h2>
+      <button class="btn btn-primary btn-sm" id="btnActivateCourts">Activate Courts (ALL)</button>
+      <button class="btn btn-ghost btn-sm" id="btnFlipCourts">Flip courts</button>
+      <button class="btn btn-ghost btn-sm" id="btnGameTimer" title="Game length, warm-up and time warnings">Game timer · off</button>
+      <span class="court-stepper">
+        <button class="btn btn-ghost btn-sm" id="btnRemoveCourt" title="Remove the last court (blocked while it is in use)" aria-label="Remove court">−</button>
+        <span id="courtCountLabel"></span>
+        <button class="btn btn-ghost btn-sm" id="btnAddCourt" title="Add another court (max 5)" aria-label="Add court">+</button>
+      </span>
+    </div>
+    <div class="courts-grid" id="courtsGrid"></div>
+    <div class="section-title op-bar"><h2 class="op-h">Waiting queue</h2>
+      <button class="btn btn-ghost btn-sm" id="btnOptimizeQueue">Optimize queue</button>
+      <button class="btn btn-ghost btn-sm" id="btnUndoOptimize" style="display:none;">Undo optimize</button>
+      <button class="btn btn-ghost btn-sm" id="btnClearQueue">Clear queue</button>
+      <span class="op-sep"></span>
+      <label class="tv-switch" title="Show the waiting list on the TV display"><input type="checkbox" id="chkDisplayQueue" checked><span>Display queue on TV</span></label>
+      <button class="btn btn-ghost btn-sm" id="btnShowLeaderboard">Show leaderboard</button>
+      <button class="btn btn-ghost btn-sm" id="btnLbPick" style="display:none;" title="Choose which categories the TV leaderboard shows (max 3)">Leaderboard categories</button>
+      <button class="btn btn-ghost btn-sm" id="btnShowImage" title="Show a picture full screen on the TV">Show Image</button>
+      <span class="qlegend" id="qLegend"><span><i style="background:#2E9E5B"></i>Good to go</span><span><i style="background:#E08A1E"></i>Just finished</span><span><i style="background:#D9484D"></i>Playing / on court</span></span>
+    </div>
+    <div class="queue-list" id="queueList"></div>
+  </section>
+
+  <section class="panel" id="panel-playoffs"><div id="poHost"></div></section>
+
+  <section class="panel" id="panel-leaderboard">
+    <div class="bucket-card" style="margin-bottom:18px;">
+      <div class="logs-toolbar">
+        <div style="font-size:13px;font-weight:700;">Current session: <span id="lbSessionName"></span></div>
+        <div class="seg" id="lbViewToggle" style="display:none;"><button data-v="pool" class="on">By pool</button><button data-v="cat">Whole category</button></div>
+        <div style="font-size:12.5px;color:var(--muted);">Ranked by Wins → Total Points → Point Differential</div>
+      </div>
+    </div>
+    <div id="meetBreakdown"></div>
+    <div class="bucket-grid" id="lbGrid"></div>
+  </section>
+
+  <section class="panel" id="panel-sponsors">
+    <div class="sp-layout">
+      <div class="sp-stack">
+        <div class="bucket-card sp-card">
+          <h3 id="spFormTitle">Add sponsor</h3>
+          <div class="helper sp-sub" id="spFormSub">Shows on the TV the next time you press Show Sponsors.</div>
+          <div class="field" style="margin-bottom:4px;"><label for="spName">Name</label><input type="text" id="spName" maxlength="80" autocomplete="off" placeholder="e.g. Juan's Hardware"></div>
+          <div class="error-text" id="errSpName"></div>
+          <div class="field"><label id="spTypeLbl">Type</label>
+            <div class="sp-seg" role="radiogroup" aria-labelledby="spTypeLbl">
+              <label><input type="radio" name="spType" value="major" checked>Major</label>
+              <label><input type="radio" name="spType" value="minor">Minor</label>
+              <label><input type="radio" name="spType" value="special">Special Thanks</label>
+            </div>
+          </div>
+          <div class="field"><label>Logo (optional)</label>
+            <div class="sp-drop" id="spDrop" tabindex="0" role="button" aria-label="Upload logo"><strong>Click to upload</strong> o i-drag dito ang logo<br><span>PNG na transparent ang background ang pinakamaganda</span></div>
+            <input type="file" id="spFile" accept="image/*" hidden>
+            <div class="sp-preview" id="spPreview"><div class="sp-img"><img id="spPreviewImg" alt="Logo preview"></div><div class="helper" id="spPreviewMeta" style="flex:1;margin:0;"></div><button type="button" class="btn btn-ghost btn-sm" id="btnSpRemoveLogo">Remove</button></div>
+          </div>
+          <div class="sp-actions"><button class="btn btn-primary" id="btnSpSave">Add sponsor</button><button class="btn btn-ghost" id="btnSpCancel" style="display:none;">Cancel</button></div>
+        </div>
+        <div class="bucket-card sp-card">
+          <h3>Display text</h3>
+          <div class="helper sp-sub">Words shown in the intro and closing of the TV showcase.</div>
+          <div class="field"><label for="spS_eventName">Event name</label><input type="text" id="spS_eventName" maxlength="80" placeholder="e.g. Saturday Open Play"></div>
+          <div class="field"><label for="spS_eyebrow">Intro small heading</label><input type="text" id="spS_eyebrow" maxlength="60"></div>
+          <div class="field"><label for="spS_introText">Intro message</label><textarea id="spS_introText" maxlength="180"></textarea><div class="helper" style="margin:0;">The word "sponsor/sponsors" is highlighted on the TV.</div></div>
+          <div class="field"><label for="spS_outroTitle">Closing title</label><input type="text" id="spS_outroTitle" maxlength="40"></div>
+          <div class="field"><label for="spS_outroText">Closing message</label><input type="text" id="spS_outroText" maxlength="120"></div>
+          <div class="field"><label>Seconds on screen</label>
+            <div class="sp-grid3">
+              <div><div class="helper" style="margin:0 0 4px;">Each major</div><input type="number" id="spS_majorSeconds" min="2" max="30" aria-label="Seconds for each major sponsor"></div>
+              <div><div class="helper" style="margin:0 0 4px;">Minor page</div><input type="number" id="spS_minorSeconds" min="2" max="30" aria-label="Seconds for each minor page"></div>
+              <div><div class="helper" style="margin:0 0 4px;">Thanks page</div><input type="number" id="spS_specialSeconds" min="2" max="30" aria-label="Seconds for each special thanks page"></div>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btnSpSettingsSave">Save display text</button>
+        </div>
+      </div>
+      <div class="bucket-card sp-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><h3 style="margin:0;">Sponsors</h3>
+          <button class="btn btn-primary btn-sm" id="btnShowSponsors" style="text-transform:none;letter-spacing:0;" title="Play the sponsor showcase once on the TV">🎉 Show Sponsors</button></div>
+        <div class="helper sp-sub">This is the order on the TV. Use ↑ ↓ to change it. Play it with 🎉 Show Sponsors.</div>
+        <div id="spList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-mobile">
+    <div class="mc-layout">
+      <div class="sp-stack">
+        <div class="bucket-card sp-card">
+          <h3>Mobile Companion</h3>
+          <div class="helper sp-sub">Umpires score their court from a phone. Live scores show here and, if you choose, on the TV.</div>
+          <label class="tv-switch mc-switch"><input type="checkbox" id="mcEnabled"><span>Turn on Mobile Companion</span></label>
+          <div class="field" style="margin-top:12px;"><label>Umpire link (same for every court)</label>
+            <div class="mc-link"><code id="mcLink"></code><button type="button" class="btn btn-ghost btn-sm" id="btnMcCopy">Copy link</button></div></div>
+          <div class="helper" style="margin:0;">Keep this admin page open: it records the umpires' results and starts their games.</div>
+        </div>
+        <div class="bucket-card sp-card">
+          <h3>Scoring</h3>
+          <div class="helper sp-sub">Used by every umpire. A change applies to games that start after it.</div>
+          <div class="seg mc-seg" id="mcScoring"><button type="button" data-v="rally">Rally scoring</button><button type="button" data-v="sideout">Side-out scoring</button></div>
+        </div>
+        <div class="bucket-card sp-card">
+          <h3>Scores on the TV</h3>
+          <div class="helper sp-sub">What the TV shows next to each team while a game is on.</div>
+          <div class="seg mc-seg" id="mcTv"><button type="button" data-v="off">Off</button><button type="button" data-v="score">Score</button><button type="button" data-v="serve">Serve</button><button type="button" data-v="both">Score + Serve</button></div>
+        </div>
+        <div class="bucket-card sp-card">
+          <h3>Pause &amp; timeouts</h3>
+          <div class="helper sp-sub">Lets umpires call a team timeout, pause the game, or reset the game timer. The game timer stops while paused.</div>
+          <label class="tv-switch mc-switch"><input type="checkbox" id="mcPause"><span>Allow pause and timeouts</span></label>
+          <div class="sp-grid3" style="grid-template-columns:1fr 1fr;margin-top:10px;">
+            <div class="field" style="margin:0;"><label for="mcToSec">Timeout length (sec)</label><input type="number" id="mcToSec" min="10" max="600" step="5"></div>
+            <div class="field" style="margin:0;"><label for="mcToPer">Timeouts per team per game</label><input type="number" id="mcToPer" min="0" max="10"></div>
+          </div>
+          <div class="error-text" id="errMcPause"></div>
+        </div>
+      </div>
+      <div class="bucket-card sp-card">
+        <h3>Court logins</h3>
+        <div class="helper sp-sub">One login per court. The umpire signs in with these on the umpire link. A new PIN or Sign out signs that court's phone out.</div>
+        <div style="overflow-x:auto;"><table class="mc-table"><thead><tr><th>Court</th><th>Username</th><th>PIN</th><th>Phone</th><th>Now on court</th><th></th></tr></thead><tbody id="mcBody"></tbody></table></div>
+        <div class="error-text" id="errMc"></div>
+        <div class="helper" style="margin:10px 0 0;">Each PIN is a real login for that court only: the phone can score its own court and nothing else.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-obs">
+    <div class="mc-layout">
+      <div class="sp-stack">
+        <div class="bucket-card sp-card">
+          <h3>OBS Overlay</h3>
+          <div class="helper sp-sub">Make a link for one court and add it in OBS as a Browser Source (1920 × 1080). Scores come from the umpire app (Mobile Companion tab).</div>
+          <div class="field"><label>Court</label><div class="obs-chips" id="obsCourts"></div></div>
+          <div class="mc-link"><code id="obsLink"></code><button type="button" class="btn btn-ghost btn-sm" id="btnObsCopy">Copy link</button><a class="btn btn-ghost btn-sm" id="btnObsOpen" target="_blank" rel="noopener">Open</a></div>
+          <div class="helper" style="margin:10px 0 0;">In OBS: Sources → + → Browser → paste the link → Width 1920, Height 1080.</div>
+        </div>
+        <div class="bucket-card sp-card">
+          <h3>One-liner · <span id="obsLineCourt"></span></h3>
+          <div class="helper sp-sub">A short line under the scores, e.g. "Team 1 leads the set (2-0)". Stays until you change it or turn it off.</div>
+          <div class="field"><label>Show</label><div class="obs-chips" id="obsLineOn"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
+          <div class="field" style="margin-bottom:0;"><label for="obsLineText">Text</label><input type="text" id="obsLineText" maxlength="60" autocomplete="off" placeholder="Team 1 leads the set (2-0)"><div class="helper" style="margin:6px 0 0;">Saves when you press Enter or click away. <span id="obsLineCount"></span></div></div>
+        </div>
+        <div class="bucket-card sp-card">
+          <h3>Look</h3>
+          <div class="helper sp-sub">Same look for every court. Event title and logo come from 📺 TV display.</div>
+          <div class="field"><label>Background</label><div class="obs-chips" id="obsBg"><button type="button" data-v="transparent">Transparent</button><button type="button" data-v="green">Green screen</button></div></div>
+          <div class="field"><label>Team colors</label><div class="obs-colors"><label class="obs-color"><input type="color" id="obsColorA"><span>Team A</span></label><label class="obs-color"><input type="color" id="obsColorB"><span>Team B</span></label></div></div>
+          <div class="field" style="margin-bottom:0;"><label>Position</label><div class="obs-chips" id="obsPos"><button type="button" data-v="bl">Bottom left</button><button type="button" data-v="br">Bottom right</button><button type="button" data-v="tl">Top left</button><button type="button" data-v="tr">Top right</button></div></div>
+        </div>
+      </div>
+      <div class="bucket-card sp-card">
+        <h3>Live preview · <span id="obsPrevCourt"></span></h3>
+        <div class="helper sp-sub">Checkered = transparent. Shows only while a match is on the court.</div>
+        <div class="obs-prev" id="obsPrev"><iframe id="obsFrame" title="OBS overlay preview"></iframe></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-logs">
+    <div class="bucket-card">
+      <div class="bucket-head"><h3>Match Logs<span id="logsSessionLabel" style="font-weight:500;color:var(--muted);font-size:15px;"></span></h3><span class="count" id="logsCount">0 matches</span></div>
+      <div class="logs-toolbar">
+        <div class="field" style="margin:0;min-width:180px;"><label>Category</label>
+          <select id="logBucketFilter"><option value="">All categories</option></select></div>
+        <div class="field" style="margin:0;min-width:220px;"><label>Search player</label>
+          <input type="text" id="logSearch" placeholder="Type a name…"></div>
+        <div style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+            <button class="btn btn-ghost btn-sm" id="btnDuprSettings">⚙ DUPR settings</button>
+            <button class="btn btn-primary btn-sm" id="btnExportDupr">⬇ Export DUPR CSV</button>
+            <button class="btn btn-ghost btn-sm" id="btnExportScoresheet">📄 Export Scoresheet (PDF)</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);" id="exportTargetLabel"></div>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Match</th><th>Category</th><th>Team 1</th><th>Team 2</th><th>Score</th><th>Winner</th>
+          <th>Court</th><th>Duration</th><th>Actions</th></tr></thead>
+        <tbody id="logsBody"><tr class="empty-row"><td colspan="9">No matches logged yet.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="pairOverlay"><div class="modal"><h2>Pair players</h2><div class="modal-sub" id="pairSub"></div>
+  <div class="field"><label>Player 1</label><select id="pairA"></select></div>
+  <div class="field"><label>Player 2</label><select id="pairB"></select></div>
+  <div class="error-text" id="errPair"></div>
+  <div class="modal-actions"><button class="btn btn-ghost" id="btnPairCancel">Cancel</button><button class="btn btn-primary" id="btnPairSave">Pair</button></div></div></div>
+<!-- Edit Participant Name Modal -->
+<div class="overlay" id="renameOverlay"><div class="modal"><h2>Edit name</h2><div class="modal-sub" id="renameSub"></div>
+  <div class="field"><label for="renameInput">Player name</label><input type="text" id="renameInput" maxlength="60"></div>
+  <div class="error-text" id="errRename"></div>
+  <div class="modal-actions"><button class="btn btn-ghost" id="btnRenameCancel">Cancel</button><button class="btn btn-primary" id="btnRenameSave">Save</button></div></div></div>
+<!-- Add / Edit Bucket Modal -->
+<div class="overlay" id="bucketOverlay">
+  <div class="modal">
+    <h2 id="bucketModalTitle">Add category</h2>
+    <div class="modal-sub" id="bucketModalSub">Give the category a name and choose its mode.</div>
+    <div class="field"><label for="bucketName">Category name</label><input type="text" id="bucketName" placeholder="e.g. Beginners, Open Singles"></div>
+    <div class="field"><label for="bucketMode">Mode</label>
+      <select id="bucketMode"><option value="singles">Singles (1 vs 1)</option><option value="doubles">Doubles (2 vs 2)</option><option value="fixed">Doubles - Fixed Partner (2 vs 2)</option><option value="mixed">Mixed Doubles (2 vs 2 · 1 man + 1 woman per team)</option><option value="team">Doubles - Team Name (1 entry = 1 team)</option><option value="battle">Team Battle (Dual Meet · Team 1 vs Team 2)</option></select>
+      <div class="helper" id="bucketModeHelper">The mode can't be changed after the category is created.</div></div>
+    <div class="field" id="battleNamesField" style="display:none;"><label>Team names</label>
+      <input type="text" id="battleName1" placeholder="Team 1 name" maxlength="40" style="margin-bottom:8px;">
+      <input type="text" id="battleName2" placeholder="Team 2 name" maxlength="40">
+      <div class="helper">Each pair you add to this category is assigned to one of these two teams. Every Team 1 pair plays every Team 2 pair.</div>
+      <label style="margin-top:10px;">Meet points per win</label>
+      <input type="number" id="battlePoints" min="1" max="99" step="1" value="1">
+      <div class="helper">How many points the winning team gets on the dual meet scoreboard for each match won in this category. Can be changed anytime; the score is recounted.</div></div>
+    <div class="field"><label>Courts</label><div class="court-checks" id="bucketCourts"></div>
+      <div class="helper">Matches from this category can only be put on the checked courts.</div></div>
+    <div class="error-text" id="errBucket"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnBucketCancel">Cancel</button><button class="btn btn-primary" id="btnBucketSave">Save category</button></div>
+  </div>
+</div>
+
+<!-- Add Participant Modal -->
+<div class="overlay" id="addOverlay">
+  <div class="modal">
+    <h2>Add participant</h2>
+    <div class="modal-sub" id="addModalSub">Adding to category</div>
+    <div class="source-toggle">
+      <button type="button" class="active" id="srcCsvBtn">Import from CSV</button>
+      <button type="button" id="srcGuestBtn">Add manually</button>
+    </div>
+    <div id="csvSourceBlock">
+      <div class="helper" id="csvCols"></div>
+      <div class="csv-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnCsvTemplate">⬇ Download template</button>
+        <label class="btn btn-primary btn-sm" style="cursor:pointer;">📂 Choose CSV file<input type="file" id="csvFile" accept=".csv,text/csv,text/plain"></label>
+      </div>
+      <div class="csv-report" id="csvReport"></div>
+    </div>
+    <div id="guestSourceBlock" style="display:none;">
+      <div class="field"><label id="guestNameLabel">Name</label><input type="text" id="guestName" placeholder="Name"></div>
+      <div class="field" id="guestDuprIdField"><label>DUPR ID</label><input type="text" id="guestDuprId" placeholder="e.g. ABC1234"></div>
+      <div class="field" id="guestDuprField"><label>Current DUPR</label><input type="text" id="guestDupr" placeholder="e.g. 3.250 or NR"><div class="error-text" id="errGuestDupr"></div></div>
+      <div class="field" id="guestGenderField" style="display:none;"><label>Gender</label><select id="guestGender"><option value="">Select…</option><option value="M">Male</option><option value="F">Female</option></select></div>
+      <div class="field" id="guestTeamField" style="display:none;"><label>Team <span style="color:var(--red)">*</span></label><select id="guestTeam"></select></div>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnGuestToList" style="margin-bottom:12px;">+ Add to list</button>
+    </div>
+    <div id="pendingWrap" class="field" style="display:none;"><label id="pendingLabel">To be added</label><div class="pending-list" id="pendingList"></div></div>
+    <div class="error-text" id="errAdd"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnAddCancel">Cancel</button><button class="btn btn-primary" id="btnAddConfirm">Add to category</button></div>
+  </div>
+</div>
+
+<!-- Generate Matchups Modal -->
+<div class="overlay" id="genOverlay">
+  <div class="modal">
+    <h2 id="genTitle">Generate matchups</h2>
+    <div class="modal-sub">Pick who to include (playing and queued players too), then how many rounds to create.</div>
+    <div class="field" id="genPoolField" style="display:none;"><label for="genPool">Pool</label><select id="genPool"></select>
+      <div class="helper">Players are only matched with others in the same pool. "All pools" builds each pool separately in the same rounds.</div></div>
+    <div class="gen-tools">
+      <button class="btn btn-ghost btn-sm" id="genAll">Select all</button>
+      <button class="btn btn-ghost btn-sm" id="genNone">Clear</button>
+      <button class="btn btn-ghost btn-sm" id="genAvail">Available only</button>
+    </div>
+    <div class="gen-list" id="genList"></div>
+    <div class="gen-rounds" id="genRoundsRow"><label for="genRounds">Number of rounds</label><input type="number" id="genRounds" min="1" max="30" value="1"></div>
+    <div class="gen-summary" id="genSummary"></div>
+    <div class="error-text" id="errGen"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnGenCancel">Cancel</button><button class="btn btn-primary" id="btnGenConfirm">Generate</button></div>
+  </div>
+</div>
+
+<!-- Randomize Pools Modal -->
+<div class="overlay" id="poolRandOverlay"><div class="modal"><h2>Randomize pools</h2><div class="modal-sub" id="poolRandSub"></div>
+  <div class="field"><label for="poolRandCount">Number of pools</label><input type="number" id="poolRandCount" min="2" max="12" value="2"></div>
+  <div class="helper" id="poolRandInfo"></div>
+  <div class="error-text" id="errPoolRand"></div>
+  <div class="modal-actions"><button class="btn btn-ghost" id="btnPoolRandCancel">Cancel</button><button class="btn btn-primary" id="btnPoolRandGo">🎲 Randomize</button></div></div></div>
+
+<!-- Optimize Queue Preview Modal -->
+<div class="overlay" id="optOverlay">
+  <div class="modal wide">
+    <h2>Optimize queue</h2>
+    <div class="modal-sub" id="optSub"></div>
+    <div class="opt-cols">
+      <div class="opt-col"><h4>Current order</h4><div class="opt-list" id="optBefore"></div></div>
+      <div class="opt-col"><h4>Suggested order</h4><div class="opt-list" id="optAfter"></div></div>
+    </div>
+    <div class="opt-metrics" id="optMetrics"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnOptCancel">Cancel</button><button class="btn btn-primary" id="btnOptApply">Apply new order</button></div>
+  </div>
+</div>
+
+<!-- TV static image -->
+<div class="overlay" id="tvImgOverlay">
+  <div class="modal">
+    <h2>Image on TV</h2>
+    <div class="modal-sub">The TV shows this picture full screen until you press Hide Image.</div>
+    <div class="tvimg-box" id="tvImgBox"><img id="tvImgPreview" alt="Image to show on the TV"><span id="tvImgEmpty">No image yet</span></div>
+    <div class="helper" id="tvImgMeta" style="margin:8px 0 4px;"></div>
+    <input type="file" id="tvImgFile" accept="image/*" hidden>
+    <button class="btn btn-ghost btn-sm" id="btnTvImgPick" style="text-transform:none;letter-spacing:0;">⬆ Upload image</button>
+    <div class="helper">Landscape (16:9) pictures fill the TV best. Other shapes get black bars on the sides.</div>
+    <div class="error-text" id="errTvImg"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnTvImgCancel">Cancel</button><button class="btn btn-primary" id="btnTvImgShow">Show on TV</button></div>
+  </div>
+</div>
+
+<!-- TV header: logo, title, subtitle -->
+<div class="overlay" id="tvHeaderOverlay">
+  <div class="modal">
+    <h2>TV display</h2>
+    <div class="modal-sub">Logo, titles and look of the TV display.</div>
+    <div class="field"><label>Logo</label>
+      <div class="th-logo"><div class="th-logo-box" id="thLogoBox"><img id="thLogoPreview" alt=""><span id="thLogoEmpty">No logo</span></div>
+        <div class="th-logo-actions"><button type="button" class="btn btn-ghost btn-sm" id="btnThLogoPick">⬆ Upload logo</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnThLogoRemove">Remove logo</button>
+          <div class="helper" style="margin:0;">PNG with a clear background looks best. Shown at the top left.</div></div></div>
+      <input type="file" id="thLogoFile" accept="image/*" style="display:none;"></div>
+    <div class="field"><label for="thTitle">Event title</label><input type="text" id="thTitle" maxlength="60" placeholder="PickleManage"></div>
+    <div class="field"><label for="thSub">Subtitle</label><input type="text" id="thSub" maxlength="80"><div class="helper" style="margin:0;">Leave blank to show the session name.</div></div>
+    <div class="field"><label for="thTheme">TV theme</label><select id="thTheme"><option value="">Let the TV choose (corner switch)</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
+    <label class="tv-switch" style="margin-bottom:12px;"><input type="checkbox" id="thShowEta"><span>Show estimated time in Up next (needs the Game timer)</span></label>
+    <div class="error-text" id="errTvHeader"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnThCancel">Cancel</button><button class="btn btn-primary" id="btnThSave">Save display</button></div>
+  </div>
+</div>
+
+<!-- Game timer settings -->
+<div class="overlay" id="gameTimerOverlay">
+  <div class="modal">
+    <h2>Game timer</h2>
+    <div class="modal-sub">Same for every category. Shows on the courts here and on the TV.</div>
+    <label class="tv-switch" style="margin-bottom:14px;"><input type="checkbox" id="gtEnabled"><span>Use the game timer</span></label>
+    <div class="gt-grid">
+      <div class="field"><label for="gtGameMin">Game length (min)</label><input type="number" id="gtGameMin" min="1" max="90"></div>
+      <div class="field"><label for="gtWarmupSec">Warm-up (sec)</label><input type="number" id="gtWarmupSec" min="0" max="900" step="10"><div class="helper" id="gtWarmupHelp" style="margin:0;"></div></div>
+      <div class="field"><label for="gtWarn1">1st warning at (min)</label><input type="number" id="gtWarn1" min="0" step="0.5"></div>
+      <div class="field"><label for="gtWarn2">2nd warning at (min)</label><input type="number" id="gtWarn2" min="0" step="0.5"></div>
+      <div class="field"><label for="gtFinal">Final warning (sec before end)</label><input type="number" id="gtFinal" min="1"></div>
+      <div class="field"><label>After warm-up</label><div class="seg" id="gtAutoSeg"><button type="button" data-v="auto">Auto start</button><button type="button" data-v="manual">Manual start</button></div></div>
+    </div>
+    <div class="gt-legend"><span class="lv-warn1">1st</span><span class="lv-warn2">2nd</span><span class="lv-final">Final</span><span class="lv-over">Over</span></div>
+    <div class="error-text" id="errGameTimer"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnGtCancel">Cancel</button><button class="btn btn-primary" id="btnGtSave">Save timer</button></div>
+  </div>
+</div>
+
+<!-- TV Leaderboard: pick categories -->
+<div class="overlay" id="lbPickOverlay">
+  <div class="modal">
+    <h2>Leaderboard on TV</h2>
+    <div class="modal-sub">The TV fits 3 categories. Pick which ones to show (top 5 each).</div>
+    <div class="gen-list" id="lbPickList"></div>
+    <div class="gen-summary" id="lbPickCount"></div>
+    <div class="error-text" id="errLbPick"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnLbPickCancel">Cancel</button><button class="btn btn-primary" id="btnLbPickShow">Show on TV</button></div>
+  </div>
+</div>
+
+<!-- Custom Match Modal -->
+<div class="overlay" id="customOverlay">
+  <div class="modal">
+    <h2>Custom match</h2>
+    <div class="modal-sub" id="customSub"></div>
+    <div class="field" id="customPoolField" style="display:none;"><label for="customPool">Pool</label><select id="customPool"></select></div>
+    <div class="field"><label>Team 1</label><div id="customTeam1" style="display:flex;flex-direction:column;gap:8px;"></div></div>
+    <div class="field"><label>Team 2</label><div id="customTeam2" style="display:flex;flex-direction:column;gap:8px;"></div></div>
+    <div class="error-text" id="errCustom"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnCustomCancel">Cancel</button><button class="btn btn-primary" id="btnCustomAdd">Add to queue</button></div>
+  </div>
+</div>
+
+<!-- Replace Player Modal -->
+<div class="overlay" id="replaceOverlay">
+  <div class="modal">
+    <h2>Replace player</h2>
+    <div class="modal-sub" id="replaceSub"></div>
+    <div class="rp-note">Pick a replacement from the same category for any slot. Leave a slot on "Keep" to leave it as is.</div>
+    <div id="replaceSlots"></div>
+    <div class="error-text" id="errReplace"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnReplaceCancel">Cancel</button><button class="btn btn-primary" id="btnReplaceSave">Replace</button></div>
+  </div>
+</div>
+
+<!-- Court Picker Modal -->
+<div class="overlay" id="courtOverlay">
+  <div class="modal">
+    <h2>Assign a court</h2>
+    <div class="modal-sub">Pick a court. The game will not start automatically — use "Start game" on the court card when ready.</div>
+    <div class="court-pick-grid" id="courtPickGrid"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnCourtCancel">Cancel</button></div>
+  </div>
+</div>
+
+<!-- End Match Modal -->
+<div class="overlay" id="endOverlay">
+  <div class="modal">
+    <h2>End match</h2>
+    <div class="modal-sub" id="endModalSub">Enter the final score.</div>
+    <div class="score-row score-row-big">
+      <div class="field score-big"><label id="score1Label" for="score1Input">Team 1 score</label><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="score1Input">
+        <div class="score-step"><button type="button" class="step" data-for="score1Input" data-d="-1" aria-label="Minus one">−</button><button type="button" class="step" data-for="score1Input" data-d="1" aria-label="Plus one">+</button></div></div>
+      <span class="score-dash" aria-hidden="true">–</span>
+      <div class="field score-big"><label id="score2Label" for="score2Input">Team 2 score</label><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="score2Input">
+        <div class="score-step"><button type="button" class="step" data-for="score2Input" data-d="-1" aria-label="Minus one">−</button><button type="button" class="step" data-for="score2Input" data-d="1" aria-label="Plus one">+</button></div></div>
+    </div>
+    <div class="leading-text" id="leadingIndicator"></div>
+    <div class="error-text" id="errEnd"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnEndCancel">Cancel</button><button class="btn btn-primary" id="btnEndConfirm">Confirm result</button></div>
+  </div>
+</div>
+
+<!-- Edit Queue Match Modal -->
+<div class="overlay" id="editQueueOverlay">
+  <div class="modal">
+    <h2>Edit match</h2>
+    <div class="modal-sub" id="editQueueSub"></div>
+    <div class="edit-teams">
+      <div class="edit-team-col"><div class="side-label">Team A</div><div id="editTeam1Slots"></div></div>
+      <div class="edit-team-col"><div class="side-label">Team B</div><div id="editTeam2Slots"></div></div>
+    </div>
+    <div class="error-text" id="errEditQueue"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnEditQueueCancel">Cancel</button><button class="btn btn-primary" id="btnEditQueueSave">Save changes</button></div>
+  </div>
+</div>
+
+<!-- DUPR Export Settings Modal -->
+<div class="overlay" id="duprSettingsOverlay">
+  <div class="modal">
+    <h2>DUPR export settings</h2>
+    <div class="modal-sub" id="duprSettingsSub"></div>
+    <div class="field"><label>Event name</label><input type="text" id="dsEvent" placeholder="e.g. Saturday Open Play"></div>
+    <div class="field"><label>Date</label><input type="date" id="dsDate"></div>
+    <div class="field"><label>Location</label><input type="text" id="dsLocation" placeholder="e.g. venue, city"></div>
+    <div class="field"><label>Scoring type</label>
+      <select id="dsScoreType"><option value="SIDEOUT">SIDEOUT</option><option value="RALLY">RALLY</option></select></div>
+    <div class="error-text" id="errDs"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnDsCancel">Cancel</button>
+      <button class="btn btn-primary" id="btnDsSave">Save settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- Log Edit Modal -->
+<div class="overlay" id="logEditOverlay">
+  <div class="modal">
+    <h2>Edit match result</h2>
+    <div class="modal-sub" id="logEditSub"></div>
+    <div class="score-row score-row-big">
+      <div class="field score-big"><label id="logScore1Label" for="logScore1Input">Team 1 score</label><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="logScore1Input">
+        <div class="score-step"><button type="button" class="step" data-for="logScore1Input" data-d="-1" aria-label="Minus one">−</button><button type="button" class="step" data-for="logScore1Input" data-d="1" aria-label="Plus one">+</button></div></div>
+      <span class="score-dash" aria-hidden="true">–</span>
+      <div class="field score-big"><label id="logScore2Label" for="logScore2Input">Team 2 score</label><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="logScore2Input">
+        <div class="score-step"><button type="button" class="step" data-for="logScore2Input" data-d="-1" aria-label="Minus one">−</button><button type="button" class="step" data-for="logScore2Input" data-d="1" aria-label="Plus one">+</button></div></div>
+    </div>
+    <div class="error-text" id="errLogEdit"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnLogEditCancel">Cancel</button><button class="btn btn-primary" id="btnLogEditSave">Save changes</button></div>
+  </div>
+</div>
+
+<!-- Save Snapshot Modal -->
+<div class="overlay" id="saveSnapOverlay">
+  <div class="modal">
+    <h2>Save snapshot</h2>
+    <div class="modal-sub" id="saveSnapSub">Saves the current participants, queue and pairing history so you can view or restore them later.</div>
+    <div class="field"><label>Label (optional)</label><input type="text" id="snapLabelInput" placeholder="e.g. Before finals"></div>
+    <div class="error-text" id="errSaveSnap"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnSaveSnapCancel">Cancel</button><button class="btn btn-primary" id="btnSaveSnapConfirm">Save snapshot</button></div>
+  </div>
+</div>
+
+<!-- Snapshots List Modal -->
+<div class="overlay" id="snapListOverlay">
+  <div class="modal wide">
+    <h2>Saved snapshots</h2>
+    <div class="modal-sub">Auto-saved before every New session and every Restore. Newest first.</div>
+    <div id="snapList"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnSnapListClose">Close</button></div>
+  </div>
+</div>
+
+<!-- Snapshot View Modal -->
+<div class="overlay" id="snapViewOverlay">
+  <div class="modal wide">
+    <h2 id="snapViewTitle">Snapshot</h2>
+    <div class="modal-sub" id="snapViewSub"></div>
+    <div id="snapViewBody"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnSnapViewClose">Close</button><button class="btn btn-primary" id="btnSnapViewRestore">Restore this snapshot</button></div>
+  </div>
+</div>
+
+<!-- New Session Modal -->
+<div class="overlay" id="sessionOverlay">
+  <div class="modal">
+    <h2>Start new session</h2>
+    <div class="modal-sub">Starts a clean slate: clears all participants, matches, the queue and the categories, and resets the TV settings. Match logs stay archived under their own session.</div>
+    <div class="field"><label>Session name</label><input type="text" id="sessNameInput" placeholder="e.g. Saturday Open Play"></div>
+    <div class="field"><label>Date</label><input type="date" id="sessDateInput"></div>
+    <div class="field"><label>Number of courts</label>
+      <select id="sessCourts"><option value="1">1 court</option><option value="2">2 courts</option><option value="3">3 courts</option><option value="4">4 courts</option><option value="5">5 courts</option></select>
+      <div class="helper">Maximum of 5. You can add or remove courts later in the Queue &amp; Courts tab.</div></div>
+    <label class="tv-switch" style="margin:2px 0 10px;"><input type="checkbox" id="sessSaveSnap" checked><span>Save a snapshot of the current session first (see 🗂 Snapshots)</span></label>
+    <div class="error-text" id="errSession"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnSessionCancel">Cancel</button><button class="btn btn-primary" id="btnSessionStart">Start session</button></div>
+  </div>
+</div>
+
+<!-- End Session / Recap Modal -->
+<div class="overlay" id="endSessOverlay">
+  <div class="modal wide">
+    <h2 id="endSessTitle">End session</h2>
+    <div class="modal-sub" id="endSessSub"></div>
+    <div class="recap-warn" id="endSessWarn" style="display:none;"></div>
+    <div class="recap-card" id="recapCard"></div>
+    <div class="error-text" id="errEndSess"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnEndSessClose">Cancel</button>
+      <button class="btn btn-ghost" id="btnEndSessImg">⬇ Download image</button>
+      <button class="btn btn-primary" id="btnEndSessConfirm">Confirm &amp; end session</button>
+    </div>
+  </div>
+</div>
+
+<div class="stat-tooltip" id="statTooltip"></div>
+<!-- Playoffs: assign a first-round slot -->
+<div class="overlay" id="poPickOverlay"><div class="modal">
+  <h2 id="poPickTitle">Assign</h2><div class="modal-sub" id="poPickSub"></div>
+  <input type="search" id="poPickSearch" placeholder="Search…" style="width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:14px;background:var(--surface);color:var(--text);">
+  <div class="po-pick-list" id="poPickList"></div>
+  <div class="error-text" id="errPoPick"></div>
+  <div class="modal-actions" style="justify-content:space-between;flex-wrap:wrap;">
+    <span style="display:flex;gap:8px;"><button class="btn btn-ghost btn-sm" id="btnPoPickBye">Set as BYE</button><button class="btn btn-ghost btn-sm" id="btnPoPickClear">Clear slot</button></span>
+    <span style="display:flex;gap:8px;"><button class="btn btn-ghost" id="btnPoPickCancel">Cancel</button><button class="btn btn-primary" id="btnPoPickSave">Assign</button></span>
+  </div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+
+<script type="module" src="./admin/main.js"></script>
+</body>
+</html>

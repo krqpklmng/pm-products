@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0D1411">
+<title>Scoreboard · ATMOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme:light;
+    --ink:#121A15; --muted:#5C665F; --line:#E2E5DF; --bg:#F5F6F3; --card:#ffffff; --soft:#f7f8f6;
+    --green:#2F6B19; --green-2:#3F8A22; --green-soft:#E6F3DE; --signal:#6CC144; --blue:#2F7FB0;
+    --dark:#0D1411; --dark2:#0D1411; --hl:#fff0a8; --pos:#1f6f0f; --neg:#b3261e;
+    --gold:#c99a12; --silver:#8f98a3; --bronze:#b3703a;
+    --shadow:0 1px 2px rgba(13,20,17,.04);
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;line-height:1.4;}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+
+  header.top{background:linear-gradient(135deg,var(--dark),var(--dark2));color:#fff;padding:22px clamp(16px,4vw,40px) 20px;}
+  .top-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap;}
+  .brand{display:flex;align-items:center;gap:14px;min-width:0;}
+  .brand img{width:46px;height:46px;border-radius:10px;flex:none;object-fit:cover;box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  .brand h1{margin:0;font-family:'Space Grotesk',sans-serif;font-size:clamp(20px,4.4vw,30px);line-height:1.05;font-weight:800;overflow-wrap:anywhere;}
+  .brand .sub{font-size:13.5px;color:#c9d3c9;margin-top:2px;}
+  .live{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#c9d3c9;font-weight:500;}
+  .dot{width:9px;height:9px;border-radius:50%;background:#6cc144;box-shadow:0 0 0 0 rgba(108,193,68,.7);animation:pulse 2s infinite;}
+  .dot.off{background:#d98a2b;animation:none;}
+  @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(108,193,68,0);}100%{box-shadow:0 0 0 0 rgba(108,193,68,0);}}
+  @media (prefers-reduced-motion: reduce){.dot{animation:none;}}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:0 clamp(12px,3vw,24px);}
+  .tabs{display:flex;gap:6px;margin-top:16px;}
+  .tab{padding:8px 18px;border-radius:10px;font:600 14px 'Inter',sans-serif;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);}
+  .tab.on{background:var(--green);border-color:var(--green);color:#fff;}
+  .events{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+  .ev{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 14px;font:600 13px 'Inter',sans-serif;cursor:pointer;}
+  .ev[aria-pressed="true"]{background:var(--dark);color:#fff;border-color:var(--dark);}
+
+  .tools{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 0 10px;margin-top:6px;}
+  .search{position:relative;}
+  .search input{width:100%;font:500 16px 'Inter',sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 40px 12px 42px;box-shadow:var(--shadow);}
+  .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none;}
+  .search button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:none;background:none;color:var(--muted);font-size:20px;cursor:pointer;border-radius:8px;display:none;}
+  .search.has button{display:block;}
+  .chips{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;}
+  .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 13px;font:600 13px 'Inter',sans-serif;cursor:pointer;white-space:nowrap;}
+  .chip[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff;}
+  .chip .n{opacity:.7;font-weight:500;margin-left:4px;}
+  .resline{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);margin-top:6px;min-height:20px;}
+  .resline button{background:none;border:none;color:var(--blue);font:600 12.5px 'Inter',sans-serif;cursor:pointer;padding:2px 4px;}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px;margin:8px 0 24px;align-items:start;}
+  @media (max-width:520px){.grid{grid-template-columns:1fr;}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;}
+  .card-h{padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .card-h h2{margin:0;font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:700;line-height:1.15;overflow-wrap:anywhere;}
+  .card-h .meta{font-size:12.5px;color:var(--muted);font-weight:500;}
+  .prog{height:4px;background:var(--line);margin:0 16px 6px;border-radius:4px;overflow:hidden;}
+  .prog i{display:block;height:100%;background:var(--green);}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th{font-size:12px;font-weight:600;color:var(--muted);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--soft);}
+  td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;}
+  tr:last-child td{border-bottom:none;}
+  th:first-child,td:first-child{text-align:center;width:46px;padding-left:12px;}
+  th.nm,td.nm{text-align:left;}
+  td.nm{font-weight:600;overflow-wrap:anywhere;}
+  th:last-child,td:last-child{padding-right:16px;}
+  td.w{font-weight:700;}
+  .rk{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:13px;font-weight:700;font-size:13px;color:var(--muted);}
+  .rk.r1{background:var(--gold);color:#fff;} .rk.r2{background:var(--silver);color:#fff;} .rk.r3{background:var(--bronze);color:#fff;}
+  .pos{color:var(--pos);font-weight:600;} .neg{color:var(--neg);font-weight:600;}
+  tr.top1 td.nm{font-size:15px;}
+  mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px;}
+  .none{padding:22px 16px;text-align:center;color:var(--muted);font-size:13.5px;}
+  .empty{text-align:center;color:var(--muted);padding:44px 16px;background:var(--card);border:1px dashed var(--line);border-radius:14px;margin-top:10px;}
+  .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px;}
+  .foot{text-align:center;color:var(--muted);font-size:12.5px;padding:8px 16px 30px;}
+  .foot .u{display:block;margin-top:3px;font-size:11.5px;}
+  .legend{font-size:12px;color:var(--muted);margin:2px 0 0;}
+  @media (max-width:520px){ .hide-s{display:none;} td,th{padding-left:6px;padding-right:6px;} }
+
+  /* ================= ATMOS theme ================= */
+  :focus-visible{outline:3px solid rgba(63,138,34,.45);outline-offset:2px;}
+  header.top{position:relative;overflow:hidden;background:var(--dark);padding:20px clamp(16px,4vw,40px) 18px;border-bottom:1px solid rgba(255,255,255,.06);}
+  header.top .orbit{position:absolute;right:-90px;top:-150px;width:380px;height:380px;opacity:.55;pointer-events:none;}
+  .top-in{position:relative;}
+  .brand img{width:44px;height:44px;border-radius:10px;box-shadow:none;background:rgba(255,255,255,.04);}
+  .brand h1{font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-.01em;}
+  .brand .sub{color:#A9B5AD;}
+  .live{color:#A9B5AD;border:1px solid rgba(255,255,255,.1);background:#131C17;border-radius:999px;padding:6px 12px;}
+  .dot{background:var(--signal);}
+  .dot.off{background:#F2C66D;}
+  .tabs{gap:2px;margin-top:6px;border-bottom:1px solid var(--line);}
+  .tab{background:transparent;border:0;border-radius:0;border-bottom:3px solid transparent;padding:12px 14px 10px;color:var(--muted);font-weight:500;}
+  .tab:hover{color:var(--ink);}
+  .tab.on{background:transparent;color:var(--ink);font-weight:700;border-bottom-color:var(--green-2);}
+  .chip,.ev{border-color:#D6DAD4;}
+  .chip:hover,.ev:hover{border-color:var(--green-2);}
+  .chip[aria-pressed="true"]{background:var(--green);border-color:var(--green);}
+  .search input{border-color:#D6DAD4;border-radius:10px;box-shadow:none;height:48px;}
+  .search input:focus{outline:none;border-color:var(--green-2);box-shadow:0 0 0 4px rgba(108,193,68,.2);}
+  .resline button{color:var(--green);}
+  .empty{border-color:#D6DAD4;}
+  .foot{display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .foot .by{display:inline-flex;align-items:center;gap:8px;margin-top:4px;font-size:12px;color:var(--muted);}
+  .foot .by img{width:18px;height:18px;}
+  .foot .by strong{color:var(--ink);font-family:'Space Grotesk',sans-serif;letter-spacing:.14em;font-weight:700;}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="orbit" viewBox="0 0 400 400" fill="none" aria-hidden="true"><circle cx="200" cy="200" r="190" stroke="#6CC144" stroke-opacity=".10" stroke-width="1.5"/><circle cx="200" cy="200" r="140" stroke="#6CC144" stroke-opacity=".16" stroke-width="1.5"/><circle cx="200" cy="200" r="90" stroke="#6CC144" stroke-opacity=".24" stroke-width="1.5"/><circle cx="310" cy="200" r="6" fill="#6CC144"/></svg>
+  <div class="top-in">
+    <div class="brand">
+      <img id="brandImg" alt="" src="/atmos-mark.svg">
+      <div>
+        <h1 id="evTitle">Scoreboard</h1>
+        <div class="sub" id="evSub">Loading…</div>
+      </div>
+    </div>
+    <div class="live"><span class="dot off" id="liveDot"></span><span id="liveTxt">Connecting…</span></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="tabs" aria-label="Pages"><a class="tab" id="tabSched" href="schedule.html">Schedule</a><a class="tab on" href="scoreboard.html" aria-current="page">Scoreboard</a></nav>
+  <div class="events" id="events" hidden></div>
+  <div class="tools" id="tools" hidden>
+    <div class="search" id="searchBox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search a player or team name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search by name">
+      <button id="qClear" type="button" aria-label="Clear search">×</button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+    <div class="resline"><span id="resTxt"></span><button id="clearAll" type="button" hidden>Clear filters</button></div>
+  </div>
+  <div id="board"></div>
+  <p class="legend" id="legend" hidden>GP games played · W wins · L losses · PF points scored · +/- point difference. Ranked by wins, then points scored, then point difference.</p>
+</div>
+<div class="foot"><span id="upd"></span><span class="by"><img src="/atmos-mark.svg" alt=""><span>Powered by <strong>ATMOS</strong> · A PickleManage product</span></span></div>
+
+
+<script type="module" src="./scoreboard/main.js"></script>
+</body>
+</html>

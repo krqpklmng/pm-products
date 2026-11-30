@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PickleManage pricing mockup</title>
+<style>
+/* One comparison table, priced in its header. On phones, a plan picker shows one column. Tokens copied from marketing/index.html. */
+:root{--page:#fff;--accent:#15803D;--accent-soft:#EAF6EE;--fill:#F2F3F5;--text:#111827;--muted:#5F6673;--border:rgba(17,24,39,.1);--plan:#92400E}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,-apple-system,"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--page);font-size:16px;line-height:1.5}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.draft{background:#FEF3E2;color:#7C2D12;font-size:14px;padding:10px 28px}
+.wrap{max-width:1120px;margin:0 auto;padding:48px 28px 72px}
+h2{font-size:32px;line-height:1.15;letter-spacing:-.025em}
+h3{font-size:20px;letter-spacing:-.015em;margin:48px 0 4px}
+.sub{color:var(--muted);max-width:62ch;margin-top:8px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:28px;font-size:15px}
+col.f{width:34%}
+th,td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+tbody th{font-weight:400}
+tbody th small{display:block;color:var(--muted);font-size:13px}
+thead th{padding:20px 16px;font-weight:400;border-bottom:1px solid rgba(17,24,39,.25)}
+thead b{display:block;font-size:18px}
+.who{display:block;font-size:14px;color:var(--muted);min-height:42px}
+.price{display:block;font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.2;margin-top:12px;font-variant-numeric:tabular-nums}
+.price small{font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted)}
+.then{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+.then.m{color:var(--muted)}
+.ask{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:16px;border-radius:12px;background:var(--fill);color:var(--text);font-weight:600;font-size:15px;text-decoration:none}
+.core .ask{background:var(--accent);color:#fff}
+.core{background:var(--accent-soft)}
+.grp th{font-weight:600;padding-top:28px}
+.yes{color:var(--accent);font-weight:700}
+.no{color:var(--muted)}
+.soon{color:var(--plan)}
+td{font-variant-numeric:tabular-nums}
+.pick{display:none}
+dl{border-top:1px solid var(--border);margin-top:16px}
+dl div{display:grid;grid-template-columns:34% 1fr;border-bottom:1px solid var(--border)}
+dt,dd{padding:12px 16px}
+dt{padding-left:0}
+.tbd{color:var(--plan)}
+.terms{margin-top:16px;padding-left:20px;max-width:70ch;color:#374151}
+.terms li+li{margin-top:8px}
+@media(max-width:760px){
+  .draft{padding-inline:16px}
+  .wrap{padding:32px 16px 56px}
+  h2{font-size:28px}
+  .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--fill);padding:4px;border-radius:12px;margin-top:20px;position:sticky;top:8px;z-index:2}
+  .pick button{min-height:44px;border:0;border-radius:9px;background:none;font:inherit;color:inherit;cursor:pointer}
+  .pick button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 1px 3px rgba(17,24,39,.15)}
+  table,tbody{display:block}
+  thead{display:block}
+  colgroup,thead td{display:none}
+  thead tr{display:block}
+  tbody tr{display:grid;grid-template-columns:1fr auto;border-bottom:1px solid var(--border)}
+  tbody th,tbody td{border:0;padding:12px 0}
+  thead th{display:block;padding:20px 0;background:none}
+  .core{background:none}
+  .who{min-height:0}
+  .grp th{padding-top:28px}
+  table[data-p="0"] .p1,table[data-p="0"] .p2,table[data-p="1"] .p0,table[data-p="1"] .p2,table[data-p="2"] .p0,table[data-p="2"] .p1{display:none}
+  dl div{grid-template-columns:1fr}
+  dd{padding:0 0 12px}
+  dt{padding-bottom:0}
+}
+</style>
+</head>
+<body>
+<p class="draft">Mockup for review. Brown text needs your decision or is not built yet. Nothing here is in index.html.</p>
+<main class="wrap">
+  <h2>Pricing</h2>
+  <p class="sub">Monthly, per venue. The introductory price covers your first 6 months, then the regular price applies.</p>
+  <div class="pick" role="group" aria-label="Choose a plan"><button type="button" aria-pressed="false">Basic</button><button type="button" aria-pressed="true">Core</button><button type="button" aria-pressed="false">Pro</button></div>
+  <table data-p="1" id="t">
+    <colgroup><col class="f"><col><col><col></colgroup>
+    <thead><tr><td></td>
+      <th scope="col" class="p0"><b>Basic</b><span class="who">Counter, queue and bookings</span><span class="price">₱1,000<small> / month</small></span><span class="then">then ₱2,000 / month</span><span class="then m">One-time setup ₱2,500 <s>₱5,000</s></span><a class="ask" href="#terms">Ask about Basic</a></th>
+      <th scope="col" class="p1 core"><b>Core</b><span class="who">Adds online booking, members and your numbers</span><span class="price">₱1,500<small> / month</small></span><span class="then">then ₱2,500 / month</span><span class="then m">One-time setup ₱2,500 <s>₱5,000</s></span><a class="ask" href="#terms">Ask about Core</a></th>
+      <th scope="col" class="p2"><b>Pro</b><span class="who">Bigger venues, loyalty and your own brand</span><span class="price">₱2,500<small> / month</small></span><span class="then">then ₱3,500 / month</span><span class="then m">One-time setup ₱2,500 <s>₱5,000</s></span><a class="ask" href="#terms">Ask about Pro</a></th>
+    </tr></thead>
+    <tbody id="b"></tbody>
+  </table>
+
+  <h3>Add-ons</h3>
+  <dl>
+    <div><dt>Online booking page</dt><dd>For Basic. Included in Core and Pro. <span class="tbd">Price needed</span></dd></div>
+    <div><dt>Custom TV display</dt><dd>For Basic and Core. Included in Pro. <span class="tbd">Price needed</span></dd></div>
+    <div><dt>Custom booking website</dt><dd>For Basic and Core. Included in Pro. The domain name is billed at cost on every plan. <span class="tbd">Price needed</span></dd></div>
+    <div><dt>Email notifications</dt><dd>For Basic and Core. Included in Pro. <span class="tbd">Planned. Price needed</span></dd></div>
+    <div><dt>DUPR event module</dt><dd><span class="tbd">Planned. 10% of what amount, and who pays it?</span></dd></div>
+  </dl>
+
+  <h3 id="terms">What to know</h3>
+  <ul class="terms">
+    <li>The setup fee covers <span class="tbd">list of what you do: menu, courts, staff logins, training</span>.</li>
+    <li>If a plan ends, its modules become read-only. You can still view and export your data.</li>
+    <li>Devices are counted only while signed in at the same time. You can sign out one device to use another.</li>
+    <li>Features marked Planned are not available yet, and plans can change.</li>
+    <li>Prices are <span class="tbd">VAT status</span>. Introductory offer until <span class="tbd">date or number of venues</span>.</li>
+  </ul>
+</main>
+<script>
+const Y='y',N='n',A='Add-on',S='Planned';
+const rows=[
+ ['Limits'],
+ ['Courts','',4,6,10],['Staff logins','',6,8,10],['Devices at the same time','',3,5,10],
+ ['Daily operations'],
+ ['Sales tracking','Menu, discounts, shifts and receipts',Y,Y,Y],['Accounts','Balances and credit limits',Y,Y,Y],['Inventory','Stock, restocks and item cost',Y,Y,Y],['Dashboard','',Y,Y,Y],['Audit log','',Y,Y,Y],
+ ['Courts and players'],
+ ['Court bookings','Schedule, blocks and events',Y,Y,Y],['Open Play','',Y,Y,Y],['Queuing and TV display','',Y,Y,Y],['Online booking page','Players request a court from their phone',A,Y,Y],['Coaches','Sessions and payouts',N,Y,Y],
+ ['Members and rewards'],
+ ['Membership','Plans and member prices',N,Y,Y],['Vouchers','',N,Y,Y],['Loyalty points','',N,N,Y],
+ ['Money and reports'],
+ ['Expenses','Bills and recurring bills',N,Y,Y],['Ledger','Accounts and reimbursements',N,Y,Y],['Analytics','',N,Y,Y],['Scheduled reports','',N,N,S],['AI analytics','',N,N,S],
+ ['Your brand and growth'],
+ ['Custom TV display','',A,A,Y],['Custom booking website','Domain billed at cost',A,A,Y],['Email notifications','',S,S,S],['Payroll','',N,N,S],['Multi-branch','',N,N,S],['Android app','',N,N,S]];
+const cell=v=>v===Y?'<span class="yes" role="img" aria-label="Included">✓</span>':v===N?'<span class="no" role="img" aria-label="Not included">–</span>':v===S?'<span class="soon">Planned</span>':v;
+b.innerHTML=rows.map(r=>r.length===1?`<tr class="grp"><th scope="rowgroup" colspan="4">${r[0]}</th></tr>`:`<tr><th scope="row">${r[0]}${r[1]?`<small>${r[1]}</small>`:''}</th>${[2,3,4].map(i=>`<td class="p${i-2}${i===3?' core':''}">${cell(r[i])}</td>`).join('')}</tr>`).join('');
+const P=[...document.querySelectorAll('.pick button')];
+P.forEach((x,i)=>x.onclick=()=>{t.dataset.p=i;P.forEach(o=>o.setAttribute('aria-pressed',o===x))});
+</script>
+</body>
+</html>

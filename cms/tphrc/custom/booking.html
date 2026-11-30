@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book a court</title>
+  <script src="../config.js"></script>
+  <script src="../boot.js" data-page="custom"></script>
+  <!-- Starting point for a client's own design: change any HTML and CSS. The script talks to the system through PM. -->
+  <style>
+    body { margin: 0; background: #f5f6f3; color: #17211b; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+    h1 { margin: 0 0 4px; line-height: 1.2; }
+    label { display: block; margin-top: 16px; font-weight: 600; }
+    input, select { box-sizing: border-box; width: 100%; min-height: 48px; margin-top: 4px; padding: 8px 12px; border: 1px solid #8b968f; border-radius: 8px; background: #fff; font: inherit; }
+    .scroll { margin-top: 16px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th { padding: 4px 8px; text-align: left; white-space: nowrap; }
+    td { padding: 2px; }
+    td button { width: 100%; min-width: 84px; min-height: 44px; border: 1px solid #1c7c4a; border-radius: 8px; background: #fff; color: #14603a; font: inherit; cursor: pointer; }
+    td button[aria-pressed=true] { background: #14603a; color: #fff; }
+    td button:disabled { border-color: transparent; background: #e6e9e4; color: #5d6761; cursor: default; }
+    .cta { min-height: 52px; margin-top: 24px; padding: 0 24px; border: 0; border-radius: 8px; background: #14603a; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    .cta:disabled { opacity: .6; }
+    [role=alert] { color: #a3201d; font-weight: 600; }
+    :focus-visible { outline: 3px solid #e39a2d; outline-offset: 2px; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="venue">Book a court</h1>
+    <p id="info" role="status">Loading…</p>
+    <form id="form" novalidate hidden>
+      <label>Date <input id="date" type="date" required></label>
+      <div class="scroll"><table id="grid"></table></div>
+      <label>Your name <input id="name" autocomplete="name" maxlength="99"></label>
+      <label>Mobile number <input id="phone" inputmode="tel" autocomplete="tel" maxlength="19"></label>
+      <label>Payment <select id="payment"><option value="venue">Pay at venue</option><option value="gcash">Pay via GCash</option></select></label>
+      <div id="gcash" hidden>
+        <p id="gcashTo"></p>
+        <label>GCash reference number <input id="reference" autocomplete="off" maxlength="40"></label>
+      </div>
+      <p id="error" role="alert"></p>
+      <button id="send" class="cta">Send booking request</button>
+    </form>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    pmReady.then((PM) => {
+      const picked = new Set();
+      let state = null, stop = null;
+
+      function draw() {
+        for (const k of picked) if (!state.slots.some((s) => `${s.court}:${s.hour}` === k && s.state === "free")) picked.delete(k);
+        $("venue").textContent = `Book a court at ${state.venue}`;
+        const total = state.price && picked.size ? PM.format.peso(state.price * picked.size) : "";
+        $("info").textContent = [state.price && `${PM.format.peso(state.price)} per court, per hour.`, state.note].filter(Boolean).join(" ");
+        $("send").textContent = total ? `Send booking request, ${total}` : "Send booking request";
+        $("payment").querySelector("[value=gcash]").hidden = !state.gcash;
+        if (!state.gcash) $("payment").value = "venue";
+        $("gcash").hidden = $("payment").value !== "gcash";
+        $("gcashTo").textContent = state.gcash ? `Send ${total || "the total"} to ${[state.gcash.name, state.gcash.number].filter(Boolean).join(", ")}.` : "";
+
+        const focus = document.activeElement.dataset.k, table = document.createElement("tbody");
+        const head = table.insertRow();
+        head.insertCell();
+        for (let c = 1; c <= state.courts; c++) { const th = document.createElement("th"); th.textContent = `Court ${c}`; head.append(th); }
+        let row, hour;
+        for (const s of state.slots) {
+          if (s.state === "past") continue;
+          if (s.hour !== hour) { hour = s.hour; row = table.insertRow(); const th = document.createElement("th"); th.textContent = PM.format.hour(hour); row.append(th); }
+          const b = document.createElement("button"), k = `${s.court}:${s.hour}`, on = picked.has(k);
+          b.type = "button"; b.dataset.k = k;
+          b.textContent = on ? "Selected" : s.state === "free" ? "Free" : s.reason || "Taken";
+          b.ariaLabel = `Court ${s.court}, ${PM.format.hour(s.hour)}, ${b.textContent}`;
+          b.setAttribute("aria-pressed", on);
+          b.disabled = s.state !== "free" || (!on && picked.size >= state.maxHours);
+          b.onclick = () => { on ? picked.delete(k) : picked.add(k); $("error").textContent = ""; draw(); };
+          row.insertCell().append(b);
+        }
+        $("grid").replaceChildren(table);
+        if (focus) $("grid").querySelector(`[data-k="${focus}"]`)?.focus();
+      }
+
+      function open(date) {
+        if (stop) stop();
+        picked.clear(); state = null;
+        stop = PM.booking.watch(date, (s) => {
+          if (s.status !== "ready") {
+            $("info").textContent = { loading: "Loading…", "not-found": "Online booking isn't set up for this venue yet.", error: "Can't load the courts. Check your connection." }[s.status];
+            $("grid").replaceChildren();
+            return;
+          }
+          state = s; $("form").hidden = false; draw();
+        });
+      }
+
+      const today = PM.format.day(new Date());
+      $("date").min = $("date").value = today;
+      $("date").onchange = () => { if ($("date").value) open($("date").value); };
+      $("payment").onchange = () => { if (state) draw(); };
+      $("form").onsubmit = async (e) => {
+        e.preventDefault();
+        if (!state || $("send").disabled) return;
+        $("send").disabled = true; $("error").textContent = "";
+        const date = state.date;
+        try {
+          await PM.booking.send({
+            date,
+            slots: [...picked].map((k) => { const [court, hour] = k.split(":").map(Number); return { court, hour }; }),
+            contact: { name: $("name").value, phone: $("phone").value },
+            payment: $("payment").value, reference: $("reference").value,
+          });
+          stop();
+          $("form").hidden = true;
+          $("venue").textContent = "Booking request sent";
+          $("info").textContent = `The venue will confirm by text to ${$("phone").value}.`;
+        } catch (err) { $("error").textContent = err.message; }
+        $("send").disabled = false;
+      };
+      open(today);
+    }).catch(() => { $("info").hidden = true; });
+  </script>
+</body>
+</html>

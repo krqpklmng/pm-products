@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Court scoreboard · ATMOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Full-screen live scoreboard for one court (court.html?court=N, default Court 1). Fixed 1920 × 1080 stage, scaled to fit any TV/window.
+   URL options: ?court=5  ·  ?demo=1 (sample data, no Firebase needed) */
+*{box-sizing:border-box;margin:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0A100D;font-family:Inter,sans-serif;color:#fff}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;display:flex;flex-direction:column;background:#0D1411;--a:#1f6fd6;--b:#e5484d}
+
+/* header */
+.top{height:128px;flex:none;display:flex;align-items:center;gap:26px;padding:0 56px;background:#0D1411;border-bottom:1px solid rgba(255,255,255,.07)}
+.top img{width:84px;height:84px;object-fit:contain;flex:none}
+.top .t{flex:1;min-width:0}
+.top .t b{display:block;font:700 50px 'Space Grotesk',sans-serif;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.05}
+.top .t small{display:block;font:600 22px Inter,sans-serif;color:#8C9A91;letter-spacing:.06em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.court{font:700 40px 'Space Grotesk',sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#1A2620;color:#EEF3EF;border:2px solid rgba(108,193,68,.5);padding:8px 26px;border-radius:12px;white-space:nowrap;display:flex;align-items:center;gap:14px}
+.court .dot{width:16px;height:16px;border-radius:50%;background:#e5484d;animation:pulse 1.6s infinite}
+.court.idle .dot{background:#5C665F;animation:none}
+@keyframes pulse{50%{opacity:.25}}
+
+/* the two halves */
+.main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:32px 56px 8px;position:relative}
+.side{position:relative;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:#131C17;border:2px solid rgba(255,255,255,.06)}
+.side .bar{height:16px;background:var(--c);flex:none}
+.side.serve{border-color:var(--c)}
+.side .hd{display:flex;align-items:flex-start;gap:18px;padding:26px 36px 0}
+.side .lbl{font:700 22px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8C9A91}
+.side .nm{font:700 50px 'Space Grotesk',sans-serif;letter-spacing:.01em;text-transform:uppercase;line-height:1.08;padding:8px 36px 0;min-height:132px}
+.side .nm div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.balls{margin-left:auto;display:flex;gap:12px;height:56px;align-items:center}
+.balls svg{width:56px;height:56px;filter:drop-shadow(0 0 14px rgba(255,214,0,.55))}
+.side .sc{flex:1;min-height:0;display:grid;place-items:center;font:700 360px 'Space Grotesk',sans-serif;line-height:1;font-variant-numeric:tabular-nums;color:#fff}
+.side .sc.none{color:#26322B;font-size:220px}
+.side .ft{display:flex;align-items:center;gap:14px;padding:0 36px 28px;font:700 22px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#8C9A91}
+.side .ft:empty{display:none}
+.tdot{width:28px;height:28px;border-radius:50%;border:3px solid #3A463F}
+.tdot.used{background:#c792ff;border-color:#c792ff}
+.side .tag{margin-left:auto;color:#c792ff}
+
+/* timeout card in the middle */
+.tocard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;transition:opacity .35s,transform .35s;
+  width:760px;background:#1b1426;border:3px solid #c792ff;border-radius:30px;padding:30px 40px 34px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6);pointer-events:none}
+.tocard.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.tocard .k{font:700 34px 'Space Grotesk',sans-serif;letter-spacing:.3em;color:#c792ff}
+.tocard .w{font:700 36px 'Space Grotesk',sans-serif;letter-spacing:.01em;text-transform:uppercase;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tocard .n{font:700 210px 'Space Grotesk',sans-serif;line-height:1;font-variant-numeric:tabular-nums;margin-top:6px}
+.tocard .s{font:600 22px Inter,sans-serif;color:#b8a9cf;margin-top:6px}
+
+/* bottom: time elapsed + timeline */
+.bot{height:236px;flex:none;padding:0 56px 46px;display:flex;flex-direction:column;justify-content:flex-end;gap:62px}
+.clkrow{display:flex;align-items:center;justify-content:center;gap:34px}
+.clkrow .l{font:700 22px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8C9A91}
+.clk{font:700 78px 'Space Grotesk',sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums;line-height:1}
+.clk.warm{color:#4fb4ff} .clk.w1{color:#ffc43d} .clk.w2{color:#ff8a1f} .clk.fin,.clk.over{color:#ff4f4f} .clk.to{color:#c792ff} .clk.pz{color:#8C9A91}
+.call{font:700 48px 'Space Grotesk',sans-serif;color:#ffc43d;letter-spacing:.08em;background:rgba(255,196,61,.1);padding:4px 22px;border-radius:12px}
+.call:empty{display:none}
+.tl{position:relative;height:18px;border-radius:9px;background:rgba(255,255,255,.08)}
+.tl .fill{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,#2F6B19,#6CC144);transition:width 1s linear}
+.tl .end{position:absolute;top:26px;font:600 18px Inter,sans-serif;color:#5C665F}
+.tl .end.l{left:0} .tl .end.r{right:0}
+.mk{position:absolute;top:-14px;width:6px;height:46px;border-radius:3px;background:var(--c);transform:translateX(-50%)}
+.mk b{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 18px 'Space Grotesk',sans-serif;letter-spacing:.06em;background:var(--c);color:#fff;padding:3px 10px;border-radius:7px}
+.mk.live{animation:pulse 1.2s infinite}
+
+/* idle + winner */
+.idle{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+#stage.noMatch .idle{display:flex}
+#stage.noMatch .side,#stage.noMatch .bot>*{visibility:hidden}
+.idle b{font:700 76px 'Space Grotesk',sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.idle small{font:600 28px Inter,sans-serif;color:#8C9A91}
+.win{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(13,20,17,.9)}
+.win.show{display:flex}
+.win .card{width:1200px;border-radius:30px;overflow:hidden;background:#131C17;text-align:center;border:3px solid #6CC144}
+.win .k{background:#6CC144;color:#0D1411;font:700 44px 'Space Grotesk',sans-serif;letter-spacing:.4em;padding:14px}
+.win .n{font:700 64px 'Space Grotesk',sans-serif;letter-spacing:.01em;text-transform:uppercase;padding:34px 40px 0}
+.win .s{font:700 160px 'Space Grotesk',sans-serif;line-height:1.1;padding-bottom:30px}
+
+/* ================= ATMOS theme ================= */
+.top{position:relative;overflow:hidden}
+.top::before,.top::after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(108,193,68,.13);pointer-events:none}
+.top::before{right:-120px;top:-330px;width:640px;height:640px}
+.top::after{right:30px;top:-180px;width:340px;height:340px;border-color:rgba(108,193,68,.2)}
+.top>*{position:relative}
+.top img{border-radius:14px}
+.court .dot{background:#6CC144}
+.side .sc{font-weight:700;letter-spacing:-.02em}
+.side.serve{box-shadow:0 0 0 1px var(--c),0 0 60px -20px var(--c)}
+.atmos-tag{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;gap:10px;font:700 16px 'Space Grotesk',sans-serif;letter-spacing:.2em;color:#5C665F}
+#st{position:fixed;left:10px;top:8px;font:600 13px Inter,sans-serif;color:#ff8a8a;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:8px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="top">
+    <img id="evLogo" src="/atmos-mark.svg" alt="" onerror="this.style.display='none'">
+    <div class="t"><b id="evTitle">ATMOS</b><small id="sub">Live scoreboard</small></div>
+    <div class="court" id="courtTag"><span class="dot"></span><span id="courtTxt">Court 1</span></div>
+  </div>
+
+  <div class="main">
+    <div class="side" id="sideA">
+      <div class="bar"></div>
+      <div class="hd"><div class="lbl">Team 1</div><div class="balls" id="ballsA"></div></div>
+      <div class="nm" id="nA"></div>
+      <div class="sc" id="cA">0</div>
+      <div class="ft" id="ftA"></div>
+    </div>
+    <div class="side" id="sideB">
+      <div class="bar"></div>
+      <div class="hd"><div class="lbl">Team 2</div><div class="balls" id="ballsB"></div></div>
+      <div class="nm" id="nB"></div>
+      <div class="sc" id="cB">0</div>
+      <div class="ft" id="ftB"></div>
+    </div>
+    <div class="tocard" id="toCard"><div class="k">TIMEOUT</div><div class="w" id="toWho"></div><div class="n" id="toN">0:60</div><div class="s" id="toS"></div></div>
+    <div class="idle"><b id="idleT">Court 1</b><small>Waiting for the next game</small></div>
+  </div>
+
+  <div class="bot">
+    <div class="clkrow"><span class="l" id="clkL">Time elapsed</span><span class="clk" id="clk">00:00</span><span class="call" id="call"></span></div>
+    <div class="tl" id="tl"><div class="fill" id="fill"></div><span class="end l">00:00</span><span class="end r" id="tlEnd">15:00</span></div>
+  </div>
+
+  <div class="atmos-tag"><img src="/atmos-mark.svg" alt="" width="18" height="18">ATMOS</div>
+  <div class="win" id="win"><div class="card"><div class="k">WINNER</div><div class="n" id="wN"></div><div class="s" id="wS"></div></div></div>
+</div>
+<div id="st"></div>
+
+
+<script type="module" src="./court/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Queue display</title>
+  <script src="../config.js"></script>
+  <script src="../boot.js" data-page="custom"></script>
+  <!-- Starting point for a client's own TV design: change any HTML and CSS. The script talks to the system through PM. -->
+  <style>
+    :root { --u: min(1vw, 1.778vh); }
+    body { display: flex; flex-direction: column; gap: calc(1.5 * var(--u)); box-sizing: border-box; height: 100vh; margin: 0; padding: calc(2 * var(--u)); overflow: hidden; background: #0f1a15; color: #f3f6f4; font: calc(1.8 * var(--u))/1.35 system-ui, sans-serif; }
+    header { display: flex; justify-content: space-between; font-size: calc(2.6 * var(--u)); font-weight: 700; }
+    main { display: grid; flex: 1; grid-template-columns: repeat(auto-fit, minmax(calc(28 * var(--u)), 1fr)); gap: calc(1.5 * var(--u)); min-height: 0; }
+    section { padding: calc(1.5 * var(--u)); border: calc(.2 * var(--u)) solid #33443b; border-radius: calc(1 * var(--u)); overflow: hidden; }
+    section.playing { border-color: #4ade80; } section.called { border-color: #f59e0b; }
+    h2 { margin: 0 0 calc(.8 * var(--u)); font-size: calc(2 * var(--u)); }
+    p { margin: 0; }
+    .vs { color: #a3afa8; }
+  </style>
+</head>
+<body>
+  <header><span id="title">Loading the queue…</span><span id="clock"></span></header>
+  <main id="courts"></main>
+  <p id="next"></p>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const clock = () => { $("clock").textContent = new Date().toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" }); };
+    clock(); setInterval(clock, 1000);
+
+    const line = (text, cls) => Object.assign(document.createElement("p"), { textContent: text, className: cls || "" });
+    const names = (team) => team.map((p) => p.n).join(", ");
+    const match = (m) => m.noTeams ? names([...m.t1, ...m.t2]) : `${names(m.t1)} vs ${names(m.t2)}`;
+
+    pmReady.then((PM) => PM.display.watch((d) => {
+      $("courts").replaceChildren(); $("next").textContent = "";
+      if (d.status !== "live") {
+        $("title").textContent = { loading: "Loading the queue…", idle: "No Open Play right now", error: "Can't load the queue. Check this TV's internet.", "needs-reload": "Reload the app on the queue device." }[d.status];
+        return;
+      }
+      $("title").textContent = d.label;
+      for (const c of d.courts) {
+        const s = document.createElement("section");
+        s.className = c.status;
+        const h = document.createElement("h2");
+        h.textContent = `Court ${c.n}`;
+        s.append(h);
+        if (c.status === "free") s.append(line("Free"));
+        else {
+          c.t1.forEach((p) => s.append(line(p.n)));
+          if (!c.noTeams) s.append(line("vs", "vs"));
+          c.t2.forEach((p) => s.append(line(p.n)));
+        }
+        $("courts").append(s);
+      }
+      if (d.next.length) $("next").textContent = `Up next: ${match(d.next[0])}`;
+    })).catch(() => { $("title").textContent = ""; });
+  </script>
+</body>
+</html>

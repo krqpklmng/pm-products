@@ -1,0 +1,17 @@
+name = "pm-platform"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Licensing project Realtime Database (device sessions)
+LICENSING_DB_URL = "https://pm-licensing-default-rtdb.asia-southeast1.firebasedatabase.app"
+# Product apps this Worker manages. saSecret = name of the secret holding that project's service-account JSON.
+PRODUCTS = '{"pos": {"projectId": "picklepos-1da7b", "saSecret": "POS_SA"}}'
+# Comma-separated origins allowed to call the Worker ("*" while testing)
+ALLOWED_ORIGINS = "https://cms.picklemanage.app,https://console.picklemanage.app,https://staging-cms.picklemanage.app,http://localhost:5173,http://localhost:5174"
+
+# Secrets (never in this file):
+#   wrangler secret put LICENSING_SA   ← paste pm-licensing service-account JSON
+#   wrangler secret put POS_SA         ← paste picklepos service-account JSON
+#   wrangler secret put USAGE_SYNC_KEY : long random text (24+ characters) for npm run usage:sync
+#   wrangler secret put OWNER_SETUP_KEY ← any long random text; used once to mark your console account as owner, then delete it

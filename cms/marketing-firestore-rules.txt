@@ -1,0 +1,29 @@
+    // ==========================================
+    // PICKLEMANAGE DEMO
+    // Paste inside match /databases/{database}/documents,
+    // after the pmsea2026-audit block.
+    // ==========================================
+
+    function pmDemoOwner() {
+      return signed() && mail() == 'ton.quinton@gmail.com';
+    }
+
+    match /pm-demo-codes/{code} {
+      allow read: if pmDemoOwner();
+      allow create, update: if pmDemoOwner()
+        && code.matches('[A-Z0-9]{6,12}');
+      allow delete: if false;
+    }
+
+    match /pm-demo-sessions/{d} {
+      allow create: if request.resource.data.keys().hasOnly(['code', 'at'])
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('[A-Z0-9]{6,12}')
+        && request.resource.data.at == request.time
+        && get(
+            /databases/$(database)/documents/pm-demo-codes/$(request.resource.data.code)
+          ).data.active == true;
+
+      allow read: if pmDemoOwner();
+      allow update, delete: if false;
+    }

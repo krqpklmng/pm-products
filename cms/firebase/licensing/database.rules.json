@@ -1,0 +1,17 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "sessions": {
+      ".read": "auth != null && auth.token.pa === true",
+      "$client": {
+        "$product": {
+          "$device": {
+            ".read": "auth != null && auth.token.c === $client && auth.token.p === $product && auth.token.d === $device",
+            ".write": "auth != null && (auth.token.pa === true || (auth.token.c === $client && auth.token.p === $product && auth.token.d === $device && !newData.exists()))"
+          }
+        }
+      }
+    }
+  }
+}

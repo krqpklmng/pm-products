@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OBS overlay · ATMOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* OBS Browser Source: 1920 × 1080. Background is transparent (or #00ff00 when Tab 7 says Green screen). */
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:transparent;font-family:Inter,sans-serif;color:#fff}
+body.green{background:#00ff00}
+body.preview{transform-origin:0 0}
+.box{position:absolute;width:820px;transition:opacity .5s,transform .5s;filter:drop-shadow(0 12px 30px rgba(0,0,0,.45))}
+body.green .box{filter:none}
+.box.hide{opacity:0;transform:translateY(16px)}
+.pos-bl{left:64px;bottom:64px} .pos-br{right:64px;bottom:64px} .pos-tl{left:64px;top:64px} .pos-tr{right:64px;top:64px}
+
+.top{display:flex;align-items:center;gap:14px;background:#0D1411;border-radius:14px 14px 0 0;padding:10px 20px}
+.top .lg{width:40px;height:40px;border-radius:8px;object-fit:contain;flex:none}
+.top .t{flex:1;min-width:0}
+.top .t b{display:block;font:700 21px 'Space Grotesk',sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .t small{display:block;font:600 15px Inter,sans-serif;color:#8C9A91;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clk{font:700 30px 'Space Grotesk',sans-serif;letter-spacing:.04em;padding:2px 12px;border-radius:8px;background:rgba(255,255,255,.08);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clk:empty{display:none}
+.clk.warm{color:#4fb4ff} .clk.w1{color:#ffc43d} .clk.w2{color:#ff8a1f} .clk.fin,.clk.over{color:#ff4f4f} .clk.to{color:#c792ff} .clk.pz{color:#8C9A91}
+.clk small{font:700 14px Inter,sans-serif;letter-spacing:.12em;margin-right:8px;vertical-align:4px}
+.call{font:700 30px 'Space Grotesk',sans-serif;color:#ffc43d;letter-spacing:.06em;white-space:nowrap}
+.call:empty{display:none}
+
+.row{display:flex;align-items:center;height:96px;background:rgba(13,20,17,.95)}
+.row + .row{border-top:1px solid rgba(255,255,255,.08);border-radius:0 0 14px 14px}
+body.green .row{background:#0D1411}
+.bar{width:12px;height:100%;background:var(--c);flex:none}
+.row + .row .bar{border-radius:0 0 0 14px}
+.nm{flex:1;min-width:0;padding:0 18px 0 22px;font:700 32px 'Space Grotesk',sans-serif;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font:700 15px Inter,sans-serif;letter-spacing:.12em;color:#c792ff;margin-right:6px;white-space:nowrap}
+.srv{width:20px;height:20px;border-radius:50%;margin:0 20px;flex:none}
+.srv.on{background:#ffc43d;box-shadow:0 0 18px #ffc43d}
+.sc{width:124px;height:100%;display:grid;place-items:center;background:var(--c);font:700 72px 'Space Grotesk',sans-serif;flex:none;font-variant-numeric:tabular-nums}
+.row + .row .sc{border-radius:0 0 14px 0}
+.box.noscore .sc,.box.noscore .srv{display:none}
+.box.noscore .row + .row .nm{border-radius:0 0 14px 0}
+
+/* one-liner under the scores (Tab 7, per court) */
+.line{display:none;background:rgba(13,20,17,.95);border-top:1px solid rgba(255,255,255,.08);border-radius:0 0 14px 14px;padding:10px 22px 11px 34px;font:700 24px 'Space Grotesk',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#9FD47F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.green .line{background:#0D1411}
+.box.hasline .line{display:block}
+.box.hasline .row + .row,.box.hasline .row + .row .bar,.box.hasline .row + .row .sc,.box.hasline .row + .row .nm{border-radius:0}
+
+/* winner banner */
+.win .k{background:#6CC144;color:#0D1411;font:700 22px 'Space Grotesk',sans-serif;letter-spacing:.3em;padding:10px 22px;border-radius:16px 16px 0 0}
+.win .b{display:flex;align-items:center;background:rgba(13,20,17,.96);height:120px;border-radius:0 0 16px 16px;overflow:hidden}
+body.green .win .b{background:#0D1411}
+.win .n{flex:1;min-width:0;padding:0 22px;font:700 34px 'Space Grotesk',sans-serif;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win .n small{display:block;font:600 16px Inter,sans-serif;color:#8C9A91;letter-spacing:.04em;text-transform:none}
+.win .s{font:700 64px 'Space Grotesk',sans-serif;padding:0 28px;white-space:nowrap}
+/* playoff badge: a gold tab on top of the header (playoff games only) */
+.top{position:relative}
+.po{position:absolute;right:20px;bottom:100%;display:flex;align-items:stretch;border-radius:10px 10px 0 0;overflow:hidden;white-space:nowrap}
+.po:empty{display:none}
+.po .r{background:#ffc43d;color:#1d1600;font:700 22px 'Space Grotesk',sans-serif;letter-spacing:.1em;padding:5px 12px 4px;text-transform:uppercase}
+.po .g{display:flex;align-items:center;gap:10px;padding:0 12px;font:700 17px 'Space Grotesk',sans-serif;letter-spacing:.1em;color:#ffe199;background:#2a2210}
+.po .g i{font-style:normal;color:#8C9A91}
+.po .g .ss{font-size:21px;letter-spacing:.04em;background:#0D1411;border-radius:6px;padding:1px 8px}
+.po .g .sa{color:var(--a)} .po .g .sb{color:var(--b)}
+/* ATMOS theme */
+.top{border-bottom:1px solid rgba(255,255,255,.06)}
+.top .t small::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#6CC144;margin-right:7px;vertical-align:2px}
+.sc{letter-spacing:-.02em}
+#st{position:fixed;left:10px;top:8px;font:600 13px Inter,sans-serif;color:#ff8a8a;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:8px;display:none}
+</style>
+</head>
+<body>
+<div class="box hide" id="bug">
+  <div class="top"><img class="lg" id="lg" alt="" hidden><div class="t"><b id="title"></b><small id="sub"></small></div><div class="clk" id="clk"></div><div class="call" id="call"></div><div class="po" id="po"></div></div>
+  <div class="row" id="rowA"><div class="bar"></div><div class="nm" id="nA"></div><span class="tag" id="tagA"></span><div class="srv" id="sA"></div><div class="sc" id="cA"></div></div>
+  <div class="row" id="rowB"><div class="bar"></div><div class="nm" id="nB"></div><span class="tag" id="tagB"></span><div class="srv" id="sB"></div><div class="sc" id="cB"></div></div>
+  <div class="line" id="line"></div>
+</div>
+<div class="box win hide" id="win"><div class="k">WINNER</div><div class="b"><div class="bar" id="wBar"></div><div class="n" id="wN"></div><div class="s" id="wS"></div></div></div>
+<div id="st"></div>
+
+
+<script type="module" src="./obs/main.js"></script>
+</body>
+</html>

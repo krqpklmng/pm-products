@@ -1,0 +1,9 @@
+{
+  "firestore": {
+    "rules": "licensing/firestore.rules",
+    "indexes": "licensing/firestore.indexes.json"
+  },
+  "database": {
+    "rules": "licensing/database.rules.json"
+  }
+}

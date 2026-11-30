@@ -1,0 +1,22 @@
+/* Analytics report print layout. Applies when printing with body.print-report,
+   and on screen with body.print-preview (demo ?printpreview) to check the layout. */
+.print-only { display: none; }
+
+@media print {
+  @page { margin: 12mm; }
+  body.print-report .print-only { display: block; }
+  body.print-report aside, body.print-report nav, body.print-report header, body.print-report button, body.print-report select,
+  body.print-report [role="tablist"], body.print-report [role="radiogroup"], body.print-report .no-print, body.print-report summary[aria-label] { display: none !important; }
+  body.print-report, body.print-report * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* The app shell scrolls inside a fixed-height box; let the report flow across pages. */
+  body.print-report .h-dvh, body.print-report main { height: auto !important; overflow: visible !important; }
+  body.print-report .an-card, body.print-report section { break-inside: avoid; }
+  body.print-report .heat { overflow: visible !important; }
+  body.print-report .heat > div { grid-template-columns: 2rem repeat(var(--hc), minmax(0, 1fr)) !important; }
+}
+
+body.print-preview .print-only { display: block; }
+body.print-preview aside, body.print-preview nav, body.print-preview header, body.print-preview button, body.print-preview select,
+body.print-preview [role="tablist"], body.print-preview [role="radiogroup"], body.print-preview .no-print, body.print-preview summary[aria-label] { display: none !important; }
+body.print-preview .heat { overflow: visible !important; }
+body.print-preview .heat > div { grid-template-columns: 2rem repeat(var(--hc), minmax(0, 1fr)) !important; }

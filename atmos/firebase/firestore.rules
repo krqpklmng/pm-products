@@ -1,0 +1,79 @@
+rules_version = '2';
+// PickleManage V2 — Firestore rules.
+// Default: everything is denied. Every collection the app uses is listed below.
+// The values between the markers must match .env (VITE_SUPERADMIN_EMAIL, VITE_LOGIN_EMAIL_DOMAIN).
+// `npm run rules:sync` copies them from .env for you.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // >>> synced from .env by scripts/sync-rules.mjs — do not edit by hand
+    function superEmails() { return ['ton.quinton@gmail.com']; }
+    function loginDomain() { return 'picklemanage.app'; }
+    // <<<
+
+    function signed() { return request.auth != null; }
+
+    // The Google accounts that are always superadmin
+    function googleSuper() {
+      return signed()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in superEmails();
+    }
+    function profilePath() { return /databases/$(database)/documents/pklmng-users/$(request.auth.uid); }
+    function hasProfile()  { return signed() && exists(profilePath()); }
+    function profile()     { return get(profilePath()).data; }
+    // active = true and (no validUntil, or validUntil is still in the future)
+    function licenseOk() {
+      return profile().active == true
+        && (!('validUntil' in profile()) || profile().validUntil == null || request.time < profile().validUntil);
+    }
+    function isSuper()  { return googleSuper() || (hasProfile() && licenseOk() && profile().role == 'superadmin'); }
+    function licensed() { return googleSuper() || (hasProfile() && licenseOk()); }
+
+    // The umpire phone of court N signs in as court<N>@<loginDomain>
+    function isCourt(court) {
+      return signed() && request.auth.token.email == 'court' + court + '@' + loginDomain();
+    }
+
+    // ---------- accounts / licenses ----------
+    match /pklmng-users/{uid} {
+      allow read:  if signed() && (request.auth.uid == uid || isSuper());
+      allow write: if isSuper();
+    }
+
+    // ---------- live event: TV, OBS, court screen and public pages read these without login ----------
+    match /pklmng-buckets/{id}          { allow read: if true; allow write: if licensed(); }
+    match /pklmng-matches/{id}          { allow read: if true; allow write: if licensed(); }
+    match /pklmng-session/{id}          { allow read: if true; allow write: if licensed(); }
+    match /pklmng-events/{id}           { allow read: if true; allow write: if licensed(); }
+    match /pklmng-playoffs/{id}         { allow read: if true; allow write: if licensed(); }
+    match /pklmng-public-schedules/{id} { allow read: if true; allow write: if licensed(); }
+    match /pklmng-public-status/{id}    { allow read: if true; allow write: if licensed(); }
+    match /pklmng-public-board/{id}     { allow read: if true; allow write: if licensed(); }
+    match /pklmng-sponsor-shows/{show} {
+      allow read: if true; allow write: if licensed();
+      match /sponsors/{id}              { allow read: if true; allow write: if licensed(); }
+    }
+
+    // ---------- umpire phones: one doc per court ----------
+    match /pklmng-umpire/{court} {
+      allow read: if true;
+      allow write: if licensed() || isCourt(court);
+    }
+    // heartbeat of each umpire phone; only the admin reads it
+    match /pklmng-umpire-presence/{court} {
+      allow read:  if licensed() || isCourt(court);
+      allow write: if licensed() || isCourt(court);
+    }
+
+    // ---------- admin only ----------
+    match /pklmng-participants/{id}  { allow read, write: if licensed(); }
+    match /pklmng-checkin/{id}       { allow read, write: if licensed(); }
+    match /pklmng-logs/{id}          { allow read, write: if licensed(); }
+    match /pklmng-stats/{id}         { allow read, write: if licensed(); }
+    match /pklmng-sessions/{id}      { allow read, write: if licensed(); }
+    match /pklmng-snapshots/{id}     { allow read, write: if licensed(); }
+    match /pklmng-umpire-logins/{id} { allow read, write: if licensed(); }   // court PINs: never public
+  }
+}

@@ -1,0 +1,224 @@
+rules_version = '2';
+// PicklePOS (product project) — V2 rules, transitional.
+// A user is staff of company c when EITHER
+//   (V2) their ID token carries claims { t: c, r: role, m: {module: expirySeconds} } set by the pm-platform Worker, OR
+//   (V1) companies/{c}/staff/{uid} exists and is active (kept until V1 is retired).
+// V2 users are also gated by licensed modules: read needs the module present, write needs it unexpired.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn()   { return request.auth != null; }
+    function claimUser(c) { return signedIn() && request.auth.token.get('t', null) == c; }
+    function staffPath(c) { return /databases/$(database)/documents/companies/$(c)/staff/$(request.auth.uid); }
+    function v1Staff(c)   { return signedIn() && exists(staffPath(c)) && get(staffPath(c)).data.active == true; }
+    function isStaff(c)   { return claimUser(c) || v1Staff(c); }
+    function role(c)      { return claimUser(c) ? request.auth.token.r : get(staffPath(c)).data.role; }
+    function isAdmin(c)   { return isStaff(c) && role(c) in ['admin', 'owner', 'superadmin']; }
+    function isOwner(c)   { return isStaff(c) && role(c) in ['owner', 'superadmin']; }
+    function isSuper(c)   { return isStaff(c) && role(c) == 'superadmin'; }
+
+    // module gates (V1 users pass: they have no claims)
+    function has(c, mod)  { return !claimUser(c) || mod in request.auth.token.m; }
+    function live(c, mod) { return !claimUser(c) || (mod in request.auth.token.m && request.time.toMillis() < request.auth.token.m[mod] * 1000); }
+    function R(c, mod)    { return isStaff(c) && has(c, mod); }   // may read
+    function W(c, mod)    { return isStaff(c) && live(c, mod); }  // may write
+    // any of the four modules that unlock a tab of the Analytics page
+    function anyAn(c)     { return has(c, 'analytics') || has(c, 'ownerAnalytics') || has(c, 'investor') || has(c, 'growth'); }
+    // who owns what: the owner, or admins when the owner allows it in Venue facts
+    function seesOwners(c) { return isOwner(c) || (isAdmin(c) && get(/databases/$(database)/documents/companies/$(c)/settings/main).data.get('investorAdmins', false) == true); }
+
+    function lvl(c, tab) { return get(/databases/$(database)/documents/companies/$(c)/settings/permissions).data.get('matrix', {}).get(role(c), {}).get(tab, 'hide'); }
+    function only(keys)  { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    // public booking allowed when licensed (or when no license mirror exists yet = V1 tenant)
+    function licPath(c)  { return /databases/$(database)/documents/companies/$(c)/license/current; }
+    function publicBookingOn(c) {
+      return !exists(licPath(c))
+        || ('publicBooking' in get(licPath(c)).data.modules
+            && request.time.toMillis() < get(licPath(c)).data.modules.publicBooking.expiresAt
+            && get(licPath(c)).data.status != 'suspended');
+    }
+
+    match /companies/{c} {
+      // ---- licensing mirror (written only by the Worker's service account) ----
+      match /license/{id}        { allow read: if isStaff(c); allow write: if false; }
+      match /public/{id}         { allow read: if true; allow write: if W(c, 'core'); }
+      match /usage/{id}          { allow read: if isAdmin(c); allow create, update: if isStaff(c); }
+
+      // ---- core ----
+      match /categories/{id}     { allow read: if R(c, 'core'); allow write: if isAdmin(c) && live(c, 'core'); }
+      match /modifierGroups/{id} { allow read: if true; allow write: if isAdmin(c) && live(c, 'core'); }
+      match /settings/{id}       { allow read: if (R(c, 'core') && id != 'goals') || id == 'public'; allow write: if isSuper(c) && live(c, 'core'); }
+      match /settings/public     { allow write: if isAdmin(c) && live(c, 'core'); }
+      match /settings/main       { allow write: if isOwner(c) && live(c, 'core'); }
+      match /settings/branding   { allow write: if isOwner(c) && live(c, 'core'); }
+      match /settings/opPricing  { allow write: if isAdmin(c) && live(c, 'openPlay'); }
+      match /settings/openplay   { allow read: if R(c, 'openPlay'); allow write: if W(c, 'openPlay'); }
+      match /settings/dailyPin   { allow read: if R(c, 'core'); allow write: if isAdmin(c) && live(c, 'core'); }
+
+      match /products/{id} {
+        allow read: if true;
+        allow create, delete: if isAdmin(c) && live(c, 'core');
+        allow update: if (isAdmin(c) && live(c, 'core'))
+                      || (W(c, 'core') && only(['stockQty', 'sold', 'lastCost', 'lastCostAt', 'lastRestockAt', 'lastSupplier']));
+      }
+
+      match /orders/{id} {
+        allow read: if R(c, 'core');
+        allow create: if W(c, 'core') && request.resource.data.cashierId == request.auth.uid && request.resource.data.total >= 0;
+        allow update: if W(c, 'core')
+                      && request.resource.data.total == resource.data.total
+                      && request.resource.data.subtotal == resource.data.subtotal
+                      && (request.resource.data.items == resource.data.items
+                           || (request.resource.data.items.size() == resource.data.items.size()
+                               && request.resource.data.get('transfer', null) != null
+                               && request.resource.data.get('transfer', null) != resource.data.get('transfer', null)))
+                      && (request.resource.data.status == resource.data.status || isAdmin(c)
+                           || (resource.data.status == 'charged' && request.resource.data.status == 'paid' && request.resource.data.balanceDue == 0)
+                           || request.resource.data.status == 'void'
+                           || (resource.data.status == 'paid' && request.resource.data.status == 'charged'));
+        allow delete: if isAdmin(c) && live(c, 'core');
+      }
+      match /daily/{id}          { allow read: if R(c, 'core'); allow create, update: if W(c, 'core'); }
+      match /counters/{id}       { allow read: if R(c, 'core'); allow write: if W(c, 'core'); }
+      match /customers/{id}      { allow read: if R(c, 'core'); allow create: if W(c, 'core');
+                                   allow update: if W(c, 'core') && (isOwner(c) || !('creditLimit' in request.resource.data.diff(resource.data).affectedKeys()));
+                                   allow delete: if isAdmin(c) && live(c, 'core'); }
+      match /shifts/{id}         { allow read: if R(c, 'core'); allow create: if W(c, 'core'); allow update: if W(c, 'core') && resource.data.status == 'open'; allow delete: if isSuper(c); }
+      match /stockMovements/{id} { allow read: if R(c, 'core'); allow create: if W(c, 'core'); allow update: if false; allow delete: if isSuper(c); }
+      match /auditLog/{id}       { allow read: if isAdmin(c); allow create: if isStaff(c); allow update: if false; allow delete: if isSuper(c); }
+      match /secrets/{id}        { allow read, write: if isAdmin(c); }
+      match /staff/{uid} {
+        allow read: if signedIn() && (request.auth.uid == uid || isAdmin(c));
+        allow write: if isSuper(c);   // V2 creates staff through the Worker (staff limit); kept for V1
+      }
+
+      // ---- accounts (Charge, settlements) ----
+      match /settlements/{id}    { allow read: if R(c, 'accounts'); allow create, update: if W(c, 'accounts'); allow delete: if isSuper(c); }
+
+      // ---- inventory ----
+      match /restocks/{id} {
+        allow read: if R(c, 'inventory');
+        allow create: if W(c, 'inventory') && request.resource.data.createdBy == request.auth.uid
+                      && request.resource.data.status == 'active' && request.resource.data.total >= 0;
+        allow update: if W(c, 'inventory') && request.resource.data.createdBy == resource.data.createdBy
+                      && request.resource.data.total >= 0
+                      && (request.resource.data.status == resource.data.status || request.resource.data.status == 'void');
+        allow delete: if isSuper(c);
+      }
+
+      // ---- analytics / expenses / coaches ----
+      // monthly summaries are a cache: any analytics module may rebuild them, even when expired
+      match /reports/{id}           { allow read, write: if isAdmin(c) && anyAn(c); }
+      // a closed month changed: any staff write may mark it, so marking never blocks the real write
+      match /reportFlags/{id}       { allow read: if isAdmin(c) && anyAn(c); allow create, update: if isStaff(c) && request.resource.data.keys().hasOnly(['staleAt']); allow delete: if false; }
+      match /expenses/{id}          { allow read: if isAdmin(c) && has(c, 'expenses'); allow create, update: if isAdmin(c) && live(c, 'expenses'); allow delete: if isSuper(c); }
+      match /expensePayments/{id}   { allow read: if R(c, 'expenses') || R(c, 'core'); allow create, update: if isAdmin(c) && live(c, 'expenses'); allow delete: if isSuper(c); }
+      match /recurringExpenses/{id} { allow read: if isAdmin(c) && has(c, 'expenses'); allow write: if isAdmin(c) && live(c, 'expenses'); }
+      match /coachPayouts/{id}      { allow read: if isAdmin(c) && has(c, 'coaches'); allow create, update: if isAdmin(c) && live(c, 'coaches'); allow delete: if isSuper(c); }
+
+      // ---- investor module (owner enters; admins read costs; owners-only data behind seesOwners) ----
+      match /assets/{id}    { allow read: if isAdmin(c) && anyAn(c); allow create, update: if isOwner(c) && live(c, 'investor'); allow delete: if isOwner(c); }
+      match /loans/{id}     { allow read: if isAdmin(c) && anyAn(c); allow create, update: if isOwner(c) && live(c, 'investor'); allow delete: if isOwner(c); }
+      match /taxes/{id}     { allow read: if isAdmin(c) && anyAn(c); allow create, update: if isOwner(c) && live(c, 'investor'); allow delete: if isOwner(c); }
+      match /settings/goals { allow read: if isAdmin(c) && anyAn(c); allow write: if isOwner(c) && live(c, 'investor'); }
+      match /investors/{id} { allow read: if has(c, 'investor') && seesOwners(c); allow create, update: if isOwner(c) && live(c, 'investor'); allow delete: if false; }
+      // a void is final: a second void (another device, a stale screen) would reverse the totals twice
+      match /capital/{id}   { allow read: if has(c, 'investor') && seesOwners(c); allow create: if isOwner(c) && live(c, 'investor');
+                              allow update: if isOwner(c) && live(c, 'investor') && resource.data.get('status', 'active') != 'void'; allow delete: if false; }
+      match /payouts/{id}   { allow read: if has(c, 'investor') && seesOwners(c); allow create: if isOwner(c) && live(c, 'investor');
+                              allow update: if isOwner(c) && live(c, 'investor') && resource.data.get('status', 'active') != 'void'; allow delete: if false; }
+
+      // ---- ledger ----
+      // Accounts have no balances, so staff can pick one under Paid from. Balances and entries are for admins;
+      // staff see only moves of the cash drawer (needed for the expected cash of their shift).
+      match /ledgerAccounts/{id} { allow read: if R(c, 'ledger'); allow create, update: if isOwner(c) && live(c, 'ledger'); allow delete: if isSuper(c); }
+      match /ledgerOpenings/{id} { allow read: if isAdmin(c) && has(c, 'ledger'); allow create, update: if isOwner(c) && live(c, 'ledger'); allow delete: if isSuper(c); }
+      match /ledgerEntries/{id} {
+        allow read: if R(c, 'ledger') && (isAdmin(c) || resource.data.drawer == true);
+        allow create: if W(c, 'ledger') && request.resource.data.by == request.auth.uid && request.resource.data.amount is int && request.resource.data.amount > 0
+                      && (isAdmin(c) || (request.resource.data.kind == 'transfer' && request.resource.data.from == 'drawer' && request.resource.data.to is string
+                          && request.resource.data.status == 'transit' && request.resource.data.drawer == true && request.resource.data.fee == 0 && request.resource.data.shiftId is string));
+        allow update: if isAdmin(c) && live(c, 'ledger') && resource.data.status != 'void'
+                      && only(['status', 'confirmedBy', 'confirmedByName', 'confirmedAt', 'voidReason', 'voidedBy', 'voidedByName', 'voidedAt']);
+        allow delete: if isSuper(c);
+      }
+
+      // ---- membership ----
+      match /membershipPlans/{id} { allow read: if R(c, 'membership'); allow write: if isAdmin(c) && live(c, 'membership'); }
+      match /memberships/{id}     { allow read: if R(c, 'membership'); allow create, update: if W(c, 'membership'); allow delete: if isSuper(c); }
+      match /duesPayments/{id}    { allow read: if R(c, 'membership'); allow create: if W(c, 'membership'); allow update: if isAdmin(c); allow delete: if isSuper(c); }
+
+      // ---- open play ----
+      match /openPlayPaid/{id}   { allow read: if R(c, 'openPlay'); allow write: if W(c, 'openPlay'); }
+      match /openPlayManual/{id} { allow read: if R(c, 'openPlay'); allow write: if W(c, 'openPlay'); }
+      match /openPlayActive/{id} { allow read: if R(c, 'openPlay'); allow create, update: if W(c, 'openPlay'); allow delete: if isSuper(c); }
+
+      // ---- queuing ----
+      match /queuePlayers/{id} { allow read: if R(c, 'queuing'); allow write: if W(c, 'queuing'); }
+      match /queueMatches/{id} { allow read: if R(c, 'queuing'); allow create, update: if W(c, 'queuing'); allow delete: if isSuper(c); }
+      match /queueLogs/{id}    { allow read: if R(c, 'queuing'); allow create: if W(c, 'queuing'); allow update: if false; allow delete: if isSuper(c); }
+
+      // ---- vouchers ----
+      // Loyalty voucher: made by staff who can edit Accounts, and only while spending that account's stamps in the same write.
+      function permMatrix(c) { return exists(/databases/$(database)/documents/companies/$(c)/settings/permissions) ? get(/databases/$(database)/documents/companies/$(c)/settings/permissions).data.get('matrix', {}) : {}; }
+      function acctEdit(c)   { return isAdmin(c) || permMatrix(c).get(role(c), {}).get('acct', role(c) == 'cashier' ? 'edit' : 'hide') == 'edit'; }
+      function loyaltyVoucher(c) {
+        let d = request.resource.data;
+        let cust = /databases/$(database)/documents/companies/$(c)/customers/$(d.customerId);
+        let main = get(/databases/$(database)/documents/companies/$(c)/settings/main).data;
+        return W(c, 'loyalty') && acctEdit(c) && d.source == 'loyalty' && d.maxUses == 1 && d.uses == 0 && d.status == 'unused'
+          && main.get('loyaltyEnabled', false) == true
+          && getAfter(cust).data.get('loyaltyUsed', 0) == get(cust).data.get('loyaltyUsed', 0) + main.get('loyaltyEvery', 10);
+      }
+      match /vouchers/{id}    { allow read: if R(c, 'vouchers') || R(c, 'openPlay'); allow update: if W(c, 'openPlay') || W(c, 'vouchers');
+                                allow create: if live(c, 'vouchers') && (isAdmin(c) || (isStaff(c) && lvl(c, 'vc') == 'edit'))
+                                              || loyaltyVoucher(c);
+                                allow delete: if isAdmin(c); }
+      match /voucherUses/{id} { allow read: if R(c, 'vouchers') || R(c, 'openPlay'); allow create: if W(c, 'openPlay') || W(c, 'vouchers'); allow update: if false; allow delete: if isSuper(c); }
+
+      // ---- bookings (one doc per court-hour {date}_{HH}_c{court}) ----
+      match /courtBookings/{id} {
+        allow read, update, delete: if R(c, 'bookings') && live(c, 'bookings');
+        allow create: if W(c, 'bookings') || (
+          publicBookingOn(c)
+          && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}_c[0-9]+$')
+          && request.resource.data.status == 'pending'
+          && request.resource.data.source == 'online'
+          && request.resource.data.hour is int && request.resource.data.hour >= 0 && request.resource.data.hour <= 23
+          && request.resource.data.court is int && request.resource.data.court >= 1 && request.resource.data.court <= 8
+          && request.resource.data.customerName is string && request.resource.data.customerName.size() > 0 && request.resource.data.customerName.size() < 100
+          && request.resource.data.phone is string && request.resource.data.phone.size() < 20
+          && request.resource.data.email is string && request.resource.data.email.size() < 120
+          && existsAfter(/databases/$(database)/documents/companies/$(c)/busy/$(id))
+        );
+      }
+      // cancelled, declined and turned-away court time (Analytics); never edited
+      match /bookingLost/{id} {
+        allow read: if R(c, 'bookings');
+        allow create: if W(c, 'bookings') && request.resource.data.by == request.auth.uid;
+        allow update: if false;
+        allow delete: if isSuper(c);
+      }
+      // price history for Analytics: written after a menu or plan price edit, never changed
+      match /priceLog/{id} {
+        allow read: if isAdmin(c);
+        allow create: if isAdmin(c) && W(c, 'core');
+        allow update, delete: if false;
+      }
+      match /busy/{id} {
+        allow read: if true;
+        allow update, delete: if W(c, 'bookings');
+        allow create: if W(c, 'bookings')
+          || existsAfter(/databases/$(database)/documents/companies/$(c)/courtBookings/$(id))
+          || (publicBookingOn(c) && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}_k.+$')
+              && request.resource.data.keys().hasOnly(['date', 'hour', 'coachId']));
+      }
+      // logo, hero and background images of the public booking page
+      match /bookingMedia/{id} {
+        allow read: if true;
+        allow delete: if isAdmin(c) && live(c, 'core');
+        allow create, update: if isAdmin(c) && live(c, 'core') && id in ['logo', 'hero', 'bg']
+          && request.resource.data.url is string && request.resource.data.url.size() <= 700000;
+      }
+    }
+  }
+}

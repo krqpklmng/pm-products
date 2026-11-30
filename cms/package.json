@@ -1,0 +1,25 @@
+{
+  "name": "picklemanage-v2",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "app",
+    "console",
+    "worker"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "test:rules": "firebase emulators:exec --config firebase/firebase.json --only firestore --project demo-pm-rules \"npx vitest run --config firebase/pos/tests/vitest.config.ts\"",
+    "build": "npm run build -w app && npm run build -w console",
+    "usage:sync": "node --env-file=.env.usage scripts/sync-claude-usage.mjs",
+    "usage:preview": "node scripts/sync-claude-usage.mjs --preview",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0"
+  }
+}

@@ -1,0 +1,14 @@
+// Cloudflare: static site served from dist/ (no Worker code).
+// Connect the GitHub repo in Cloudflare → Workers & Pages → Create → Import a repository,
+// build command `npm run build`, deploy command `npx wrangler deploy`,
+// and add the VITE_* values from .env.example as Build variables.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "picklemanage",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

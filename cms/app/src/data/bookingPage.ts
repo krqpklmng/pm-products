@@ -1,0 +1,17 @@
+import { serverTimestamp, writeBatch } from "firebase/firestore";
+import type { BookingMediaId, BookingPage } from "@pm/shared";
+import { db } from "@/firebase/init";
+import { useBK } from "./bookings";
+import { ref, useLive } from "./live";
+import { audit } from "./writes";
+
+/** Saves the booking page's look. An image string is stored, null removes it, missing keeps it. Images have their own documents so staff devices never download them. */
+export async function saveBookingPage(p: BookingPage, images: Partial<Record<BookingMediaId, string | null>>) {
+  if (useBK.getState().demo) { useBK.setState((s) => ({ pub: { ...s.pub, bookingPage: p } })); return; }
+  const t = useLive.getState().tenant!, b = writeBatch(db);
+  (Object.entries(images) as [BookingMediaId, string | null][]).forEach(([id, url]) => { const r = ref(t, "bookingMedia", id); if (url) b.set(r, { url, at: serverTimestamp() }); else b.delete(r); });
+  // mergeFields replaces the whole map, so removed keys really go
+  b.set(ref(t, "settings", "public"), { bookingPage: p }, { mergeFields: ["bookingPage"] });
+  audit(b, "booking page changed", null, "booking", "settings", "public");
+  await b.commit();
+}

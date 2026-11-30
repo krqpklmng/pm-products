@@ -1,0 +1,10 @@
+rules_version = '2';
+// pm-licensing: only the platform owner (claim pa: true) uses this database directly, through the Licensing Console.
+// The pm-platform Worker reads/writes with a service account (bypasses rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner() { return request.auth != null && request.auth.token.get('pa', false) == true; }
+    match /{document=**} { allow read, write: if owner(); }
+    match /auditLog/{id} { allow update, delete: if false; }
+  }
+}

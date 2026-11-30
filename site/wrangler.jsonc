@@ -1,0 +1,12 @@
+// picklemanage.app — static site built by `node site/build.mjs` (root dir of the repo).
+// Cloudflare: Workers & Pages -> Create -> Import a repository
+//   Root directory: /   Build: node site/build.mjs   Deploy: npx wrangler deploy --config site/wrangler.jsonc
+{
+  "name": "pm-site",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

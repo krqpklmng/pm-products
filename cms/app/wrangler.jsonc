@@ -1,0 +1,13 @@
+// cms.picklemanage.app (and staging-cms) — static React app built into app/dist.
+// Cloudflare: Import a repository -> Root directory: cms
+//   Build: npm ci && npm run build -w app   Deploy: npx wrangler deploy --config app/wrangler.jsonc
+//   (staging: add --name pm-cms-staging and set the branch to "staging")
+// single-page-application: every path (e.g. /pkl/login, /pkl/display) loads index.html, like Netlify's _redirects.
+{
+  "name": "pm-cms",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

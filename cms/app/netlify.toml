@@ -1,0 +1,14 @@
+# Netlify site for PicklePOS V2. Set "Base directory" to V2 in the Netlify UI.
+[build]
+  command = "npm ci && npm run build -w app"
+  publish = "app/dist"
+[build.environment]
+  NODE_VERSION = "22"
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"

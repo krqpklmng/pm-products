@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PickleManage · Scheduler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#2f332e; --navy-deep:#222622;
+    --gold:#4f9d2d; --orange:#ff6600; --blue:#3992b9; --red:#bb1421;
+    --bg:#ececec; --surface:#ffffff; --surface-2:#f7f7f5;
+    --text:#262a26; --muted:#6a706a; --border:#dcdddb;
+    --shadow: 0 6px 20px rgba(38,42,38,0.08); --radius:14px;
+  }
+  html[data-theme="dark"]{
+    --gold:#6cc144; --bg:#141714; --surface:#1e231e; --surface-2:#191d19;
+    --text:#eef1ec; --muted:#9aa49a; --border:#2f372f;
+    --shadow: 0 6px 24px rgba(0,0,0,0.35);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;}
+  h1,h2,h3,.headline{font-family:'Baloo 2',system-ui,sans-serif;}
+
+  header.top{background:linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 100%);color:#fff;
+    padding:20px clamp(16px,4vw,40px);display:flex;align-items:center;justify-content:space-between;gap:16px;position:relative;overflow:hidden;}
+  header.top::after{content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;
+    background:radial-gradient(circle, rgba(79,157,45,0.25) 0%, transparent 70%);}
+  header.top .titles{position:relative;z-index:1;}
+  header.top h1{margin:0;font-size:clamp(19px,3vw,27px);font-weight:700;line-height:1.05;}
+  header.top .sub{line-height:1.15;font-size:13px;color:#c3cdc3;font-weight:500;}
+  header.top .brand-logo{height:46px;width:46px;border-radius:10px;margin-right:12px;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  .brand{display:flex;align-items:center;position:relative;z-index:1;}
+  .top-actions{position:relative;z-index:1;display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end;}
+  .btn-top{background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.3);padding:8px 14px;border-radius:8px;
+    font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-block;font-family:inherit;}
+  .btn-top:hover{background:rgba(255,255,255,0.22);}
+  .pm-user{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.88);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;}
+  .toggle-pill{width:56px;height:30px;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:20px;position:relative;cursor:pointer;flex-shrink:0;}
+  .toggle-pill .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--gold);transition:transform .2s ease;display:flex;align-items:center;justify-content:center;font-size:12px;}
+  html[data-theme="dark"] .toggle-pill .knob{transform:translateX(26px);background:var(--blue);}
+
+  #pmGate{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;}
+  #pmGate .pm-gate-box{display:flex;flex-direction:column;align-items:center;gap:14px;font-weight:600;color:var(--muted);max-width:420px;}
+  #pmGate .pm-spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--border);border-top-color:var(--gold);animation:pmspin .8s linear infinite;}
+  @keyframes pmspin{to{transform:rotate(360deg)}}
+
+  .btn{border:none;border-radius:9px;padding:9px 16px;font-family:'Inter',sans-serif;font-weight:600;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-primary{background:var(--gold);color:#fff;}
+  .btn-primary:hover:not(:disabled){box-shadow:0 4px 14px rgba(79,157,45,.4);}
+  .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border);}
+  .btn-ghost:hover:not(:disabled){border-color:var(--blue);}
+  .btn-warn{background:var(--orange);color:#fff;}
+  .btn-sm{padding:6px 11px;font-size:12.5px;border-radius:7px;}
+  .btn-icon{background:var(--surface-2);border:1px solid var(--border);color:var(--text);width:28px;height:28px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;flex:none;}
+  .btn-icon:disabled{opacity:.35;cursor:not-allowed;}
+  .btn-icon:hover:not(:disabled){border-color:var(--blue);}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+
+  main{max-width:1800px;margin:0 auto;padding:20px clamp(16px,4vw,40px) 20px;}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch;}
+  @media (max-width:980px){.split{grid-template-columns:1fr;}}
+  .pane{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
+    display:flex;flex-direction:column;height:calc(100vh - 190px);min-height:520px;overflow:hidden;}
+  .pane-head{padding:14px 16px 12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:10px;}
+  .pane-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+  .pane-title h2{margin:0;font-size:19px;}
+  .pane-title .count{font-size:12.5px;color:var(--muted);font-weight:600;}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .toolbar .spacer{flex:1;}
+  .filter{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--border);border-radius:20px;font-size:12.5px;font-weight:600;cursor:pointer;background:var(--surface-2);user-select:none;}
+  .chip input{margin:0;width:14px;height:14px;accent-color:var(--gold);}
+  .chip.on{border-color:var(--gold);}
+  .chip .n{color:var(--muted);font-weight:600;}
+  .linkbtn{background:none;border:none;color:var(--blue);font-weight:600;font-size:12.5px;cursor:pointer;padding:4px 6px;font-family:inherit;}
+  .plist{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;}
+  .plist.dropzone{outline:3px dashed var(--gold);outline-offset:-6px;}
+  .empty{margin:auto;color:var(--muted);text-align:center;font-size:14px;max-width:320px;line-height:1.5;padding:20px;}
+  .row{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 12px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow);cursor:grab;}
+  .row.locked{cursor:default;}
+  .row.drop-before{box-shadow:0 -3px 0 0 var(--gold);}
+  .row.drop-after{box-shadow:0 3px 0 0 var(--gold);}
+  .row .grip{color:var(--muted);font-size:16px;}
+  .row .qid{font-family:'Baloo 2';font-weight:700;color:var(--navy);font-size:14px;min-width:50px;}
+  html[data-theme="dark"] .row .qid{color:var(--blue);}
+  .row .gno{font-family:'Baloo 2';font-weight:800;font-size:14px;min-width:58px;text-align:center;background:var(--navy);color:#fff;border-radius:8px;padding:2px 8px;}
+  .row .gno.final{background:var(--gold);}
+  .row .teams{flex:1;min-width:0;font-weight:600;font-size:14px;overflow-wrap:anywhere;}
+  .row .teams .vs{color:var(--muted);font-weight:400;}
+  .row .meta{font-size:12px;color:var(--muted);white-space:nowrap;}
+  .row .tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end;}
+  .row .acts{display:flex;gap:4px;flex:none;}
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;background:var(--muted);}
+  .badge.playing,.badge.assigned{background:#1f7fb8;}
+  .cf{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(187,20,33,.12);color:var(--red);border:1px solid rgba(187,20,33,.35);white-space:nowrap;}
+  .cf.cat{background:rgba(255,102,0,.12);color:#c24d00;border-color:rgba(255,102,0,.4);}
+  html[data-theme="dark"] .cf.cat{color:#ffa566;}
+  .row.flagged{border-color:rgba(187,20,33,.55);box-shadow:inset 4px 0 0 var(--red), var(--shadow);}
+  .row.moved{background:rgba(79,157,45,.12);border-color:var(--gold);}
+  .lockbar{display:none;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--gold);}
+  .lockbar.show{display:flex;}
+  .foot{max-width:1800px;margin:0 auto;padding:6px clamp(16px,4vw,40px) 26px;text-align:center;font-size:12.5px;color:var(--muted);font-weight:500;}
+
+  .overlay{position:fixed;inset:0;background:rgba(4,15,22,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:60;}
+  .overlay.show{display:flex;}
+  .modal{background:var(--surface);border-radius:16px;width:100%;max-width:760px;padding:26px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:92vh;overflow-y:auto;}
+  .modal h2{margin:0 0 4px;font-size:21px;}
+  .modal .modal-sub{color:var(--muted);font-size:13px;margin-bottom:16px;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap;}
+  .set-sec{margin:18px 0 8px;font-size:13px;font-weight:700;color:var(--muted);border-bottom:1px solid var(--border);padding-bottom:6px;}
+  .set-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;}
+  @media (max-width:640px){.set-grid{grid-template-columns:1fr;}}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .field label{font-size:12px;font-weight:600;color:var(--muted);}
+  .field input[type=text],.field input[type=number],.field input[type=time],.field select{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 10px;font-size:14px;font-family:inherit;width:100%;}
+  .field input[type=color]{width:100%;height:40px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);padding:3px;}
+  .field.check{flex-direction:row;align-items:center;gap:8px;}
+  .field.check input{width:16px;height:16px;accent-color:var(--gold);}
+  .field.check label{font-size:13.5px;color:var(--text);}
+  .helper{font-size:12px;color:var(--muted);line-height:1.4;}
+
+  .prev-modal{max-width:1200px;}
+  .prev-pages{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;background:var(--bg);padding:18px;border-radius:12px;margin-top:12px;}
+  .prev-pages .sheet{box-shadow:0 4px 18px rgba(0,0,0,.25);}
+  #btnPublishOpen:disabled{background:#9aa09a;color:#eef0ee;opacity:.75;}
+  .ptable{width:100%;border-collapse:collapse;font-size:13.5px;}
+  .ptable th,.ptable td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);}
+  .ptable th{font-size:12px;color:var(--muted);font-weight:600;background:var(--surface-2);position:sticky;top:0;}
+  .ptable tr.brk td{background:rgba(255,102,0,.12);color:#c24d00;font-weight:700;text-align:center;}
+  .tip{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;
+    box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:100000;opacity:0;pointer-events:none;transition:opacity .25s ease, bottom .25s ease;max-width:90vw;}
+  .toast.show{opacity:1;bottom:30px;}
+  .toast.error{background:var(--red);}
+
+  /* ================= SCORESHEET (one 1/4 page) ================= */
+  .sheet{--u:calc(var(--pw) / 100);width:var(--pw);height:calc(var(--ph) - .3mm);background:#fff;color:#1b1f1b;display:flex;flex-direction:column;
+    gap:calc(var(--u) * 2.4);padding:calc(var(--u) * 5);font-family:'Inter',system-ui,sans-serif;position:relative;overflow:hidden;break-inside:avoid;flex:none;}
+  .sheet.cut{outline:.25mm dashed #b9bdb9;outline-offset:-.25mm;}
+  .sh-top{display:flex;gap:calc(var(--u) * 3);align-items:stretch;}
+  .sh-head{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u) * .5);}
+  .sh-kicker{font-family:'Baloo 2',sans-serif;font-weight:600;font-size:calc(var(--u) * 3.1);color:#5b625b;letter-spacing:.02em;line-height:1.1;}
+  .sh-title{font-family:'Baloo 2',sans-serif;font-weight:800;line-height:1;color:#1b1f1b;overflow-wrap:anywhere;}
+  .sh-event{font-weight:600;font-size:calc(var(--u) * 4.4);color:#3a403a;line-height:1.1;}
+  .sh-meta{font-size:calc(var(--u) * 2.6);color:#5b625b;line-height:1.25;}
+  .sh-no{width:calc(var(--u) * 27);flex:none;border:.3mm solid #1b1f1b;display:flex;flex-direction:column;border-radius:calc(var(--u) * .8);overflow:hidden;}
+  .sh-no .lbl{background:#eceeec;text-align:center;font-weight:700;font-size:calc(var(--u) * 2.6);padding:calc(var(--u) * 1.1) 0;border-bottom:.3mm solid #1b1f1b;}
+  .sh-no .val{flex:1;display:flex;align-items:center;justify-content:center;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:calc(var(--u) * 8.2);line-height:1;}
+  .sh-cat{font-size:calc(var(--u) * 2.7);font-weight:600;color:#3a403a;display:flex;align-items:center;gap:calc(var(--u) * 1.5);}
+  .sh-cat::before,.sh-cat::after{content:"";height:.25mm;background:#c9ccc9;flex:1;}
+  .sh-team{flex:1;display:flex;flex-direction:column;border:.3mm solid #1b1f1b;border-radius:calc(var(--u) * .8);overflow:hidden;min-height:0;}
+  .sh-team .th{padding:calc(var(--u) * 1.6) calc(var(--u) * 3);font-family:'Baloo 2',sans-serif;font-weight:700;font-size:calc(var(--u) * 4.6);line-height:1.1;background:var(--tc);color:var(--tt);overflow-wrap:anywhere;}
+  .sh-team .tb{flex:1;display:flex;min-height:0;}
+  .sh-team .players{flex:1;display:flex;flex-direction:column;min-width:0;}
+  .sh-team .prow{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(var(--u) * 1) calc(var(--u) * 3) calc(var(--u) * 1.6);border-bottom:.25mm solid #9da29d;min-height:0;}
+  .sh-team .prow:last-child{border-bottom:none;}
+  .sh-team .prow .pl{font-size:calc(var(--u) * 2.1);color:#6a706a;line-height:1;margin-bottom:calc(var(--u) * .6);}
+  .sh-team .prow .pn{font-family:'Baloo 2',sans-serif;font-weight:700;line-height:1.05;overflow-wrap:anywhere;color:#111;}
+  .sh-team .score{width:calc(var(--u) * 33);flex:none;border-left:.3mm solid #1b1f1b;padding:calc(var(--u) * 1.4) calc(var(--u) * 2);font-size:calc(var(--u) * 2.3);color:#6a706a;}
+  .sh-sign{display:flex;gap:calc(var(--u) * 6);padding-top:calc(var(--u) * 5);}
+  .sh-sign div{flex:1;text-align:center;font-size:calc(var(--u) * 2.3);color:#3a403a;border-top:.3mm solid #1b1f1b;padding-top:calc(var(--u) * 1.2);line-height:1.2;}
+  .sh-foot{text-align:center;font-size:calc(var(--u) * 2.1);color:#7a807a;line-height:1;}
+
+  #printRoot{display:none;}
+  .sched-print{font-family:'Inter',sans-serif;color:#111;}
+  .sched-print h1{font-size:20px;margin:0 0 2px;}
+  .sched-print .sm{color:#555;font-size:12px;margin-bottom:12px;}
+  .sched-print table{border-collapse:collapse;width:100%;font-size:12px;}
+  .sched-print th,.sched-print td{border:1px solid #999;padding:5px 8px;text-align:left;}
+  .sched-print th{background:#eee;}
+  .sched-print tr{break-inside:avoid;}
+  @media print{
+    body.printing > *:not(#printRoot){display:none !important;}
+    body.printing #printRoot{display:block;}
+    body.printing{background:#fff;}
+    body.printing .sheet{break-after:page;box-shadow:none;}
+    body.printing .sheet:last-child{break-after:auto;}
+  }
+</style>
+<style id="pageStyle"></style>
+</head>
+<body>
+<div id="pmGate"><div class="pm-gate-box"><div class="pm-spin" id="pmSpin"></div><div id="pmGateMsg">Checking your license…</div><a class="btn btn-primary" id="pmGateBack" href="login.html" style="display:none;text-decoration:none;">Back to login</a></div></div>
+
+<header class="top">
+  <div class="brand">
+    <img class="brand-logo" alt="DUPR" src="/logo.png">
+    <div class="titles">
+      <h1>PickleManage</h1>
+      <div class="sub">Scheduler · Final game order &amp; scoresheets</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <a class="btn-top" href="index.html" title="Back to the queue">← Queue</a>
+    <button class="btn-top" id="btnSettings">⚙ Settings</button>
+    <span class="pm-user" id="pmUser"></span>
+    <button class="btn-top" id="btnLogout">⎋ Log out</button>
+    <div class="toggle-pill" id="themeToggle" title="Toggle light/dark mode"><div class="knob" id="themeKnob">☀️</div></div>
+  </div>
+</header>
+
+<main>
+  <div class="split">
+    <!-- LEFT: queue list -->
+    <section class="pane" id="paneLeft">
+      <div class="pane-head">
+        <div class="pane-title">
+          <h2>Queue list</h2>
+          <span class="count" id="leftCount">0 games</span>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-ghost btn-sm" id="btnLoad">↻ Load queue</button>
+          <button class="btn btn-ghost btn-sm" id="btnResetOrder" title="Sort the list back to the order in the live queue">Reset order</button>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-sm" id="btnOrganize" title="Reorder the games shown so categories alternate and players don't play back-to-back">✨ Organize</button>
+          <button class="btn btn-primary btn-sm" id="btnTransfer" title="Move the games shown to the final list">Transfer →</button>
+        </div>
+        <div class="filter" id="filterBar"></div>
+      </div>
+      <div class="plist" id="listLeft"></div>
+    </section>
+
+    <!-- RIGHT: final schedule -->
+    <section class="pane" id="paneRight">
+      <div class="pane-head">
+        <div class="pane-title">
+          <h2>Final schedule</h2>
+          <span class="count" id="rightCount">0 games</span>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary btn-sm" id="btnFinalize">✔ Finalize</button>
+          <button class="btn btn-warn btn-sm" id="btnUnlock" style="display:none;">🔓 Unlock</button>
+          <button class="btn btn-primary btn-sm" id="btnPublishOpen" disabled title="Finalize the schedule first">🌐 Publish schedule</button>
+          <button class="btn btn-ghost btn-sm" id="btnClearRight" title="Send all games back to the queue list">← Return all</button>
+          <button class="btn btn-ghost btn-sm" id="btnTidy" title="Last check before finalizing: moves flagged games a few spots so no player plays two rounds in a row. Games on a court stay put.">✨ Organize</button>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-sm" id="btnCsv">⬇ CSV</button>
+          <button class="btn btn-ghost btn-sm" id="btnPrintList">🖨 Schedule</button>
+          <button class="btn btn-primary btn-sm" id="btnSheets">📄 Scoresheets</button>
+        </div>
+        <div class="lockbar" id="lockBar">🔒 Finalized and locked. Game numbers were saved to the live queue.</div>
+      </div>
+      <div class="plist" id="listRight"></div>
+    </section>
+  </div>
+</main>
+<div class="foot">PickleManage © 2026</div>
+
+<!-- Settings modal -->
+<div class="overlay" id="setOverlay">
+  <div class="modal" role="dialog" aria-labelledby="setTitle">
+    <h2 id="setTitle">Scoresheet settings</h2>
+    <div class="modal-sub">Titles, teams, colors, game numbers and paper size. Saved in this browser.</div>
+    <div id="setForm"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnSetReset">Reset to defaults</button>
+      <button class="btn btn-ghost" id="btnSetCancel">Cancel</button>
+      <button class="btn btn-primary" id="btnSetSave">Save settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scoresheet preview modal -->
+<div class="overlay" id="prevOverlay">
+  <div class="modal prev-modal" role="dialog" aria-labelledby="prevTitle">
+    <h2 id="prevTitle">Scoresheets</h2>
+    <div class="modal-sub" id="prevSub"></div>
+    <div class="tip">To print 4 per sheet: choose your printer, set <b>Pages per sheet = 4</b>, <b>Margins = None</b>, <b>Scale = 100%</b>. Pick “Save as PDF” to keep a file.</div>
+    <div class="prev-pages" id="prevPages"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnPrevClose">Close</button>
+      <button class="btn btn-primary" id="btnPrevPrint">🖨 Print / Save as PDF</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pubOverlay">
+  <div class="modal" role="dialog" aria-labelledby="pubTitle">
+    <h2 id="pubTitle">Publish schedule</h2>
+    <div class="modal-sub">Set the timing and title, preview the estimated start times, then publish to the public page.</div>
+    <div id="pubForm"></div>
+    <div class="field" style="margin-top:4px;">
+      <label>Logo in the page header</label>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <img id="pubLogoPrev" alt="" style="width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--surface-2);border:1px solid var(--border);">
+        <label class="btn btn-ghost btn-sm" for="pubLogoFile" style="cursor:pointer;">⬆ Upload logo</label>
+        <input type="file" id="pubLogoFile" accept="image/*" style="display:none;">
+        <button class="btn btn-ghost btn-sm" id="btnLogoRemove" type="button">Remove</button>
+      </div>
+      <div class="helper">Square images look best. It is resized and saved with the schedule, so publish again to apply a change. Without a logo, the PickleManage logo is shown.</div>
+    </div>
+    <div class="helper" style="margin:6px 0 10px;">Uses the times above for the games in the final list. Publish only after you finalize. Games on all courts are assumed to start together.</div>
+    <div class="toolbar" style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-ghost btn-sm" id="btnSchedPreview">👁 Preview</button>
+      <button class="btn btn-primary btn-sm" id="btnSchedPublish">🌐 Generate &amp; publish</button>
+      <button class="btn btn-ghost btn-sm" id="btnSchedUnpub">Unpublish</button>
+    </div>
+    <div class="tip" id="schedLinkBox" style="display:none;margin-top:10px;"><div style="margin-bottom:6px;font-weight:600;">Public link</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><input type="text" id="schedLink" readonly style="flex:1;min-width:220px;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px;"><button class="btn btn-ghost btn-sm" id="btnCopyLink">Copy</button></div></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnPubClose">Close</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="schedOverlay">
+  <div class="modal prev-modal" role="dialog" aria-labelledby="schedPrevTitle">
+    <h2 id="schedPrevTitle">Schedule preview</h2>
+    <div class="modal-sub" id="schedPrevSub"></div>
+    <div style="overflow-x:auto;"><table class="ptable" id="schedPrevTable"></table></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="btnSchedPrevClose">Close</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="printRoot"></div>
+
+
+<script type="module" src="./scheduler/main.js"></script>
+</body>
+</html>

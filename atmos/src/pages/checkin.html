@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2f332e">
+<title>Player check-in · PickleManage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#2f332e; --navy-deep:#222622;
+    --green:#4f9d2d; --green-bg:#e8f3e1; --green-ink:#2f6a16;
+    --t1:#3992b9; --t1-bg:#e6f2f8; --t2:#bb1421; --t2-bg:#f9e5e7;
+    --amber:#b86e00; --amber-bg:#fff2dc;
+    --bg:#ececec; --surface:#fff; --surface-2:#f7f7f5;
+    --text:#262a26; --muted:#6a706a; --border:#dcdddb;
+    --radius:12px; --shadow:0 4px 14px rgba(38,42,38,.07);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.4}
+  h1,h2,h3{font-family:'Baloo 2',system-ui,sans-serif;margin:0;line-height:1.1}
+  button{font:inherit;color:inherit}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--t1);outline-offset:2px}
+
+  /* ---------- gate ---------- */
+  #gate{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50;padding:24px;text-align:center}
+  .spin{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  #gateBack{display:none;padding:9px 16px;border-radius:8px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-weight:600}
+
+  /* ---------- top bar ---------- */
+  header.top{background:linear-gradient(135deg,var(--navy),var(--navy-deep));color:#fff;padding:12px clamp(12px,3vw,28px);display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:10}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand img{width:38px;height:38px;border-radius:8px;object-fit:cover;background:#fff}
+  .brand h1{font-size:21px;font-weight:700}
+  .brand .sub{font-size:12px;color:#c3cdc3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+  .search{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:0 10px;min-width:200px}
+  .search label{font-size:12px;color:#c3cdc3;white-space:nowrap}
+  .search input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:inherit;padding:10px 0;outline:none}
+  .search input::placeholder{color:#9aa49a}
+  .search .clr{background:none;border:0;color:#c3cdc3;cursor:pointer;padding:6px;font-size:16px;line-height:1}
+  .top-right{display:flex;align-items:center;gap:12px;margin-left:auto}
+  .live{display:flex;align-items:center;gap:6px;font-size:12px;color:#c3cdc3}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .dot.off{background:#9aa49a}
+  .user{font-size:12px;color:#c3cdc3;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .btn-ghost{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .btn-ghost:hover{background:rgba(255,255,255,.18)}
+
+  .notice{margin:12px clamp(12px,3vw,28px) 0;padding:10px 14px;border-radius:10px;background:var(--amber-bg);color:#6b4200;border:1px solid #f1d3a1;font-size:13px}
+
+  /* ---------- teams ---------- */
+  main{padding:12px clamp(12px,3vw,28px) 40px}
+  .teams{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  @media (max-width:720px){.teams{grid-template-columns:1fr}}
+  .team{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:clip}
+  .team-head{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;position:sticky;top:var(--hdr,62px);background:var(--surface);z-index:5}
+  .team[data-side="1"] .team-head{border-top:4px solid var(--t1)}
+  .team[data-side="2"] .team-head{border-top:4px solid var(--t2)}
+  .team-head .tag{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .team-head h2{font-size:22px;font-weight:700}
+  .count{margin-left:auto;text-align:right}
+  .count b{font-family:'Baloo 2',system-ui,sans-serif;font-size:26px;line-height:1}
+  .count span{display:block;font-size:11px;color:var(--muted)}
+  .bar{height:4px;background:var(--surface-2)}
+  .bar i{display:block;height:100%;background:var(--green);width:0;transition:width .25s ease}
+  .team-body{padding:8px}
+  .empty{padding:28px 14px;text-align:center;color:var(--muted)}
+  .empty b{display:block;color:var(--text);margin-bottom:4px}
+
+  /* ---------- cascading buckets ---------- */
+  .bucket{border:1px solid var(--border);border-radius:10px;margin:6px 0;background:var(--surface)}
+  .bucket.lvl2{margin:6px 0 6px 0;background:var(--surface-2)}
+  .bhead{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;background:none;border:0;cursor:pointer;text-align:left;border-radius:10px;min-height:44px}
+  .bhead:hover{background:rgba(0,0,0,.025)}
+  .chev{width:16px;flex:none;color:var(--muted);transition:transform .15s ease}
+  .bhead[aria-expanded="true"] .chev{transform:rotate(90deg)}
+  .bname{font-weight:700;font-size:15px}
+  .lvl2 .bname{font-size:14px;font-weight:600}
+  .bcount{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;font-size:13px;padding:2px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border)}
+  .bcount.full{background:var(--green-bg);border-color:#c5e2b5;color:var(--green-ink)}
+  .bbody{padding:0 10px 10px}
+  .bbody[hidden]{display:none}
+
+  /* ---------- entries + chips ---------- */
+  .entries{display:flex;flex-wrap:wrap;gap:8px}
+  .entry{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px dashed var(--border);border-radius:12px;background:var(--surface)}
+  .chip{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 12px;min-height:44px;justify-content:center;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer;text-align:left;transition:background-color .15s ease,border-color .15s ease}
+  .chip:hover{border-color:#b9bcb8}
+  .chip .nm{font-weight:600;font-size:14px}
+  .chip .meta{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center}
+  .chip.in{background:var(--green-bg);border-color:#9fcf87}
+  .chip.in .nm{color:var(--green-ink)}
+  .chip.in .meta{color:var(--green-ink)}
+  .chip.hit{box-shadow:0 0 0 2px var(--t1)}
+  .pay{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:1px 6px;border-radius:5px}
+  .pay.cash{background:#d6ecca;color:var(--green-ink)}
+  .pay.gcash{background:var(--t1-bg);color:#1f5f7c}
+  .pay.unpaid{background:var(--amber-bg);color:var(--amber)}
+  .note-dot{font-size:11px}
+
+  .unassigned{margin-top:14px}
+  .unassigned .team-head{border-top:4px solid var(--muted);position:static}
+
+  /* ---------- modal ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(20,23,20,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:40;opacity:0;pointer-events:none;transition:opacity .15s ease}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .modal{background:var(--surface);border-radius:14px;width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25);transform:translateY(8px);transition:transform .15s ease}
+  .overlay.show .modal{transform:none}
+  .m-head{padding:16px 18px 12px;border-bottom:1px solid var(--border)}
+  .m-head h3{font-size:24px;font-weight:700}
+  .m-sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .m-status{margin-top:10px;font-size:13px;padding:8px 10px;border-radius:8px;background:var(--surface-2)}
+  .m-status.in{background:var(--green-bg);color:var(--green-ink)}
+  .m-body{padding:14px 18px}
+  .lbl{display:block;font-weight:600;font-size:13px;margin:0 0 6px}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+  .seg button{padding:11px 8px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer;font-weight:600;min-height:44px}
+  .seg button[aria-pressed="true"][data-pay="cash"]{background:var(--green);border-color:var(--green);color:#fff}
+  .seg button[aria-pressed="true"][data-pay="gcash"]{background:var(--t1);border-color:var(--t1);color:#fff}
+  .seg button[aria-pressed="true"][data-pay="unpaid"]{background:var(--amber);border-color:var(--amber);color:#fff}
+  textarea{width:100%;min-height:64px;resize:vertical;border:1px solid var(--border);border-radius:9px;padding:9px 10px;font:inherit;background:var(--surface)}
+  .m-foot{padding:12px 18px 16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--border)}
+  .btn{padding:11px 16px;border-radius:9px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-weight:600;min-height:44px}
+  .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.primary:hover{background:#43881f}
+  .btn.danger{color:var(--t2);border-color:#e8b9be;margin-right:auto}
+  .btn:disabled{opacity:.55;cursor:default}
+
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s ease,transform .15s ease;z-index:60;max-width:calc(100% - 32px)}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  .toast.err{background:var(--t2)}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:1ms!important}}
+</style>
+</head>
+<body>
+
+<div id="gate" role="status" aria-live="polite">
+  <div class="spin" id="gateSpin"></div>
+  <div id="gateMsg">Checking your account…</div>
+  <button id="gateBack" type="button">Go to log in</button>
+</div>
+
+<header class="top">
+  <div class="brand">
+    <img src="/logo.png" alt="" onerror="this.style.display='none'">
+    <div>
+      <h1>Player check-in</h1>
+      <div class="sub" id="sessTxt">Loading session…</div>
+    </div>
+  </div>
+  <div class="search">
+    <label for="q">Search</label>
+    <input id="q" type="search" placeholder="Player name" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="clr" id="qClear" type="button" aria-label="Clear search" hidden>✕</button>
+  </div>
+  <div class="top-right">
+    <div class="live"><span class="dot off" id="liveDot"></span><span id="liveTxt">Connecting…</span></div>
+    <span class="user" id="userTxt"></span>
+    <button class="btn-ghost" id="btnLogout" type="button">Log out</button>
+  </div>
+</header>
+
+<div class="notice" id="notice" hidden></div>
+
+<main>
+  <div class="teams" id="teams">
+    <section class="team" data-side="1" aria-labelledby="t1Name">
+      <div class="team-head">
+        <div><div class="tag">Team 1</div><h2 id="t1Name">Team 1</h2></div>
+        <div class="count"><b id="t1Count">0/0</b><span>checked in</span></div>
+      </div>
+      <div class="bar"><i id="t1Bar"></i></div>
+      <div class="team-body" id="t1Body"></div>
+    </section>
+    <section class="team" data-side="2" aria-labelledby="t2Name">
+      <div class="team-head">
+        <div><div class="tag">Team 2</div><h2 id="t2Name">Team 2</h2></div>
+        <div class="count"><b id="t2Count">0/0</b><span>checked in</span></div>
+      </div>
+      <div class="bar"><i id="t2Bar"></i></div>
+      <div class="team-body" id="t2Body"></div>
+    </section>
+  </div>
+  <section class="team unassigned" id="unSec" hidden aria-labelledby="unName">
+    <div class="team-head">
+      <div><div class="tag">Needs a team</div><h2 id="unName">No team yet</h2></div>
+      <div class="count"><b id="unCount">0/0</b><span>checked in</span></div>
+    </div>
+    <div class="team-body" id="unBody"></div>
+  </section>
+</main>
+
+<div class="overlay" id="ov" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mName">
+    <div class="m-head">
+      <h3 id="mName">Player</h3>
+      <div class="m-sub" id="mSub"></div>
+      <div class="m-status" id="mStatus"></div>
+    </div>
+    <div class="m-body">
+      <span class="lbl" id="payLbl">Payment</span>
+      <div class="seg" role="group" aria-labelledby="payLbl">
+        <button type="button" data-pay="cash" aria-pressed="false">Cash</button>
+        <button type="button" data-pay="gcash" aria-pressed="false">GCash</button>
+        <button type="button" data-pay="unpaid" aria-pressed="false">Unpaid</button>
+      </div>
+      <label class="lbl" for="mNotes">Notes</label>
+      <textarea id="mNotes" maxlength="300" placeholder="Optional"></textarea>
+    </div>
+    <div class="m-foot">
+      <button class="btn danger" id="mUndo" type="button" hidden>Undo check-in</button>
+      <button class="btn" id="mCancel" type="button">Cancel</button>
+      <button class="btn primary" id="mSave" type="button">Check in</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script type="module" src="./checkin/main.js"></script>
+</body>
+</html>

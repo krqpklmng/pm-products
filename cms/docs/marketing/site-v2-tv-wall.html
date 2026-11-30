@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PickleManage</title>
+<meta name="description" content="Open play, court bookings, cashier and accounts for pickleball venues. Now taking early adopters.">
+<meta property="og:title" content="PickleManage">
+<meta property="og:description" content="Everyone can see who plays next.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#c6ced0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2315803D'/%3E%3Ccircle cx='32' cy='32' r='15' fill='none' stroke='%23fff' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600&family=Saira+Semi+Condensed:wght@600;700&display=swap">
+<style>
+/* Marketing, Home route. The page is a venue wall with the TV on it, then the court floor, then the desk. Real app screens, sample data. */
+:root{--wall:#c6ced0;--shade:#8b979b;--ink:#15191b;--floor:#2a678f;--line:#fff;--paper:#fff;--rule:#97a3a7;--err:#a11b12;
+--sign:"Saira Semi Condensed","Arial Narrow",Arial,sans-serif;--text:Saira,"Segoe UI",Arial,sans-serif;--vp-wide:1280px;--gl:max(20px,env(safe-area-inset-left,0px));--gr:max(20px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wall);color:var(--ink);font:400 18px/1.55 var(--text)}
+h1,h2,h3,p,ul,ol,dl,dd,dt,figure{margin:0}ul,ol{padding:0;list-style:none}img{display:block;width:100%;height:auto}a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}.floor :focus-visible{outline-color:#fff}.floor form :focus-visible{outline-color:var(--ink)}
+.w{width:100%;max-width:calc(var(--vp-wide) + 40px);margin-inline:auto;padding-left:var(--gl);padding-right:var(--gr)}
+h1,h2{font-family:var(--sign);font-weight:600;letter-spacing:-.012em;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(40px,5.6vw,76px)}h2{font-size:clamp(34px,4vw,56px);max-width:20ch}
+.cta{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border-radius:4px;background:var(--paper);color:var(--ink);font-weight:600;text-decoration:none}
+.cta:hover{background:#eef1f2}.cta.dark{background:var(--ink);color:#fff}.cta.dark:hover{background:#2c3336}.cta:disabled{opacity:.6;cursor:default}
+header .w{display:flex;align-items:center;gap:8px 24px;min-height:80px}
+header a,header button{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;font-weight:500}header .name{margin-right:auto;font-weight:600;font-size:20px}header .t:hover{text-decoration:underline;text-underline-offset:5px}header .cta{min-height:44px;font-weight:600}
+/* wall */
+.hang{width:min(100%,calc((100svh - 260px)*1.72));min-width:min(100%,700px);margin-inline:auto}
+.hang h1{padding-top:8px;margin-bottom:clamp(20px,2.4vw,34px)}
+.tv{background:var(--ink);padding:clamp(6px,.8vw,12px);border-radius:6px;position:relative;z-index:1;box-shadow:0 22px 24px -14px rgb(21 25 27/.5)}.tv img{border-radius:1px}
+.arm{width:110px;height:32px;background:var(--shade);margin-inline:auto}
+/* floor */
+.floor{background:var(--floor);color:#fff;border-top:8px solid var(--line)}
+.lay{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px 72px;padding-block:clamp(48px,6vw,88px)}
+.lay p{font-size:clamp(20px,1.75vw,25px);line-height:1.42;max-width:36ch}.lay .cta{margin-top:24px}
+/* sections */
+.sec{padding-block:clamp(64px,8vw,120px)}.sec+.sec{border-top:2px solid var(--shade)}
+.say{display:grid;gap:18px;margin-bottom:clamp(28px,3.4vw,48px)}.say p{max-width:60ch}
+.scr img{border-radius:4px;box-shadow:0 16px 20px -14px rgb(21 25 27/.45)}
+figcaption{font-size:16px;margin-top:14px}
+.pin{position:relative}.k{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:600;font-size:16px;line-height:1;flex:none}
+.pin .k{position:absolute;transform:translate(-50%,-50%);border:3px solid #fff;width:36px;height:36px}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 48px;margin-top:34px}.keys li{display:flex;gap:14px}.keys p{max-width:46ch}
+.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(28px,4.5vw,72px);align-items:start}.side.r{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr)}.side .say{margin:0}.side h2{font-size:clamp(32px,3.4vw,46px)}
+.pair{display:grid;grid-template-columns:minmax(0,2.35fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.rules{border-top:2px solid var(--ink)}.rules div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px 48px;padding-block:22px;border-bottom:1px solid var(--rule)}.rules dt{font-weight:600;font-size:21px;line-height:1.3}.rules dd{max-width:56ch}
+.parts{columns:3;column-gap:56px}.parts p{break-inside:avoid;margin-bottom:22px}.parts b{font-weight:600}
+/* form */
+.join{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(32px,5vw,80px);padding-block:clamp(64px,8vw,112px);align-items:start}.join .say p{font-size:20px}
+form,.done{background:var(--paper);color:var(--ink);border-radius:4px;padding:clamp(20px,2.6vw,34px)}form{display:grid;gap:18px}.fg{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+label{display:grid;gap:6px;font-weight:500;font-size:16px;min-width:0}input,select,textarea{width:100%;min-height:50px;border:1.5px solid #6c777b;border-radius:4px;background:#fff;padding:10px 12px;font-weight:400;font-size:17px}textarea{min-height:96px;resize:vertical}[aria-invalid=true]{border-color:var(--err);border-width:2px}
+label.ck{display:flex;gap:12px;align-items:flex-start;font-weight:400;min-height:44px}label.ck input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--ink)}.fe{color:var(--err);font-size:15px;font-weight:500}.hp{position:absolute;left:-9999px}
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 64px}.faq h3{font-size:21px;line-height:1.3;font-weight:600;margin-bottom:6px}.faq p{max-width:52ch}
+footer{border-top:2px solid var(--shade);padding-block:26px calc(26px + env(safe-area-inset-bottom,0px))}footer .w{display:flex;flex-wrap:wrap;gap:8px 24px}
+[hidden]{display:none!important}
+/* present */
+#hud{position:fixed;z-index:30;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;background:var(--ink);color:#fff;border-radius:4px;padding:2px 4px;font-size:16px}#hud button{min-width:64px;min-height:44px;font-weight:500}#hud button:hover{text-decoration:underline}#hud span{min-width:74px;text-align:center;font-variant-numeric:tabular-nums}#hud :focus-visible{outline-color:#fff;outline-offset:-3px}
+.presenting header,.presenting footer{display:none}.presenting [data-slide]{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding-block:28px}.presenting .wallslide{padding-bottom:0;justify-content:flex-end}.presenting .lay,.presenting .join{padding-block:0}.presenting h2{font-size:clamp(32px,3.4vw,48px)}.presenting .say{margin-bottom:20px}
+.presenting .scr img{max-height:calc(100dvh - 300px);width:auto;max-width:100%;margin-inline:0}.presenting .side .scr img,.presenting .pair .scr img{max-height:calc(100dvh - 150px)}.presenting .tall .scr img{max-height:calc(100dvh - 400px)}.presenting .pin{width:fit-content}.presenting .keys{margin-top:18px;gap:8px 40px;font-size:16px}.presenting .pair .scr img{max-height:calc(100dvh - 320px)}
+@media(max-width:1279.98px){.side,.side.r{grid-template-columns:minmax(0,1fr)}.side.r .say{order:-1}}
+@media(max-width:767.98px){header .w{min-height:68px}header .t,#present{display:none}.hang{width:100%}.lay,.pair,.keys,.join,.faq,.fg{grid-template-columns:minmax(0,1fr)}.rules div{grid-template-columns:minmax(0,1fr)}.parts{columns:1}.pin .k{display:none}.keys .k{display:none}.scr.ph{max-width:400px}form .cta{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="w"><a class="name" href="#top">PickleManage</a><a class="t" href="#desk">Queue</a><a class="t" href="#books">Bookings</a><a class="t" href="#money">Money</a><a class="t" href="#numbers">Analytics</a><button class="t" id="present" type="button">Present</button><a class="cta" href="#join">Ask for a demo</a></div></header>
+<main>
+<section class="wallslide" id="top" data-slide><div class="w"><div class="hang"><h1>Everyone can see who plays next</h1><figure class="tv"><img src="shots/tv.png" width="2400" height="1350" fetchpriority="high" alt="TV display at 6:42 PM: four courts with players and timers, and the next three matches"></figure></div></div><div class="arm" aria-hidden="true"></div></section>
+<section class="floor" id="what" data-slide><div class="w lay"><p>This is the TV display during open play. It runs on any screen with a browser, and it follows what happens at the desk.</p><div><p>Behind it is PickleManage: check-in, queue, bookings, cashier and accounts for pickleball venues.</p><a class="cta" href="#join">Ask for a demo</a></div></div></section>
+
+<section class="sec tall" id="desk" data-slide><div class="w"><div class="say"><h2>The desk runs it from one screen</h2><p>When a court is free, the next match is called to it. Players are chosen by wait, level and who they have already played with.</p></div>
+<figure class="scr"><div class="pin"><picture><source media="(max-width:767.98px)" srcset="shots/queue-m.png"><img src="shots/queue.png" width="2400" height="1500" loading="lazy" alt="Queuing screen: four courts with timers, the next matches and all players"></picture><span class="k" aria-hidden="true" style="left:49%;top:19.6%">1</span><span class="k" aria-hidden="true" style="left:30.8%;top:47.4%">2</span><span class="k" aria-hidden="true" style="left:59.8%;top:47.4%">3</span><span class="k" aria-hidden="true" style="left:77.2%;top:17.8%">4</span></div></figure>
+<ol class="keys"><li><span class="k">1</span><p>The timer turns amber three minutes before a game should end.</p></li><li><span class="k">2</span><p>End a game and the next four are called.</p></li><li><span class="k">3</span><p>A called match waits for staff to start it. Anyone who stepped out can be swapped.</p></li><li><span class="k">4</span><p>Everyone checked in, with games played and time waited.</p></li></ol></div></section>
+
+<section class="sec" id="checkin" data-slide><div class="w side r"><figure class="scr"><picture><source media="(max-width:767.98px)" srcset="shots/openplay-m.png"><img src="shots/openplay.png" width="2160" height="1440" loading="lazy" alt="Open Play screen: players waiting to check in, checked in, and still to pay"></picture><figcaption>Sample names.</figcaption></figure><div class="say"><h2>Check-in feeds the queue</h2><p>Staff take the payment and check the player in. The player joins the queue without being entered twice.</p><p>Someone who has not settled stays under Waiting until they do.</p></div></div></section>
+
+<section class="sec" id="books" data-slide><div class="w"><div class="say"><h2>Players request courts from their phones</h2><p>They see the hours that are free and ask for one court or several. Open play, coaching and events are already blocked. A request becomes a booking when your staff approve it.</p></div><div class="pair"><figure class="scr"><picture><source media="(max-width:767.98px)" srcset="shots/bookings-m.png"><img src="shots/bookings.png" width="2160" height="1440" loading="lazy" alt="Court Bookings day view with one online request to approve"></picture><figcaption>Your schedule, with a request to approve.</figcaption></figure><figure class="scr ph"><img src="shots/book.png" width="810" height="1230" loading="lazy" alt="Online booking page with dates, duration and start times"><figcaption>The booking page.</figcaption></figure></div></div></section>
+
+<section class="sec" id="money" data-slide><div class="w side"><div class="say"><h2>Follow a deposit to the bank</h2><p>It leaves the drawer when the cashier records it, and reaches the bank balance when you confirm it arrived. Until then it is in transit.</p><p>Expenses, recurring bills, restocks and reimbursements show which account paid. A wrong entry is voided with a reason and stays on the list.</p></div><figure class="scr"><picture><source media="(max-width:767.98px)" srcset="shots/ledger-m.png"><img src="shots/ledger.png" width="2160" height="1440" loading="lazy" alt="Ledger screen: account balances, a deposit waiting for confirmation and recent activity"></picture><figcaption>Sample amounts.</figcaption></figure></div></section>
+
+<section class="sec" id="numbers" data-slide><div class="w side r"><figure class="scr"><picture><source media="(max-width:767.98px)" srcset="shots/analytics-m.png"><img src="shots/analytics.png" width="2160" height="1680" loading="lazy" alt="Analytics screen: income by day, courts used, open play sessions, money in and out, store profit"></picture><figcaption>Sample month.</figcaption></figure><div class="say"><h2>Decide from your own records</h2><p>Income by day and by source. How full the courts are, by weekday and hour. Players per open play session. What the store made after cost.</p><p>It is built from the sales and bookings your staff already record, and it can be checked on any day of the month.</p></div></div></section>
+
+<section class="sec" id="control" data-slide><div class="w"><div class="say"><h2>Who did what is on record</h2></div><dl class="rules"><div><dt>Voids and price changes</dt><dd>Need the day's PIN and a reason.</dd></div><div><dt>Cash at closing</dt><dd>The cashier enters the count before seeing what was expected. A difference needs a note.</dd></div><div><dt>Access</dt><dd>You choose what each role can see and change, tab by tab.</dd></div><div><dt>Audit log</dt><dd>Sensitive actions are listed with the person, the time and the reason.</dd></div></dl></div></section>
+
+<section class="sec" id="parts" data-slide><div class="w"><div class="say"><h2>What is included in the system</h2><p>It comes in modules, so a venue uses the ones it needs.</p></div><div class="parts"><p><b>Point of sale.</b> Menu, options, packages, discounts, shifts and receipts.</p><p><b>Open play.</b> Player list, payments, check-in and vouchers.</p><p><b>Queuing and TV display.</b> Levels, groups, automatic calls.</p><p><b>Court bookings.</b> Day, list and month views, weekly blocks and events.</p><p><b>Online booking page.</b> Single or multiple courts, with a payment reference.</p><p><b>Accounts and membership.</b> Balances, credit limits, plans and member prices.</p><p><b>Inventory.</b> Stock, restocks, suppliers and item cost.</p><p><b>Expenses and coaches.</b> Bills, recurring bills and coach payouts.</p><p><b>Ledger and analytics.</b> Accounts, reimbursements, reports and Excel files.</p></div></div></section>
+
+<section class="floor" id="join" data-slide><div class="w join"><div class="say"><h2>See it with your own schedule</h2><p>Tell us how many courts you have and when you run open play. We will show you the system with that setup.</p><p>We are starting with a small group of early adopters.</p></div>
+<div id="box"><form name="early-adopter" method="POST" data-netlify="true" netlify-honeypot="company" id="f" novalidate><input type="hidden" name="form-name" value="early-adopter"><p class="hp"><label>Leave this empty<input name="company" tabindex="-1" autocomplete="off"></label></p>
+<div class="fg"><label>Your name<input id="fn" name="name" autocomplete="name" required maxlength="80"></label><label>Venue name<input id="fv" name="venue" autocomplete="organization" required maxlength="100"></label></div>
+<div class="fg"><label>City<input id="fc" name="city" autocomplete="address-level2" required maxlength="80"></label><label>Number of courts<select id="fk" name="courts" required><option value="">Choose</option><option>1 to 2</option><option>3 to 4</option><option>5 to 6</option><option>7 or more</option><option>Not open yet</option></select></label></div>
+<div class="fg"><label>Mobile number<input id="fp" name="mobile" inputmode="tel" autocomplete="tel" required maxlength="20"></label><label>Email<input id="fe" name="email" type="email" autocomplete="email" required maxlength="120"></label></div>
+<label>What takes most of your time today? (optional)<textarea id="fm" name="message" maxlength="1000"></textarea></label>
+<label class="ck"><input type="checkbox" id="fa" name="consent" value="yes" required><span>You may contact me about PickleManage. My details are used only for that, and I can ask for them to be deleted.</span></label>
+<p class="fe" id="ferr" role="alert" hidden></p><div><button class="cta dark" id="fb">Ask for a demo</button></div></form></div></div></section>
+
+<section class="sec" id="faq" data-slide><div class="w"><div class="say"><h2>Questions owners ask</h2></div><div class="faq"><div><h3>Do I need special hardware?</h3><p>No. It runs in a web browser on a tablet, laptop or phone. The TV needs a browser too.</p></div><div><h3>What if the internet drops?</h3><p>The cashier can keep recording sales, and they sync when the connection returns. Online booking and live screens need the internet.</p></div><div><h3>Can I use only some of it?</h3><p>Yes. A rental-only venue and a full club use different modules.</p></div><div><h3>Can I take my data out?</h3><p>Yes. Sales, bookings, expenses and the ledger download to Excel.</p></div></div></div></section>
+</main>
+<footer><div class="w"><b>PickleManage</b><span>Screens show sample data.</span></div></footer>
+<div id="hud" hidden><button type="button" id="pv">Back</button><span id="pc"></span><button type="button" id="nx">Next</button><button type="button" id="px">Exit</button></div>
+<script>
+const $=i=>document.getElementById(i);
+/* form: Netlify Forms */
+(()=>{const f=$("f"),er=$("ferr"),bad=(id,m)=>{er.textContent=m;er.hidden=false;if(id){$(id).setAttribute("aria-invalid","true");$(id).setAttribute("aria-describedby","ferr");$(id).focus()}};
+f.addEventListener("input",e=>{if(e.target.getAttribute("aria-invalid")){e.target.removeAttribute("aria-invalid");e.target.removeAttribute("aria-describedby");er.hidden=true}});
+f.onsubmit=async e=>{e.preventDefault();er.hidden=true;f.querySelectorAll("[aria-invalid]").forEach(x=>x.removeAttribute("aria-invalid"));
+const miss=[["fn","your name"],["fv","your venue name"],["fc","your city"],["fk","the number of courts"],["fp","your mobile number"],["fe","your email"]].find(([i])=>!$(i).value.trim());if(miss)return bad(miss[0],`Enter ${miss[1]}.`);
+if(!/^[0-9+()\s-]{7,20}$/.test($("fp").value.trim()))return bad("fp","Enter a mobile number with 7 to 20 digits.");if(!$("fe").validity.valid)return bad("fe","Enter an email address like name@venue.com.");if(!$("fa").checked)return bad("fa","Tick the box so we can contact you.");
+const b=$("fb");b.disabled=true;b.textContent="Sending…";
+try{const r=await fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(new FormData(f)).toString()});if(!r.ok)throw 0;$("box").innerHTML='<div class="done"><h2 tabindex="-1" id="ok" style="font-size:34px;margin-bottom:8px">Demo requested</h2><p>Thank you. We will contact you to set a time.</p></div>';$("ok").focus()}
+catch{bad(null,"Your request was not sent. Check your connection and try again.");b.disabled=false;b.textContent="Ask for a demo"}}})();
+/* present mode */
+(()=>{const sl=[...document.querySelectorAll("[data-slide]")],root=document.documentElement;let on=false,i=0;
+const go=n=>{i=Math.max(0,Math.min(sl.length-1,n));sl[i].scrollIntoView({behavior:"instant"});$("pc").textContent=`${i+1} of ${sl.length}`};
+const near=()=>sl.reduce((b,s,k)=>Math.abs(s.getBoundingClientRect().top)<Math.abs(sl[b].getBoundingClientRect().top)?k:b,0);
+const set=v=>{i=near();on=v;root.classList.toggle("presenting",v);$("hud").hidden=!v;sl.forEach(s=>s.querySelectorAll("img").forEach(m=>m.loading="eager"));if(v){root.requestFullscreen?.().catch(()=>{});setTimeout(()=>go(i),120)}else{if(document.fullscreenElement)document.exitFullscreen();sl[i].scrollIntoView({behavior:"instant"});$("present").focus()}};
+$("present").onclick=()=>set(true);$("px").onclick=()=>set(false);$("nx").onclick=()=>go(i+1);$("pv").onclick=()=>go(i-1);
+addEventListener("fullscreenchange",()=>{if(on&&!document.fullscreenElement)set(false)});addEventListener("resize",()=>{if(on)go(i)});
+addEventListener("keydown",e=>{if(!on||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(["ArrowRight","PageDown"].includes(e.key)||(e.key===" "&&e.target.tagName!=="BUTTON")){e.preventDefault();go(i+1)}else if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();go(i-1)}else if(e.key==="Escape")set(false)})})();
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+﻿<title>PickleManage Directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=Saira+Semi+Condensed:wght@500;600;700&family=Saira:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600&display=swap">
+<style>
+/* Three directions, each with its own type, colour and layout. A: a printed manual. B: the TV on the venue wall. C: one evening, told in order. */
+:root{--ui:system-ui,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111}h1,h2,h3,p,figure,ol{margin:0}ol{padding:0;list-style:none}img{display:block;width:100%;height:auto}a{color:inherit}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:#fff;border-bottom:1px solid #c9ced1;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));font:15px/1.3 var(--ui);display:flex;flex-wrap:wrap;gap:6px}
+.bar button{font:inherit;border:1px solid #9aa3a8;background:#fff;border-radius:6px;min-height:44px;padding:0 16px;cursor:pointer;color:#111}.bar [aria-selected=true]{background:#111;color:#fff;border-color:#111}
+:focus-visible{outline:3px solid #1d4ed8;outline-offset:3px}
+.cta{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;text-decoration:none;font-weight:600}
+.w{padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px));margin-inline:auto}
+figcaption{margin-top:12px}
+
+/* A. Manual */
+.a{font:400 18px/1.6 "Schibsted Grotesk",Arial,sans-serif;color:#17231c}
+.a .w{max-width:1360px}
+.a header{display:flex;justify-content:space-between;align-items:center;padding-block:22px;font-weight:600}
+.a .cta{background:#15803d;color:#fff;border-radius:8px}
+.a .open{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2.6fr);gap:clamp(28px,4vw,64px);padding-block:clamp(28px,5vw,72px) clamp(64px,9vw,130px)}
+.a h1{font-size:clamp(34px,3.4vw,50px);line-height:1.12;font-weight:600;letter-spacing:-.022em;text-wrap:balance}
+.a .open p{margin:20px 0 26px;max-width:34ch;color:#425148}
+.a figure{min-width:0}.a figure img{border:1px solid #d5dcd8;border-radius:10px}
+.a .ex{border-top:1px solid #cdd6d1;padding-block:clamp(48px,6vw,88px);display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2.6fr);gap:clamp(28px,4vw,64px)}
+.a h2{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.015em;margin-bottom:26px;text-wrap:balance}
+.a .keys{display:grid;gap:20px}.a .keys li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;font-size:17px;line-height:1.5}.a .k{width:30px;height:30px;border-radius:50%;background:#17231c;color:#fff;display:grid;place-items:center;font-weight:600;font-size:15px}
+.a .pin{position:relative}.a .pin .k{position:absolute;transform:translate(-50%,-50%);border:3px solid #fff;width:36px;height:36px}
+.a .end{border-top:1px solid #cdd6d1;padding-block:72px 96px;display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2.6fr);gap:clamp(28px,4vw,64px);align-items:center}.a .end p{max-width:52ch;margin-bottom:22px}
+
+/* B. The wall */
+.b{--wall:#c6ced0;--shade:#b4bec1;background:var(--wall);color:#15191b;font:400 18px/1.55 Saira,Arial,sans-serif}
+.b .w{max-width:1500px}
+.b header{display:flex;justify-content:space-between;align-items:center;padding-block:20px;font-weight:600}
+.b h1,.b h2{font-family:"Saira Semi Condensed",Arial,sans-serif;font-weight:600;letter-spacing:-.015em;line-height:1.02;text-wrap:balance}
+.b h1{font-size:clamp(42px,6vw,92px);max-width:15ch}
+.b .wall{padding-block:clamp(20px,3vw,44px) 0}
+.b .tvset{margin-top:clamp(28px,4vw,56px);background:#15191b;padding:clamp(7px,.9vw,14px);border-radius:6px;position:relative;z-index:1;box-shadow:0 22px 24px -14px rgb(21 25 27/.5)}
+.b .bracket{width:120px;height:34px;background:#8b979b;margin:0 auto}
+.b .floor{background:#2f6f9f;color:#fff;margin-top:-1px;border-top:8px solid #fff;padding-block:clamp(44px,6vw,90px)}
+.b .floor .w{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:end}
+.b .floor p{font-size:clamp(20px,1.8vw,26px);line-height:1.4;max-width:34ch}
+.b .cta{background:#fff;color:#15191b;border-radius:4px}
+.b .desk{padding-block:clamp(64px,8vw,120px)}.b h2{font-size:clamp(34px,4.2vw,62px);max-width:18ch;margin-bottom:18px}
+.b .desk p{max-width:56ch}.b .pair{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:44px;align-items:start}
+.b .pair img{border-radius:6px;box-shadow:0 16px 20px -14px rgb(21 25 27/.45)}.b figcaption{max-width:44ch}.b .pair figure:last-child img,.c .ph img{aspect-ratio:56/66;object-fit:cover;object-position:top}
+
+/* C. One evening */
+.c{background:#fff;color:#20242c;font:400 20px/1.62 Literata,Georgia,serif}
+.c .w{max-width:1180px}
+.c header{display:flex;justify-content:space-between;align-items:center;padding-block:26px;color:#28409a;font-weight:600}
+.c .cta{border:2px solid #28409a;color:#28409a;border-radius:3px;min-height:46px}
+.c .start{padding-block:clamp(48px,8vw,120px) clamp(40px,6vw,80px);padding-left:170px}
+.c h1{font-size:clamp(34px,4.6vw,62px);line-height:1.16;font-weight:500;letter-spacing:-.018em;max-width:19ch;text-wrap:balance}
+.c .start p{max-width:48ch;margin-top:24px}
+.c .ev{display:grid;grid-template-columns:140px minmax(0,1fr);gap:30px;padding-block:clamp(30px,4vw,56px)}
+.c time{color:#28409a;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.c .ev p{max-width:58ch}.c .ev h2{font-size:27px;line-height:1.28;font-weight:600;margin-bottom:10px;max-width:30ch;letter-spacing:-.01em}
+.c figure{margin-top:30px}.c figure img{border:1px solid #d3d7df}.c figure.big{margin-right:calc((min(1180px,100vw) - 100vw)/2 + 22px);margin-left:0}.c figure.ph{max-width:360px}
+.c .fin{padding-left:170px;padding-block:60px 110px}.c .fin p{max-width:48ch;margin-bottom:26px}.c .fin .cta{background:#28409a;color:#fff}
+@media(max-width:900px){.a .open,.a .ex,.a .end,.b .floor .w,.b .pair{grid-template-columns:minmax(0,1fr)}.c .start,.c .fin{padding-left:max(22px,env(safe-area-inset-left,0px))}.c .ev{grid-template-columns:minmax(0,1fr);gap:6px}.c figure.big{margin-right:0}.a .pin .k{width:26px;height:26px;font-size:13px;border-width:2px}}
+</style>
+<div class="bar" role="tablist" aria-label="Direction"><button role="tab" data-v="a">A: The manual</button><button role="tab" data-v="b">B: The TV on the wall</button><button role="tab" data-v="c">C: One evening</button></div>
+
+<div class="a" id="a">
+<div class="w"><header><span>PickleManage</span><a class="cta" href="#a">Ask for a walkthrough</a></header>
+<section class="open"><div><h1>Software for running a pickleball venue</h1><p>Open play, court bookings, the cashier and the books, in one place.</p><a class="cta" href="#a">Ask for a walkthrough</a></div><figure><img src="../../marketing/shots/openplay.png" alt="Open Play screen: players waiting to check in, checked in, and still to pay"><figcaption>Open Play, part way through check-in. Sample data.</figcaption></figure></section>
+<section class="ex"><div><h2>Running the queue</h2><ol class="keys"><li><span class="k">1</span><span>The timer turns amber three minutes before a game is due to end.</span></li><li><span class="k">2</span><span>Ending a game calls the next four. They are chosen by wait, level and who they have already played with.</span></li><li><span class="k">3</span><span>A called match waits for your staff to start it. Swap anyone who stepped out.</span></li><li><span class="k">4</span><span>Everyone who is checked in, and how long they have waited.</span></li></ol></div><figure><div class="pin"><img src="../../marketing/shots/queue.png" alt="Queuing screen with four courts and the player list"><span class="k" style="left:48.8%;top:20.4%">1</span><span class="k" style="left:29.6%;top:47.4%">2</span><span class="k" style="left:58.5%;top:47.4%">3</span><span class="k" style="left:76.6%;top:17.7%">4</span></div><figcaption>Queuing, with a match called to Court 3. Sample data.</figcaption></figure></section>
+<section class="ex"><div><h2>Following the money</h2><p>A deposit leaves the drawer as soon as the cashier records it. It reaches the bank balance when you confirm it arrived. Until then it is listed as in transit.</p></div><figure><img src="../../marketing/shots/ledger.png" alt="Ledger screen with accounts, a deposit in transit and recent activity"><figcaption>Ledger. Sample data.</figcaption></figure></section>
+<section class="end"><h2 style="margin:0">See it with your own schedule</h2><div><p>Tell us your courts and open play nights. We will set up a copy and go through it with you.</p><a class="cta" href="#a">Ask for a walkthrough</a></div></section></div></div>
+
+<div class="b" id="b" hidden>
+<div class="w"><header><span>PickleManage</span><a class="cta" href="#b">Book a demo</a></header></div>
+<section class="wall"><div class="w"><h1>Everyone can see who plays next</h1><figure class="tvset"><img src="../../marketing/shots/tv.png" alt="TV display with four courts, timers and the next match"></figure></div><div class="bracket" aria-hidden="true"></div></section>
+<section class="floor"><div class="w"><p>This is the TV display during open play. It runs on any screen with a browser, and it updates from the desk.</p><div><p style="margin-bottom:22px">PickleManage is the system behind it: check-in, queue, bookings, cashier and accounts for pickleball venues.</p><a class="cta" href="#b">Book a demo</a></div></div></section>
+<section class="desk"><div class="w"><h2>The desk runs it from one screen</h2><p>Staff end a game and the next match is called. If someone steps away, they are swapped or put on hold. The TV follows.</p><div class="pair"><figure><img src="../../marketing/shots/queue.png" alt="Queuing screen used at the desk"><figcaption>At the desk. Sample data.</figcaption></figure><figure><img src="../../marketing/shots/book.png" alt="Online booking page on a phone"><figcaption>On a player's phone. Requests wait for your approval.</figcaption></figure></div></div></section></div>
+
+<div class="c" id="c" hidden>
+<div class="w"><header><span>PickleManage</span><a class="cta" href="#c">Write to us</a></header>
+<section class="start"><h1>A Tuesday open play, from the first arrival to the last peso</h1><p>PickleManage runs a pickleball venue's open play, bookings, cashier and accounts. This is what one evening looks like on it.</p></section>
+<section class="ev"><time>3:40 PM</time><div><h2>Players start arriving</h2><p>The list is already there. Staff take the payment and check people in. Yani has not settled yet, so they stay under Waiting until it is paid.</p><figure class="big"><img src="../../marketing/shots/openplay.png" alt="Open Play screen during check-in"><figcaption>Sample names.</figcaption></figure></div></section>
+<section class="ev"><time>6:15 PM</time><div><h2>Four courts, twenty-one people</h2><p>Court 3 has just been called. Nobody at the desk had to work out who was next, and nobody in the waiting area had to ask.</p><figure class="big"><img src="../../marketing/shots/tv.png" alt="TV display with four courts"></figure></div></section>
+<section class="ev"><time>6:50 PM</time><div><h2>Someone books Saturday from their phone</h2><p>The request waits for your approval. Open play hours were never offered.</p><figure class="ph"><img src="../../marketing/shots/book.png" alt="Online booking page"></figure></div></section>
+<section class="ev"><time>10:05 PM</time><div><h2>The drawer is counted</h2><p>The cashier enters the count before seeing what was expected. A deposit for the bank is recorded, and shows as in transit until you confirm it.</p><figure class="big"><img src="../../marketing/shots/ledger.png" alt="Ledger screen"><figcaption>Sample amounts.</figcaption></figure></div></section>
+<section class="fin"><h1 style="font-size:38px;margin-bottom:16px">What does your Tuesday look like?</h1><p>Tell us how many courts you have and when you run open play. We will show you the same evening with your setup.</p><a class="cta" href="#c">Write to us</a></section></div></div>
+<script>
+const show=v=>{["a","b","c"].forEach(k=>document.getElementById(k).hidden=k!==v);document.querySelectorAll(".bar button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v))};
+document.querySelectorAll(".bar button").forEach(b=>b.onclick=()=>{show(b.dataset.v);history.replaceState(null,"","#"+b.dataset.v);scrollTo(0,0)});
+const start=()=>{const h=location.hash.slice(1);show(["a","b","c"].includes(h)?h:"a")};addEventListener("hashchange",start);start();
+document.querySelectorAll(".cta").forEach(a=>a.onclick=e=>e.preventDefault());
+</script>
+

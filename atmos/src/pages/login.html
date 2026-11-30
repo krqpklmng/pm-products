@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATMOS · Sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0D1411; --ink-2:#131C17; --ink-3:#1A2620;
+    --signal:#6CC144; --signal-soft:#9FD47F; --green:#2F6B19; --green-2:#3F8A22;
+    --text:#121A15; --text-2:#2A332D; --muted:#5C665F; --border:#D6DAD4; --bg:#F5F6F3;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:var(--bg);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:100vh;}
+  .display{font-family:'Space Grotesk',system-ui,sans-serif;}
+
+  /* ---------- left brand panel ---------- */
+  .brand{position:relative;overflow:hidden;background:var(--ink);color:#E8EEE9;padding:clamp(28px,4.5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:32px;}
+  .orbit{position:absolute;right:-18%;top:-20%;width:min(820px,95%);aspect-ratio:1;opacity:.5;pointer-events:none;}
+  .brand > *:not(.orbit){position:relative;}
+  .mark{display:flex;align-items:center;gap:14px;}
+  .mark span{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:28px;letter-spacing:.18em;}
+  .hero{display:flex;flex-direction:column;gap:22px;max-width:600px;}
+  .eyebrow{font-size:12.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--signal-soft);}
+  .hero h1{margin:0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(40px,4.6vw,64px);line-height:1.02;letter-spacing:-.02em;color:#fff;}
+  .hero p{margin:0;font-size:17px;line-height:1.55;color:#A9B5AD;max-width:46ch;}
+  .live{margin-top:14px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:var(--ink-2);padding:18px 20px;display:flex;flex-direction:column;gap:12px;max-width:520px;}
+  .live-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#8C9A91;}
+  .live-head b{display:inline-flex;align-items:center;gap:7px;color:var(--signal-soft);font-weight:600;}
+  .live-head b::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--signal);}
+  .courts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+  .courts div{border-radius:10px;background:var(--ink-3);padding:12px;display:flex;flex-direction:column;gap:8px;}
+  .courts small{font-size:12px;color:#8C9A91;}
+  .courts strong{font-size:13px;font-weight:600;}
+  .s-play{color:var(--signal-soft);} .s-next{color:#F2C66D;} .s-open{color:#C9D2CC;}
+  .brand footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:#8C9A91;}
+
+  /* ---------- right form panel ---------- */
+  .panel{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:clamp(28px,4.5vw,56px);}
+  .form{width:100%;max-width:400px;display:flex;flex-direction:column;gap:28px;}
+  .head{display:flex;flex-direction:column;gap:10px;}
+  h2{margin:0;font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;letter-spacing:-.01em;color:var(--text);}
+  .sub{margin:0;font-size:14px;line-height:1.5;color:var(--muted);}
+  form{display:flex;flex-direction:column;gap:16px;}
+  .field{display:flex;flex-direction:column;gap:7px;}
+  .field label{font-size:13px;font-weight:600;color:var(--text-2);}
+  .pw{position:relative;}
+  .field input{width:100%;height:48px;border:1px solid var(--border);border-radius:10px;background:#fff;padding:0 14px;font:500 15px 'Inter',sans-serif;color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s;}
+  .pw input{padding-right:52px;}
+  .field input:focus{border-color:var(--green-2);box-shadow:0 0 0 4px rgba(108,193,68,.2);}
+  .eye{position:absolute;right:2px;top:2px;width:44px;height:44px;border:0;background:transparent;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;}
+  .eye:hover{background:rgba(0,0,0,.05);}
+  .eye .i-off{display:none;} .eye[aria-pressed="true"] .i-on{display:none;} .eye[aria-pressed="true"] .i-off{display:block;}
+  .btn{width:100%;height:50px;border-radius:10px;font:700 15px 'Inter',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .05s,box-shadow .15s,opacity .15s;}
+  .btn:active{transform:translateY(1px);}
+  .btn:disabled{opacity:.6;cursor:not-allowed;}
+  .btn-main{margin-top:8px;background:var(--green);color:#fff;border:0;}
+  .btn-main:hover:not(:disabled){background:#275A14;}
+  .btn-google{background:#fff;color:var(--text);border:1px solid var(--border);font-weight:600;}
+  .btn-google:hover:not(:disabled){border-color:#bfc4bd;}
+  .btn:focus-visible,.eye:focus-visible{outline:3px solid rgba(63,138,34,.45);outline-offset:2px;}
+  .or{display:flex;align-items:center;gap:12px;color:#6B746E;font-size:12px;}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:#DDE0DA;}
+  .alert{display:none;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.45;font-weight:500;}
+  .alert.show{display:block;}
+  .alert.err{background:#fdecee;border:1px solid #f0b8be;color:#8d1420;}
+  .alert.warn{background:#FFF6E6;border:1px solid #F0CF95;color:#7A4300;}
+  .alert b{display:block;margin-bottom:2px;}
+  .help{margin:0;text-align:center;font-size:13px;color:var(--muted);}
+  .help strong{color:var(--text);}
+  .by{margin-top:8px;padding-top:22px;border-top:1px solid #E2E5DF;display:flex;align-items:center;justify-content:center;gap:10px;font-size:12.5px;color:var(--muted);}
+  .by img{width:26px;height:26px;border-radius:6px;object-fit:contain;background:#fff;}
+  .by strong{color:var(--text-2);}
+  .spin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .7s linear infinite;display:none;}
+  .btn.loading .spin{display:inline-block;}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+
+  @media (max-width:860px){
+    body{grid-template-columns:1fr;grid-template-rows:auto 1fr;}
+    .brand{padding:26px 24px 28px;gap:14px;}
+    .orbit{width:360px;right:-150px;top:-120px;}
+    .mark span{font-size:21px;}
+    .mark svg{width:32px;height:32px;}
+    .hero{gap:12px;}
+    .hero h1{font-size:32px;}
+    .hero p,.live,.brand footer,.hide-sm{display:none;}
+    .eyebrow{font-size:10.5px;order:2;}
+    .panel{padding:26px 24px 32px;justify-content:flex-start;}
+    .form{gap:20px;}
+    h2{font-size:26px;}
+  }
+</style>
+</head>
+<body>
+
+<section class="brand">
+  <svg class="orbit" viewBox="0 0 800 800" fill="none" aria-hidden="true">
+    <circle cx="400" cy="400" r="380" stroke="#6CC144" stroke-opacity=".10" stroke-width="1.5"/>
+    <circle cx="400" cy="400" r="300" stroke="#6CC144" stroke-opacity=".14" stroke-width="1.5"/>
+    <circle cx="400" cy="400" r="220" stroke="#6CC144" stroke-opacity=".20" stroke-width="1.5"/>
+    <circle cx="400" cy="400" r="140" stroke="#6CC144" stroke-opacity=".28" stroke-width="1.5"/>
+    <circle cx="620" cy="400" r="9" fill="#6CC144"/>
+  </svg>
+  <div class="mark">
+    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="19" stroke="#6CC144" stroke-width="2.5"/><circle cx="22" cy="22" r="11" stroke="#6CC144" stroke-opacity=".55" stroke-width="2"/><circle cx="38" cy="14" r="4" fill="#6CC144"/></svg>
+    <span>ATMOS</span>
+  </div>
+  <div class="hero">
+    <h1>Every court.<br><span class="hide-sm">Every match.<br></span>One control room.</h1>
+    <div class="eyebrow">Automated Tournament Management &amp; Operations System</div>
+    <p>Queue players, rotate courts, run pools and brackets, and push live scores to every screen — all from one place.</p>
+    <div class="live" aria-hidden="true">
+      <div class="live-head"><span>Live courts</span><b>Synced</b></div>
+      <div class="courts">
+        <div><small>Court 1</small><strong class="s-play">In play</strong></div>
+        <div><small>Court 2</small><strong class="s-play">In play</strong></div>
+        <div><small>Court 3</small><strong class="s-next">Up next</strong></div>
+        <div><small>Court 4</small><strong class="s-open">Open</strong></div>
+      </div>
+    </div>
+  </div>
+  <footer><span>© 2026 PickleManage. All rights reserved.</span><span>Queue · Courts · Pools · Brackets · Live TV</span></footer>
+</section>
+
+<section class="panel">
+  <div class="form">
+    <div class="head">
+      <h2>Sign in to ATMOS</h2>
+      <p class="sub">Accounts are created and activated by your administrator. Don’t have one yet? Reach out to get set up.</p>
+    </div>
+
+    <div class="alert" id="alert" role="alert"></div>
+
+    <form id="loginForm" autocomplete="on" novalidate>
+      <div class="field"><label for="username">Username</label>
+        <input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus></div>
+      <div class="field"><label for="password">Password</label>
+        <div class="pw"><input type="password" id="password" name="password" autocomplete="current-password">
+          <button type="button" class="eye" id="eye" aria-label="Show password" aria-pressed="false">
+            <svg class="i-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="i-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+          </button></div></div>
+
+      <button type="submit" class="btn btn-main" id="btnLogin"><span class="spin"></span><span id="btnLoginTxt">Sign in</span></button>
+      <div class="or">or</div>
+      <button type="button" class="btn btn-google" id="btnGoogle">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.3-4 6.8-9.9 6.8-17.1z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.1.8-4.6l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.6 2.2-8.7 2.2-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+        <span>Continue with Google</span>
+      </button>
+    </form>
+
+    <p class="help">Forgot your password? <strong>Contact your administrator.</strong></p>
+
+    <div class="by"><img src="/logo.png" alt="PickleManage logo"><span>A <strong>PickleManage</strong> product</span></div>
+  </div>
+</section>
+
+<script type="module" src="./login/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Netlify site for the Licensing Console. Set "Base directory" to V2 in the Netlify UI.
+[build]
+  command = "npm ci && npm run build -w console"
+  publish = "console/dist"
+[build.environment]
+  NODE_VERSION = "22"
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
