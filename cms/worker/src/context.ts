@@ -12,7 +12,8 @@ export interface Env {
   [secret: string]: unknown;
 }
 
-export interface StaffDoc { uid: string; role: string; active: boolean; name?: string; username?: string }
+export interface StaffDoc { uid: string; role: string; active: boolean; name?: string; username?: string; email?: string; coachId?: string }
+export interface CoachDoc { id: string; name: string; active: boolean; uid: string | null; email: string }
 export interface SessionNode { uid: string; userName?: string; deviceLabel: string; startedAt: number }
 
 /** A signed-in user of a product app; tenant/role come ONLY from the verified token. */
@@ -35,6 +36,10 @@ export interface ProductCtx {
   getStaff?(tenant: string, uid: string): Promise<StaffDoc | null>;
   writeMirror?(tenant: string, mirror: LicenseMirror): Promise<void>;
   seed?(tenant: string, name: string): Promise<void>;
+  listCoaches?(tenant: string): Promise<CoachDoc[]>;
+  getCoach?(tenant: string, id: string): Promise<CoachDoc | null>;
+  writeCoach?(tenant: string, id: string, data: Record<string, unknown>): Promise<void>;
+  newId?(): string;
 }
 
 export interface ProductConfig { projectId: string; saSecret: string }
@@ -67,6 +72,10 @@ export function makeProductCtx(env: Env, productId: string): ProductCtx {
       await fs.set(`companies/${t}/settings/branding`, { name }, ["name"]);
       await fs.set(`companies/${t}/settings/main`, { name }, ["name"]);
     },
+    listCoaches: async (t) => (await fs.list<Omit<CoachDoc, "id">>(`companies/${t}/coaches`)).map((d) => ({ ...d, uid: d.uid ?? null, email: d.email ?? "" })),
+    getCoach: async (t, id) => { const d = await fs.get<Omit<CoachDoc, "id">>(`companies/${t}/coaches/${id}`); return d ? { ...d, id, uid: d.uid ?? null, email: d.email ?? "" } : null; },
+    writeCoach: (t, id, data) => fs.set(`companies/${t}/coaches/${id}`, data, Object.keys(data)),
+    newId: () => crypto.randomUUID().replace(/-/g, "").slice(0, 20),
     listSessions: async (t) => (await rtdb.get<Record<string, SessionNode>>(sess(t))) ?? {},
     putSession: (t, d, node) => rtdb.put(`${sess(t)}/${d}`, node),
     deleteSession: (t, d) => rtdb.del(`${sess(t)}/${d}`),

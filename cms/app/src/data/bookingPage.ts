@@ -1,5 +1,5 @@
 import { serverTimestamp, writeBatch } from "firebase/firestore";
-import type { BookingMediaId, BookingPage } from "@pm/shared";
+import type { BookingMediaId, BookingPage, JoinSettings } from "@pm/shared";
 import { db } from "@/firebase/init";
 import { useBK } from "./bookings";
 import { ref, useLive } from "./live";
@@ -13,5 +13,14 @@ export async function saveBookingPage(p: BookingPage, images: Partial<Record<Boo
   // mergeFields replaces the whole map, so removed keys really go
   b.set(ref(t, "settings", "public"), { bookingPage: p }, { mergeFields: ["bookingPage"] });
   audit(b, "booking page changed", null, "booking", "settings", "public");
+  await b.commit();
+}
+
+/** Saves the sign-up page settings (settings/public.join, read by /{tenant}/join). */
+export async function saveJoinPage(j: JoinSettings) {
+  if (useBK.getState().demo) { useBK.setState((s) => ({ pub: { ...s.pub, join: j } })); return; }
+  const b = writeBatch(db);
+  b.set(ref(useLive.getState().tenant!, "settings", "public"), { join: j }, { mergeFields: ["join"] });
+  audit(b, `sign-up page ${j.on ? "on" : "off"}, privacy details saved`, null, "customer", "settings", "public");
   await b.commit();
 }

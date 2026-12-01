@@ -10,6 +10,14 @@ export interface Account {
   light?: boolean;
   /** Where they heard about the venue (CUSTOMER_SOURCES). */
   source?: string | null;
+  /** Filled in by the player on the public sign-up page. */
+  signup?: boolean;
+  /** Agreed to marketing emails (opt-in, never pre-ticked); `marketingAt` is when they last chose. */
+  marketingOptIn?: boolean; marketingAt?: unknown;
+  /** A cashier said this is the same person as that account; a manager merges them. */
+  sameAs?: string | null;
+  /** Accounts staff said are a different person, so the same-person hint stays quiet. */
+  notSameAs?: string[];
 }
 
 /** Levels with V1 colors: [name, short, rank, background, text]. */

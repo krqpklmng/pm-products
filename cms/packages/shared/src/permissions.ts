@@ -87,7 +87,7 @@ const A = ADMIN_TABS.map((t) => t[0]);
 export const DEFAULTS: Record<Role, Partial<Record<TabKey, Level>>> = {
   cashier: { ...all(P, "edit"), vc: "view", ...all(A, "hide") },
   stacker: { ...all(P, "hide"), op: "edit", qu: "edit", ...all(A, "hide") },
-  coach: { ...all(P, "hide"), bk: "view", qu: "view", ...all(A, "hide") },
+  coach: { ...all(P, "hide"), ...all(A, "hide") },
   admin: { ...all(P, "edit"), ...all(A, "hide"), a_dash: "edit", a_inv: "edit", a_menu: "edit", a_ord: "edit", a_acct: "edit", a_shift: "edit", a_audit: "view", a_coach: "view", a_op: "edit", a_led: "view", a_invr: "view" },
   owner: { ...all(P, "edit"), ...all(A, "edit"), a_staff: "hide", a_perm: "hide", a_data: "hide" },
   superadmin: { ...all(P, "edit"), ...all(A, "edit") },

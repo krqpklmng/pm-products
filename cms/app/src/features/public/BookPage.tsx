@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type InputHTMLAttributes } from "react";
 import { useParams } from "react-router";
 import { collection, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, where, writeBatch } from "firebase/firestore";
-import { blockedFor, contactError, courtStates, gcashRefOk, hourLabel, hoursOf, isCourtRentalName, isFree, MAX_ONLINE_HOURS, onlineBookingDocs, peso, runsOf, runText, SCHEDULE0, slotIds, type BookingMediaId, type BookingPage, type MenuItem, type Schedule } from "@pm/shared";
+import { autoAcceptAt, blockedFor, contactError, onlineCoachingDocs, type CoachPublic, courtStates, gcashRefOk, hourLabel, hoursOf, isCourtRentalName, isFree, MAX_ONLINE_HOURS, onlineBookingDocs, peso, runsOf, runText, SCHEDULE0, slotIds, type BookingMediaId, type BookingPage, type MenuItem, type Schedule } from "@pm/shared";
 import { FullScreenMessage, Icon } from "@pm/ui";
 import { db } from "@/firebase/init";
 import { BookLook } from "./BookLook";
 import { CourtMap } from "./CourtMap";
+import { BookCoaching, coachingCourt, type CoachingPkg } from "./BookCoaching";
 
 interface Pub { venueName?: string; gcashQrUrl?: string | null; gcashName?: string | null; gcashNumber?: string | null; courtCount?: number; bookingNote?: string | null; schedule?: Partial<Schedule>; bookingPage?: Partial<BookingPage> }
 const DEMO = import.meta.env.MODE === "demo";
@@ -34,11 +35,32 @@ export function BookPage() {
   const [agreedHours, setAgreedHours] = useState(0);
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState("");
+  // coaching: packages that need a coach, bookable coaches (coachPublic), and the pick
+  const [kind, setKind] = useState<"rental" | "coaching">("rental");
+  const [pkgs, setPkgs] = useState<CoachingPkg[]>([]);
+  const [coaches, setCoaches] = useState<(CoachPublic & { id: string })[]>([]);
+  const [cp, setCp] = useState<{ pkgId: string | null; hour: number | null; coachId: string | null }>({ pkgId: null, hour: null, coachId: null });
+  const [agreedTotal, setAgreedTotal] = useState<number | null>(null);
+  const [agreedAuto, setAgreedAuto] = useState(false);
 
   useEffect(() => { if (DEMO) { setPub({ venueName: location.search.includes("shot") ? "Riverside Pickleball" : "PKL Pickleball", courtCount: 3, gcashName: "Sample Venue", gcashNumber: "0917 000 0000", schedule: { once: [{ date: ymd(new Date(Date.now() + 864e5)), from: 16, to: 20, label: "Open Play", courts: [] }] } }); return; }
     return onSnapshot(doc(c("settings"), "public"), (s) => setPub(s.exists() ? (s.data() as Pub) : s.metadata.fromCache ? null : "none"), () => setPub("err")); }, [tenant]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (DEMO) return setPrice(50000); void getDocs(c("products")).then((s) => { const cr = s.docs.map((x) => x.data() as MenuItem).filter((p) => isCourtRentalName(p.name) && p.active !== false && p.available !== false).sort((a, b) => a.price - b.price)[0]; setPrice(cr?.price ?? null); }).catch(() => {}); }, [tenant]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setBusy(null); setPick(null); setCells(new Set()); if (DEMO) { setBusy(new Set([...slotIds(d, 9, 1, 2), ...slotIds(d, 13, 3, 1)])); return; } return onSnapshot(query(c("busy"), where("date", "==", d)), (s) => setBusy(new Set(s.docs.map((x) => x.id))), () => setBusy(new Set())); }, [tenant, d]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (DEMO) { setPrice(50000); setPkgs([{ id: "pc", name: "Private lesson", price: 50000, hours: 1 }, { id: "sp", name: "Semi-private", price: 100000, hours: 2 }]); return; }
+    void getDocs(c("products")).then((s) => {
+      const L = s.docs.map((x) => ({ ...(x.data() as MenuItem), id: x.id })).filter((p) => p.active !== false && p.available !== false);
+      setPrice(L.filter((p) => isCourtRentalName(p.name)).sort((a, b) => a.price - b.price)[0]?.price ?? null);
+      setPkgs(L.filter((p) => p.type === "package" && p.needsCoach).map((p) => ({ id: p.id, name: p.name, price: p.price, hours: (p.components ?? []).filter((k) => isCourtRentalName(k.name)).reduce((n, k) => n + (k.qty || 1), 0) })).filter((p) => p.hours > 0 && p.hours <= 4).sort((a, b) => a.price - b.price));
+    }).catch(() => {});
+  }, [tenant]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (DEMO) { const S = (days: number[], from: number, to: number, autoAccept: boolean) => ({ id: `${from}`, name: null, days, ranges: [{ from, to }], autoAccept, start: "2026-01-01", end: null, color: "#15803d", exceptions: {} });
+      setCoaches([{ id: "m", name: "Coach Migs", intro: "Beginners and dinking drills", clientRate: 100000, bookable: true, color: "#15803d", series: [S([1, 2, 3, 4, 5], 7, 11, true), S([6, 0], 14, 18, false)] },
+        { id: "r", name: "Coach Ria", intro: "Competitive play and footwork", clientRate: 120000, bookable: true, color: "#7c3aed", series: [S([1, 2, 3, 4, 5, 6], 15, 21, false)] }]); return; }
+    return onSnapshot(c("coachPublic"), (s) => setCoaches(s.docs.map((x) => ({ ...(x.data() as CoachPublic), id: x.id })).filter((k) => k.bookable && k.series?.length)), () => setCoaches([]));
+  }, [tenant]); // eslint-disable-line react-hooks/exhaustive-deps
+  const coachingOn = pkgs.length > 0 && coaches.length > 0;
+  useEffect(() => { setBusy(null); setPick(null); setCells(new Set()); setCp((x) => ({ ...x, hour: null, coachId: null })); if (DEMO) { setBusy(new Set([...slotIds(d, 9, 1, 2), ...slotIds(d, 13, 3, 1)])); return; } return onSnapshot(query(c("busy"), where("date", "==", d)), (s) => setBusy(new Set(s.docs.map((x) => x.id))), () => setBusy(new Set())); }, [tenant, d]); // eslint-disable-line react-hooks/exhaustive-deps
   const page = typeof pub === "object" && pub ? pub.bookingPage : undefined, mediaKey = JSON.stringify(page?.media ?? {});
   // a missing or blocked image just leaves the default look
   useEffect(() => {
@@ -65,21 +87,35 @@ export function BookPage() {
   const total = runs.reduce((n, r) => n + r.hours, 0), full = chosen.size >= MAX_ONLINE_HOURS;
   const toggle = (k: string) => { const n = new Set(chosen); if (n.has(k)) n.delete(k); else if (!full) n.add(k); setCells(n); setErr(""); };
   // Pay via GCash needs a total to show and somewhere to send it
-  const canOnline = !!price && !!(pub.gcashQrUrl || pub.gcashNumber), online = canOnline && f.pay === "gcash";
+  const canOnline = (!!price || kind === "coaching") && !!(pub.gcashQrUrl || pub.gcashNumber), online = canOnline && f.pay === "gcash";
   const venue = pub.venueName || "Court booking";
 
+  const coaching = kind === "coaching" && coachingOn;
+  const cPkg = pkgs.find((p) => p.id === cp.pkgId) ?? null, cCoach = coaches.find((k) => k.id === cp.coachId) ?? null;
+  const cCourt = coaching && cPkg && cp.hour != null && busy ? coachingCourt(S, busy, d, cp.hour, cPkg.hours, nC) : null;
+  const cTotal = cPkg && cCoach ? cPkg.price + cCoach.clientRate * cPkg.hours : null;
   const single = mode === "single", timed = single && pick && pick.hour >= S.open;
   const states = !busy ? C.map((court) => ({ court, state: "taken" as const, label: "" })) : courtStates({ sch: S, taken: busy, date: d, courts: nC, hours: times, pick: timed ? { ...pick, hours: hrs } : null, cells: single ? undefined : chosen });
   const live = !busy ? "Checking free courts…" : timed ? `${short(d)}, ${hourLabel(pick.hour)} to ${hourLabel(pick.hour + hrs)}: ${freeCourts(pick.hour).length} of ${nC} courts free` : `${short(d)}: hours still free on each court`;
 
   function go(to: typeof step) { setErr(""); setStep(to); requestAnimationFrame(() => { const el = document.querySelector(".bk-card"); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" }); document.querySelector<HTMLElement>(".bk-card h2")?.focus({ preventScroll: true }); }); }
-  function next() { if (!runs.length) return setErr("Pick a time first."); setAgreed(runs.map(runText)); setAgreedHours(total); go("details"); }
+  function next() {
+    if (coaching) {
+      if (!cPkg || cp.hour == null || !cCoach) return setErr(!cPkg ? "Pick a lesson first." : cp.hour == null ? "Pick a start time." : "Pick a coach.");
+      if (cCourt == null) return setErr("That time was just taken. Pick another time.");
+      setAgreed([`${cPkg.name} with ${cCoach.name}, ${hourLabel(cp.hour)} to ${hourLabel(cp.hour + cPkg.hours)}, Court ${cCourt}`]); setAgreedHours(cPkg.hours); setAgreedTotal(cTotal);
+      setAgreedAuto(autoAcceptAt(cCoach.series.map((x) => ({ ...x, coachId: cCoach.id })), d, cp.hour, cPkg.hours)); return go("details");
+    }
+    if (!runs.length) return setErr("Pick a time first."); setAgreed(runs.map(runText)); setAgreedHours(total); setAgreedTotal(price ? price * total : null); go("details");
+  }
   function resize(n: number) { setHrs(n); setErr(""); }
   function toPay() { const e = contactError(f); if (e) setErr(e); else go("pay"); }
   async function send() {
-    if (!runs.length || runs.length !== agreed.length || runs.some((r, i) => runText(r) !== agreed[i])) { setErr("Some of those times were just taken. Check your times again."); return setStep("pick"); }
     const bad = contactError(f); if (bad) { setErr(bad); return setStep("details"); }
     if (online && !gcashRefOk(f.ref)) return setErr("Enter the full reference number from your GCash receipt, or choose Pay at venue.");
+    // coaching checks its own pick (lesson, time, coach, court) in sendCoaching
+    if (coaching) return void sendCoaching();
+    if (!runs.length || runs.length !== agreed.length || runs.some((r, i) => runText(r) !== agreed[i])) { setErr("Some of those times were just taken. Check your times again."); return setStep("pick"); }
     setSending(true); setErr(""); setOwn(runs.flatMap((r) => slotIds(d, r.hour, r.court, r.hours)));
     const b = writeBatch(db);
     onlineBookingDocs({ date: d, runs, price, contact: f, gcashRef: online ? f.ref : null }).forEach((x) => {
@@ -91,29 +127,46 @@ export function BookPage() {
     setSending(false);
   }
 
+  async function sendCoaching() {
+    if (!cPkg || !cCoach || cp.hour == null || cCourt == null || cTotal == null) { setErr("That time was just taken. Pick another time."); return setStep("pick"); }
+    const r = onlineCoachingDocs({ date: d, hour: cp.hour, hours: cPkg.hours, court: cCourt, coachId: cCoach.id, coachName: cCoach.name, product: cPkg.name, productId: cPkg.id, price: cTotal, contact: f, gcashRef: online ? f.ref : null, auto: agreedAuto });
+    setSending(true); setErr(""); setOwn([...r.slots.map((x) => x.id), ...r.coachBusy.map((x) => x.id)]);
+    const b = writeBatch(db);
+    r.slots.forEach((x) => { b.set(doc(c("courtBookings"), x.id), { ...x.booking, createdAt: serverTimestamp() }); b.set(doc(c("busy"), x.id), x.busy); });
+    r.coachBusy.forEach((x) => b.set(doc(c("busy"), x.id), x.data));
+    b.set(doc(c("coachBookings"), r.group), { ...r.coachCopy, createdAt: serverTimestamp() });
+    try { if (!DEMO) await b.commit(); go("done"); }
+    catch { setOwn([]); setErr("That time or coach was just taken, or online booking is off. Pick another time."); setStep("pick"); setCp((x) => ({ ...x, hour: null, coachId: null })); }
+    setSending(false);
+  }
+
   const steps = <ol className="bk-steps">{["Time", "Details", "Payment"].map((n, i) => { const at = ["pick", "details", "pay"].indexOf(step); return <li key={n} className={i <= at ? "on" : ""} aria-current={i === at ? "step" : undefined}>{i + 1}. {n}</li>; })}</ol>;
   const alert = err ? <p role="alert" className="bk-err">{err}</p> : null;
   // what was agreed, not the live pick: it must not shrink while the customer types
-  const summary = <div className="bk-sum"><b>{nice(d)}</b><ul>{agreed.map((x) => <li key={x}>{x}</li>)}</ul>{price ? <p><b className="num">{peso(price * agreedHours)}</b> for {agreedHours} court-hour{agreedHours > 1 ? "s" : ""}</p> : null}</div>;
+  const summary = <div className="bk-sum"><b>{nice(d)}</b><ul>{agreed.map((x) => <li key={x}>{x}</li>)}</ul>{agreedTotal ? <p><b className="num">{peso(agreedTotal)}</b>{coaching ? ` for ${agreedHours} hour${agreedHours > 1 ? "s" : ""} with your coach, court included` : ` for ${agreedHours} court-hour${agreedHours > 1 ? "s" : ""}`}</p> : null}</div>;
   const back = (to: typeof step) => <button className="bk-ghost" onClick={() => go(to)}>Back</button>;
   return (
     <BookLook page={page} venue={venue} media={media} live={live} wide={step === "pick" && !single}
       map={<CourtMap n={nC} states={states} onPick={step === "pick" && timed ? (court) => setPick({ ...pick, court }) : undefined} />}>
       {step === "done" ? (<>
-        <h2 tabIndex={-1}>Booking request sent</h2>
-        <p className="bk-sub">{online ? `Your court is held while ${venue} verifies your GCash payment. They will confirm by text to ${f.phone}.` : `${venue} will confirm by text to ${f.phone}.`}</p>
+        <h2 tabIndex={-1}>{coaching ? (agreedAuto ? `You're booked with ${cCoach?.name ?? "your coach"}` : "Request sent") : "Booking request sent"}</h2>
+        <p className="bk-sub">{coaching ? `${agreedAuto ? "" : `${cCoach?.name ?? "Your coach"} will confirm. `}${online ? `${venue} verifies your GCash payment and texts ${f.phone}.` : `${venue} texts ${f.phone} to confirm.`}` : online ? `Your court is held while ${venue} verifies your GCash payment. They will confirm by text to ${f.phone}.` : `${venue} will confirm by text to ${f.phone}.`}</p>
         {summary}
-        <div className="bk-end"><button className="bk-cta" onClick={() => { setOwn([]); setPick(null); setCells(new Set()); setF({ ...f, note: "", ref: "" }); go("pick"); }}>Book another time</button></div>
+        <div className="bk-end"><button className="bk-cta" onClick={() => { setOwn([]); setPick(null); setCells(new Set()); setCp({ pkgId: cp.pkgId, hour: null, coachId: null }); setF({ ...f, note: "", ref: "" }); go("pick"); }}>Book another time</button></div>
       </>) : step === "pick" ? (<>
         {steps}
         <h2 tabIndex={-1}>Choose a time</h2>
-        {price || pub.bookingNote ? <p className="bk-sub">{price ? `${peso(price)} per court, per hour. ` : ""}{pub.bookingNote}</p> : null}
-        <div className="bk-seg" role="group" aria-label="Booking type">{([["single", "Single booking"], ["multi", "Multiple"]] as const).map(([k, n]) => <button key={k} aria-pressed={mode === k} onClick={() => { setMode(k); setErr(""); }}>{n}</button>)}</div>
+        {price || pub.bookingNote ? <p className="bk-sub">{price && !coaching ? `${peso(price)} per court, per hour. ` : ""}{pub.bookingNote}</p> : null}
+        {coachingOn ? <div className="bk-seg" role="group" aria-label="What to book">{([["rental", "Court rental"], ["coaching", "Coaching"]] as const).map(([k, n]) => <button key={k} aria-pressed={kind === k} onClick={() => { setKind(k); setErr(""); }}>{n}</button>)}</div> : null}
+        {!coaching ? <div className="bk-seg" role="group" aria-label="Booking type">{([["single", "Single booking"], ["multi", "Multiple"]] as const).map(([k, n]) => <button key={k} aria-pressed={mode === k} onClick={() => { setMode(k); setErr(""); }}>{n}</button>)}</div> : null}
         <div className="bk-dates" role="group" aria-label="Date">
           {Array.from({ length: 30 }, (_, i) => { const t = new Date(); t.setDate(t.getDate() + i); const k = ymd(t);
             return <button key={k} aria-pressed={k === d} onClick={() => { setD(k); setErr(""); }}><span>{i ? t.toLocaleDateString("en-PH", { weekday: "short" }) : "Today"}</span><b className="num">{t.getDate()}</b><span>{t.toLocaleDateString("en-PH", { month: "short" })}</span></button>; })}
         </div>
-        {!single ? (<>
+        {coaching ? <BookCoaching pkgs={pkgs} coaches={coaches} sch={S} courts={nC} date={d} times={times} taken={busy}
+          pkgId={cp.pkgId} setPkg={(id) => { setCp({ pkgId: id, hour: null, coachId: null }); setErr(""); }} hour={cp.hour} setHour={(h) => { setCp({ ...cp, hour: h, coachId: null }); setErr(""); }}
+          coachId={cp.coachId} setCoach={(id) => { setCp({ ...cp, coachId: id }); setErr(""); }} />
+        : !single ? (<>
           <p className="bk-lab">Tap every court and hour you want, up to {MAX_ONLINE_HOURS}</p>
           {!busy ? <p className="bk-sub">Checking free courts…</p> : !times.length ? <p className="bk-sub">No more times today. Pick another date.</p> : (
             <div className="bk-grid"><table style={{ minWidth: nC > 4 ? 54 + nC * 74 : 290 }}>
@@ -135,8 +188,9 @@ export function BookPage() {
         </>)}
         {alert}
         <div className="bk-end">
-          {runs.length ? <p>{runs.map(runText).join(" · ")}{!single && full ? ". That is the most for one request." : ""}</p> : null}
-          <button className="bk-cta" onClick={next}>Enter details{total && price ? `, ${peso(price * total)}` : ""}</button>
+          {coaching ? (cCoach && cPkg && cp.hour != null ? <p>{cPkg.name} with {cCoach.name}, {hourLabel(cp.hour)}{cCourt ? `, Court ${cCourt}` : ""}</p> : null)
+            : runs.length ? <p>{runs.map(runText).join(" · ")}{!single && full ? ". That is the most for one request." : ""}</p> : null}
+          <button className="bk-cta" onClick={next}>Enter details{coaching ? (cTotal ? `, ${peso(cTotal)}` : "") : total && price ? `, ${peso(price * total)}` : ""}</button>
         </div>
       </>) : step === "details" ? (<>
         {steps}
@@ -163,11 +217,11 @@ export function BookPage() {
             {pub.gcashName ? <div className="bk-row"><dt>GCash account</dt><dd className="text-right">{pub.gcashName}</dd></div> : null}
             {pub.gcashNumber ? <div className="bk-row"><dt>GCash number</dt><dd className="flex items-center gap-1"><span className="num select-all whitespace-nowrap">{pub.gcashNumber}</span><CopyButton text={pub.gcashNumber} /></dd></div> : null}
           </dl>
-          <p className="bk-sub">Send exactly {peso(price! * agreedHours)}, then enter the reference number from your GCash receipt.</p>
+          <p className="bk-sub">Send exactly {peso(agreedTotal ?? 0)}, then enter the reference number from your GCash receipt.</p>
           <Line label="Reference number" value={f.ref} inputMode="numeric" autoComplete="off" maxLength={40} onChange={(e) => { setF({ ...f, ref: e.target.value }); setErr(""); }} />
-        </>) : <p className="bk-sub">{price ? `Pay ${peso(price * agreedHours)} at the front desk when you arrive.` : "Pay at the front desk when you arrive."}</p>}
+        </>) : <p className="bk-sub">{agreedTotal ? `Pay ${peso(agreedTotal)} at the front desk when you arrive.` : "Pay at the front desk when you arrive."}</p>}
         {alert}
-        <div className="bk-end"><div className="bk-foot">{back("details")}<button className="bk-cta" disabled={sending} onClick={() => void send()}>{sending ? "Sending…" : "Send booking request"}</button></div><p className="fine">{online ? `Your court is held while ${venue} verifies your GCash payment.` : `Your booking is confirmed once ${venue} approves it.`}</p></div>
+        <div className="bk-end"><div className="bk-foot">{back("details")}<button className="bk-cta" disabled={sending} onClick={() => void send()}>{sending ? "Sending…" : "Send booking request"}</button></div><p className="fine">{coaching ? (agreedAuto ? `Your coach's hours confirm automatically. ${online ? `${venue} verifies your GCash payment.` : ""}` : "Your time is held until your coach answers.") : online ? `Your court is held while ${venue} verifies your GCash payment.` : `Your booking is confirmed once ${venue} approves it.`}</p></div>
       </>)}
     </BookLook>
   );

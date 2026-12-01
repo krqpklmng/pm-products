@@ -37,6 +37,7 @@ export async function payExpense(e: Expense, amt: number, from: PayFrom, refNo: 
   const paid = e.paid + amt, st = expStatus(e.amount, paid), b = writeBatch(db);
   b.set(doc(col(T(), "expensePayments")), { expenseId: e.id, payoutId: e.payoutId ?? null, amount: amt, source: src, accountId, accountName, label: e.reimburseTo ? `${e.description}, to ${e.reimburseTo}` : `${e.payee || e.category}, ${e.description}`, category: e.category, reimburseTo: e.reimburseTo ?? null, refNo: src === "gcash" || src === "bank" ? refNo.trim() || null : null, date, dateKey: dk(date), shiftId: src === "drawer" ? shift!.id : null, status: "active", paidBy: me(), paidByName: meName(), createdAt: serverTimestamp() });
   b.update(ref(T(), "expenses", e.id), { paid, status: st, updatedAt: serverTimestamp() });
+  if (e.payoutId) b.set(ref(T(), "coachEarnings", e.payoutId), { paid, updatedAt: serverTimestamp() }, { merge: true }); // the coach sees what was paid
   audit(b, `expense payment ${peso(amt)} from ${accountName ?? PAY_SOURCES[src]}: ${e.payee || e.category} (${st === "paid" ? "fully paid" : `${peso(e.amount - paid)} left`})`, null, "money", "expense", e.id);
   await b.commit();
 }
@@ -44,6 +45,7 @@ export async function reversePay(e: Expense, p: ExpPay, reason: string) {
   const paid = Math.max(0, e.paid - p.amount), st = paid <= 0 ? "unpaid" : "partial", b = writeBatch(db);
   b.update(ref(T(), "expensePayments", p.id), { status: "reversed", reversedAt: serverTimestamp(), reversedBy: me(), reverseReason: reason });
   b.update(ref(T(), "expenses", e.id), { paid, status: st, updatedAt: serverTimestamp() });
+  if (e.payoutId) b.set(ref(T(), "coachEarnings", e.payoutId), { paid, updatedAt: serverTimestamp() }, { merge: true });
   audit(b, `expense payment reversed ${peso(p.amount)}: ${e.payee || e.category}`, reason, "money", "expense", e.id);
   await b.commit();
 }

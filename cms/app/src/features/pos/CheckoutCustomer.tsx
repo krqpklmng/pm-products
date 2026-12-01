@@ -3,6 +3,7 @@ import { CUSTOMER_SOURCES, isMobile, matchCustomer, type Account, type CustomerS
 import { Button, Field, Icon } from "@pm/ui";
 import { useLive } from "@/data/live";
 import { createLightAccount } from "@/data/accountWrites";
+import { SameAsHint } from "@/features/accounts/SameAsHint";
 
 /** Optional customer on a walk-in sale: find by mobile or name, or add them with where they heard about us. */
 export function CheckoutCustomer({ linked, onLink, startOpen }: { linked: Account | null; onLink: (id: string | null) => void; startOpen: boolean }) {
@@ -13,9 +14,12 @@ export function CheckoutCustomer({ linked, onLink, startOpen }: { linked: Accoun
   const isPhone = (t: string) => /^[\d\s+()-]+$/.test(t.trim());
 
   if (linked) return (
-    <div className="flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-field)] bg-fill px-4">
-      <p><span className="font-medium">{linked.name}</span><span className="text-muted">, linked</span></p>
-      <button className="min-h-11 font-semibold text-accent" onClick={() => { onLink(null); setQ(""); setOpen(true); }}>Change</button>
+    <div className="grid gap-2">
+      <div className="flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-field)] bg-fill px-4">
+        <p><span className="font-medium">{linked.name}</span><span className="text-muted">, linked</span></p>
+        <button className="min-h-11 font-semibold text-accent" onClick={() => { onLink(null); setQ(""); setOpen(true); }}>Change</button>
+      </div>
+      <SameAsHint account={linked} onUse={onLink} />
     </div>
   );
   if (!open) return <button onClick={() => setOpen(true)} className="flex min-h-11 items-center gap-2 font-medium text-accent"><Icon name="person_add" />Add a name or phone</button>;

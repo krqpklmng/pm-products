@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coaches redesign mockups</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0">
+<style>
+:root{
+  --accent:#15803d;--accent-soft:#eaf6ee;--fill:#f2f3f5;--bg:#f5f6f7;--ink:#111827;--muted:#6b7280;
+  --line:rgb(17 24 39/.07);--border:rgb(17 24 39/.08);--danger:#dc2626;--warn:#d97706;--warn-soft:#fdf3e4;
+  --coach:#7c3aed;--coach-soft:#f1ebfd;--pending:#0a63f6;--pending-soft:#e8f0fe;
+  --r-field:12px;--r-btn:14px;--r-card:16px;--r-sheet:22px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:16px/1.45 Inter,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#e9ebee;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.ms{font-family:"Material Symbols Rounded";font-weight:400;font-style:normal;font-size:22px;line-height:1;display:inline-block;width:1em;overflow:hidden;white-space:nowrap;font-feature-settings:"liga";user-select:none;vertical-align:middle}
+.ms.f{font-variation-settings:"FILL" 1}
+.muted{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* mockup chrome */
+.bar{flex:none;background:#111827;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.bar b{font-size:14px;font-weight:600;margin-right:6px}
+.grp{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.grp span{font-size:12px;color:#9ca3af;margin-right:4px}
+.bar button{min-height:36px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:500;color:#e5e7eb}
+.bar button:hover{background:#ffffff14}
+.bar button[aria-pressed=true]{background:#fff;color:#111827;font-weight:600}
+.bar :focus-visible{outline-color:#fff}
+.stage{flex:1;min-height:0;overflow:auto;padding:24px 16px;display:flex;justify-content:center;align-items:flex-start;gap:44px}
+.note{max-width:300px;font-size:14px;color:#374151;padding-top:8px}
+.note h2{font-size:17px;margin-bottom:8px}
+.note p{margin-bottom:10px}
+.note li{margin:0 0 8px 18px;list-style:disc}
+.screen{display:none}.screen.on{display:flex}
+
+/* phone */
+.phone{width:390px;height:780px;background:#fff;border-radius:40px;box-shadow:0 0 0 10px #1f2937,0 20px 50px rgb(0 0 0/.25);overflow:hidden;display:flex;flex-direction:column;position:relative;flex:none}
+.status{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:600}
+.ph-head{padding:4px 20px 10px;flex:none}
+.ph-head h1{font-size:28px;letter-spacing:-.02em;font-weight:700}
+.ph-head .sub{font-size:14px;color:var(--muted)}
+.ph-body{flex:1;overflow:auto;padding:0 16px 16px}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding:6px 4px 22px;background:#fff}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:500;color:var(--muted);min-height:48px;position:relative}
+.tabs button[aria-current=page]{color:var(--accent)}
+.badge{position:absolute;top:0;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+
+/* shared bits */
+.btn{min-height:44px;padding:0 16px;border-radius:var(--r-btn);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--accent);color:#fff}
+.btn.tin{background:var(--accent-soft);color:var(--accent)}
+.btn.pl{background:var(--fill)}
+.btn.dan{color:var(--danger);background:#fdecec}
+.btn.sm{min-height:36px;font-size:14px;padding:0 12px;border-radius:11px}
+.btn.full{width:100%}
+.card{border:1px solid var(--border);border-radius:var(--r-card);background:#fff}
+.sec{font-size:13px;font-weight:600;color:var(--muted);margin:18px 4px 8px}
+.chip{min-height:34px;padding:0 12px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:500;display:inline-flex;align-items:center}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;display:inline-block}
+.tag.p{background:var(--pending-soft);color:var(--pending)}
+.tag.w{background:var(--warn-soft);color:#a15c04}
+.tag.g{background:var(--accent-soft);color:var(--accent)}
+.tag.c{background:var(--coach-soft);color:var(--coach)}
+.row{display:flex;align-items:center;gap:12px}
+.list>li{padding:12px 14px;border-top:1px solid var(--line)}
+.list>li:first-child{border-top:0}
+.av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--coach-soft);color:var(--coach);display:grid;place-items:center;font-weight:600}
+
+/* A: schedule */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 14px}
+.week button{display:flex;flex-direction:column;align-items:center;padding:6px 0 8px;border-radius:14px;font-size:12px;color:var(--muted);gap:2px}
+.week b{font-size:17px;color:var(--ink);font-weight:600}
+.week button[aria-pressed=true]{background:var(--ink);color:#d1d5db}.week button[aria-pressed=true] b{color:#fff}
+.dots{display:flex;gap:3px;height:6px}
+.dots i{width:5px;height:5px;border-radius:50%;background:var(--coach)}
+.dots i.o{background:#c7d2c9}
+.week button[aria-pressed=true] .dots i.o{background:#4b5563}
+.tl{display:grid;grid-template-columns:52px 1fr;font-size:12px}
+.tl .h{color:var(--muted);height:56px;padding-top:0;transform:translateY(-7px)}
+.tl .s{border-top:1px solid var(--line);height:56px;position:relative}
+.blk{position:absolute;left:6px;right:0;border-radius:12px;padding:5px 10px;font-size:13px;line-height:1.3;overflow:hidden}
+.blk.open{background:repeating-linear-gradient(135deg,var(--accent-soft) 0 8px,#f4fbf6 8px 16px);border:1px dashed #9fd3b1;color:var(--accent);font-weight:500}
+.blk.ses{background:var(--coach-soft);border-left:4px solid var(--coach)}
+.blk.req{background:var(--pending-soft);border-left:4px solid var(--pending)}
+.blk b{display:block;font-size:14px;font-weight:600}
+.gap{grid-column:1/-1;font-size:12px;color:var(--muted);text-align:center;padding:6px 0 12px}
+
+/* B: requests */
+.req{padding:14px}
+.req+.req{margin-top:10px}
+.req h3{font-size:16px;font-weight:600}
+.req dl{margin:8px 0 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px}
+.req dt{color:var(--muted)}.req dd{margin:0}
+.req .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* C: availability calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal .dw{font-size:12px;color:var(--muted);padding:4px 0}
+.cal button{min-height:52px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:6px;gap:4px;font-size:15px;font-weight:500}
+.cal button:hover{background:var(--fill)}
+.cal button.past{color:#c3c7ce}
+.cal button.today b{background:var(--accent);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center}
+.cal b{font-weight:500}
+.bars{display:flex;flex-direction:column;gap:2px;width:28px}
+.bars i{height:4px;border-radius:2px;background:var(--accent)}
+.bars i.b{background:#fff;box-shadow:inset 0 0 0 1.5px #0f766e;height:5px}
+.bars i.x{background:var(--accent);opacity:.25}
+.cal button.edited .bars i{background:var(--warn)}
+.cal button.off b{text-decoration:line-through;color:var(--muted)}
+.cal button[aria-pressed=true]{background:var(--ink);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:10px 4px 0}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.series li{display:flex;gap:12px;align-items:center}
+.series .sw{width:6px;align-self:stretch;border-radius:3px;background:var(--accent)}
+.series .sw.b{background:#0f766e}
+.series p{font-size:14px}.series small{font-size:13px;color:var(--muted);display:block}
+.scrim{position:absolute;inset:0;background:rgb(17 24 39/.35);display:none;align-items:flex-end;z-index:5}
+.scrim.on{display:flex}
+.sheet{background:#fff;width:100%;border-radius:var(--r-sheet) var(--r-sheet) 0 0;padding:10px 16px 30px}
+.grab{width:36px;height:5px;border-radius:3px;background:#d1d5db;margin:0 auto 12px}
+.sheet h2{font-size:20px;font-weight:700}
+.sheet .opt{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:0 14px;text-align:left;border-top:1px solid var(--line)}
+.sheet .opt:first-child{border-top:0}
+.sheet .opt span:last-child{margin-left:auto;color:var(--muted)}
+.sheet .opt small{display:block;color:var(--muted);font-size:13px}
+
+/* D: form */
+.fld{margin-bottom:16px}
+.fld label,.fld .lb{display:block;font-size:14px;font-weight:600;margin:0 0 6px 2px}
+.inp{width:100%;min-height:46px;border-radius:var(--r-field);background:var(--fill);border:0;padding:0 12px;display:flex;align-items:center;gap:8px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.days button{min-height:44px;border-radius:12px;background:var(--fill);font-weight:600;font-size:14px}
+.days button[aria-pressed=true]{background:var(--accent);color:#fff}
+.rng{display:grid;grid-template-columns:1fr auto 1fr 40px;gap:6px;align-items:center;margin-bottom:8px}
+.rng .inp{justify-content:space-between}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sum{background:var(--accent-soft);color:#14532d;border-radius:var(--r-card);padding:12px 14px;font-size:14px}
+.tog{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.sw-t{width:51px;height:31px;border-radius:16px;background:var(--accent);position:relative;flex:none}
+.sw-t::after{content:"";position:absolute;top:2px;right:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.2)}
+.sw-t.off{background:#d1d5db}.sw-t.off::after{right:auto;left:2px}
+
+/* E: earnings */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.kpi{background:var(--bg);border-radius:var(--r-card);padding:12px 14px}
+.kpi small{font-size:13px;color:var(--muted)}.kpi b{display:block;font-size:22px;font-weight:600}
+.kpi .warn{color:var(--warn)}
+
+/* admin desktop */
+.desk{width:1240px;max-width:100%;min-height:720px;background:#fff;border-radius:14px;box-shadow:0 10px 40px rgb(0 0 0/.12);display:flex;overflow:hidden;flex:none}
+.side{width:210px;flex:none;background:var(--bg);padding:16px 10px;border-right:1px solid var(--border)}
+.side p{font-weight:700;padding:4px 10px 14px}
+.side a{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:10px;font-size:14px;color:var(--ink);text-decoration:none}
+.side a[aria-current=page]{background:#fff;font-weight:600;box-shadow:0 1px 2px rgb(17 24 39/.06)}
+.side a .ms{font-size:20px;color:var(--muted)}
+.side .n{margin-left:auto;background:var(--danger);color:#fff;font-size:11px;font-weight:600;border-radius:9px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 5px}
+.main{flex:1;min-width:0;padding:22px 28px;overflow:auto}
+.main h1{font-size:26px;letter-spacing:-.02em;font-weight:700}
+.seg{display:inline-flex;background:var(--fill);border-radius:11px;padding:3px;margin:14px 0 18px}
+.seg button{min-height:34px;padding:0 16px;border-radius:9px;font-size:14px;font-weight:500}
+.seg button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 1px 3px rgb(17 24 39/.1)}
+.wk{display:flex;align-items:center;gap:4px;margin-bottom:12px}
+.wk button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
+.wk button:hover{background:var(--fill)}
+.two>div{min-width:0}
+.grid{display:grid;grid-template-columns:150px repeat(7,minmax(0,1fr));border:1px solid var(--border);border-radius:var(--r-card);overflow:hidden;font-size:13px}
+.grid>div{padding:8px;border-top:1px solid var(--line);border-left:1px solid var(--line);min-height:74px}
+.grid .hd{min-height:0;background:var(--bg);font-weight:600;text-align:center;border-top:0}
+.grid .hd.first,.grid .nm{border-left:0}
+.grid .nm{display:flex;align-items:center;gap:10px}
+.grid .nm small{display:block;color:var(--muted);font-size:12px}
+.slot{display:block;border-radius:7px;padding:3px 6px;margin-bottom:3px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--accent-soft);color:#166534}
+.slot.bkd{background:var(--coach-soft);color:var(--coach);font-weight:500}
+.slot.pd{background:var(--pending-soft);color:var(--pending);font-weight:500}
+.slot.offd{background:none;color:var(--muted);padding-left:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+.wait.list{display:grid;grid-template-columns:repeat(3,1fr)}
+.wait.list>li{border-top:0;border-left:1px solid var(--line)}
+.wait.list>li:first-child{border-left:0}
+.grid>div{min-width:0;overflow:hidden}
+.wait li{padding:14px}
+.wait h3{font-size:15px;font-weight:600}
+.wait p{font-size:13px;color:var(--muted)}
+.wait .acts{display:flex;gap:8px;margin-top:10px}
+
+/* G: staff sheet */
+.overlay{flex:1;position:relative;background:rgb(17 24 39/.3);display:flex;justify-content:flex-end}
+.dsheet{width:460px;background:#fff;height:100%;overflow:auto;padding:22px 24px;display:flex;flex-direction:column}
+.dsheet h2{font-size:22px;font-weight:700;margin-bottom:4px}
+.dsheet .foot{margin-top:auto;display:flex;gap:8px;justify-content:flex-end;padding-top:16px;border-top:1px solid var(--line)}
+.split3{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calc{display:flex;justify-content:space-between;font-size:14px;padding:10px 14px;background:var(--bg);border-radius:var(--r-field);margin-top:-6px}
+.ghost{flex:1;padding:22px 28px;opacity:.5;pointer-events:none}
+
+/* H: booking */
+.bk{width:440px;flex:none}
+.bk .card{padding:20px}
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--accent)}
+.steps i.n{background:var(--fill)}
+.bk h2{font-size:22px;font-weight:700;margin-bottom:4px}
+.coach{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r-card);border:1px solid var(--border);text-align:left;margin-bottom:8px}
+.coach[aria-pressed=true]{border:2px solid var(--accent);padding:11px;background:#fbfefc}
+.coach:disabled{opacity:.5;cursor:not-allowed}
+.coach .pr{margin-left:auto;text-align:right;font-weight:600}
+.coach small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.total{display:flex;justify-content:space-between;padding:6px 2px;font-size:14px}
+.total.big{font-size:17px;font-weight:700;border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
+</style>
+</head>
+<body>
+
+<nav class="bar" aria-label="Mockup screens">
+  <b>Coaches redesign</b>
+  <div class="grp"><span>Coach phone</span>
+    <button data-s="a" aria-pressed="true">Schedule</button>
+    <button data-s="b">Requests</button>
+    <button data-s="c">Availability</button>
+    <button data-s="d">Add availability</button>
+    <button data-s="e">Earnings</button>
+  </div>
+  <div class="grp"><span>Admin</span>
+    <button data-s="f">Coaches › Availability</button>
+    <button data-s="g">Staff › Coach profile</button>
+  </div>
+  <div class="grp"><span>Customer</span>
+    <button data-s="h">Book coaching</button>
+  </div>
+</nav>
+
+<main class="stage">
+
+<!-- A: Coach schedule -->
+<section class="screen on" id="a">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span class="ms">signal_cellular_alt</span></div>
+    <div class="ph-head"><p class="sub">Coach Migs</p><h1>Schedule</h1></div>
+    <div class="ph-body">
+      <div class="week">
+        <button><span>Mon</span><b>7</b><span class="dots"><i></i><i class="o"></i></span></button>
+        <button><span>Tue</span><b>8</b><span class="dots"></span></button>
+        <button aria-pressed="true"><span>Wed</span><b>9</b><span class="dots"><i></i><i></i><i class="o"></i></span></button>
+        <button><span>Thu</span><b>10</b><span class="dots"></span></button>
+        <button><span>Fri</span><b>11</b><span class="dots"><i class="o"></i></span></button>
+        <button><span>Sat</span><b>12</b><span class="dots"><i></i><i class="o"></i></span></button>
+        <button><span>Sun</span><b>13</b><span class="dots"></span></button>
+      </div>
+      <p class="sec" style="margin-top:0">Wednesday, Dec 9: 2 sessions, 1 request</p>
+      <div class="tl">
+        <div class="h">6 AM</div><div class="s"><div class="blk ses" style="top:4px;height:48px"><b>Andrea Santos</b>Private lesson, Court 2</div></div>
+        <div class="h">7 AM</div><div class="s"><div class="blk req" style="top:4px;height:48px"><b>Request: Paolo Cruz</b>Needs your reply</div></div>
+        <div class="h">8 AM</div><div class="s"><div class="blk open" style="top:4px;height:104px">Open, 8–10 AM</div></div>
+        <div class="h">9 AM</div><div class="s"></div>
+        <div class="gap">Not available 10 AM – 4 PM</div>
+        <div class="h">4 PM</div><div class="s"><div class="blk ses" style="top:4px;height:104px"><b>Tan family (3)</b>Group clinic, 2 hrs, Court 1</div></div>
+        <div class="h">5 PM</div><div class="s"></div>
+        <div class="h">6 PM</div><div class="s"><div class="blk open" style="top:4px;height:104px">Open, 6–8 PM</div></div>
+        <div class="h">7 PM</div><div class="s"></div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button aria-current="page"><span class="ms f">calendar_today</span>Schedule</button>
+      <button><span class="ms">inbox</span>Requests<i class="badge">2</i></button>
+      <button><span class="ms">event_available</span>Availability</button>
+      <button><span class="ms">payments</span>Earnings</button>
+    </div>
+  </div>
+  <div class="note"><h2>Schedule</h2>
+    <p>Ang unang makikita ng coach pagka-login.</p>
+    <ul><li>Green na striped: bakante sa availability niya (puwedeng ma-book).</li><li>Purple: confirmed session. Blue: request na hinihintay ang sagot niya.</li><li>Tap ang session para makita ang client, court, at notes.</li></ul>
+  </div>
+</section>
+
+<!-- B: Requests -->
+<section class="screen" id="b">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span class="ms">signal_cellular_alt</span></div>
+    <div class="ph-head"><h1>Requests</h1><p class="sub">Accept or decline. Staff can answer for you if you're away.</p></div>
+    <div class="ph-body">
+      <div class="card req">
+        <div class="row" style="justify-content:space-between"><h3>Paolo Cruz</h3><span class="tag p">New</span></div>
+        <dl><dt>When</dt><dd>Wed, Dec 9, 7–8 AM</dd><dt>Lesson</dt><dd>Private lesson, 1 hr</dd><dt>Court</dt><dd>Court 2</dd><dt>Note</dt><dd>First time, needs a paddle</dd><dt>You earn</dt><dd class="num"><b>₱700</b></dd></dl>
+        <div class="acts"><button class="btn dan">Decline</button><button class="btn pri">Accept</button></div>
+      </div>
+      <div class="card req">
+        <div class="row" style="justify-content:space-between"><h3>Bea Ramos +1</h3><span class="tag w">Waiting 5 hrs</span></div>
+        <dl><dt>When</dt><dd>Sat, Dec 12, 4–6 PM</dd><dt>Lesson</dt><dd>Semi-private, 2 hrs</dd><dt>Court</dt><dd>Any court</dd><dt>You earn</dt><dd class="num"><b>₱1,600</b></dd></dl>
+        <div class="acts"><button class="btn dan">Decline</button><button class="btn pri">Accept</button></div>
+      </div>
+      <p class="sec">Answered</p>
+      <ul class="card list">
+        <li class="row"><span class="ms" style="color:var(--accent)">check_circle</span><span style="flex:1;font-size:14px"><b style="font-weight:600">Andrea Santos</b><br><span class="muted">Wed, Dec 9, 6 AM. Accepted by you</span></span></li>
+        <li class="row"><span class="ms" style="color:var(--accent)">check_circle</span><span style="flex:1;font-size:14px"><b style="font-weight:600">Tan family</b><br><span class="muted">Wed, Dec 9, 4 PM. Approved by staff (Liza)</span></span></li>
+      </ul>
+    </div>
+    <div class="tabs">
+      <button><span class="ms">calendar_today</span>Schedule</button>
+      <button aria-current="page"><span class="ms f">inbox</span>Requests<i class="badge">2</i></button>
+      <button><span class="ms">event_available</span>Availability</button>
+      <button><span class="ms">payments</span>Earnings</button>
+    </div>
+  </div>
+  <div class="note"><h2>Requests</h2>
+    <ul><li>Coach pay lang ang nakikita ng coach ("You earn"), hindi ang client price.</li><li>Kapag staff ang nag-approve, nakalagay kung sino ("Approved by staff").</li><li>Habang walang sagot, naka-hold ang slot. Walang auto-decline.</li></ul>
+  </div>
+</section>
+
+<!-- C: Availability calendar -->
+<section class="screen" id="c">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span class="ms">signal_cellular_alt</span></div>
+    <div class="ph-head row" style="justify-content:space-between;align-items:flex-end"><h1>Availability</h1><button class="btn tin sm" data-go="d"><span class="ms">add</span>Add</button></div>
+    <div class="ph-body">
+      <div class="row" style="justify-content:space-between;margin:2px 2px 8px"><button class="ms" aria-label="Previous month" style="width:40px;height:40px">chevron_left</button><b>December 2026</b><button class="ms" aria-label="Next month" style="width:40px;height:40px">chevron_right</button></div>
+      <div class="cal" id="cal"></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Weekday mornings</span><span><i style="background:#fff;box-shadow:inset 0 0 0 1.5px #0f766e"></i>Weekend afternoons (you confirm)</span><span><i style="background:var(--warn)"></i>Edited day</span></div>
+      <p class="sec">Repeating schedules</p>
+      <ul class="card list series">
+        <li><span class="sw"></span><span style="flex:1"><p><b style="font-weight:600">Weekday mornings</b></p><small>Mon, Wed, Fri: 6–10 AM and 6–8 PM</small><small>Dec 7, 2026 – Feb 28, 2027. Confirmed automatically</small></span><span class="ms muted">chevron_right</span></li>
+        <li><span class="sw b"></span><span style="flex:1"><p><b style="font-weight:600">Weekend afternoons</b></p><small>Sat, Sun: 2–6 PM</small><small>From Dec 12, 2026, no end date. You confirm each booking</small></span><span class="ms muted">chevron_right</span></li>
+      </ul>
+    </div>
+    <div class="tabs">
+      <button><span class="ms">calendar_today</span>Schedule</button>
+      <button><span class="ms">inbox</span>Requests<i class="badge">2</i></button>
+      <button aria-current="page"><span class="ms f">event_available</span>Availability</button>
+      <button><span class="ms">payments</span>Earnings</button>
+    </div>
+    <div class="scrim" id="daysheet" role="dialog" aria-label="Wednesday, Dec 16">
+      <div class="sheet">
+        <div class="grab"></div>
+        <h2>Wednesday, Dec 16</h2>
+        <p class="muted" style="font-size:14px;margin-bottom:12px">6–10 AM and 6–8 PM, from Weekday mornings. 1 session booked.</p>
+        <div class="card">
+          <button class="opt"><span class="ms">edit_calendar</span><span>Change hours for this day only<small>The rest of the series stays the same</small></span><span class="ms">chevron_right</span></button>
+          <button class="opt"><span class="ms">event_busy</span><span>Mark this day off<small>Booked sessions stay. Staff will see a warning</small></span><span class="ms">chevron_right</span></button>
+          <button class="opt"><span class="ms">event_repeat</span><span>Edit this and following days<small>Splits the series from Dec 16</small></span><span class="ms">chevron_right</span></button>
+          <button class="opt"><span class="ms">repeat</span><span>Edit the whole series<small>Weekday mornings, Dec 7 – Feb 28</small></span><span class="ms">chevron_right</span></button>
+        </div>
+        <button class="btn pl full" style="margin-top:12px" onclick="document.getElementById('daysheet').classList.remove('on')">Close</button>
+      </div>
+    </div>
+  </div>
+  <div class="note"><h2>Availability calendar</h2>
+    <p><b>Tap ang Dec 16</b> para makita ang edit sheet: isang araw lang, o ang buong series.</p>
+    <ul><li>Bawat repeating schedule may sariling kulay. Ang bars sa bawat araw ay ang mga time range niya.</li><li>Solid na bar: auto-accept. Outlined na bar: ikaw ang magko-confirm.</li><li>Orange: binago ang araw na iyon lang (hal. Dec 23 naging 8–10 AM).</li><li>Crossed out: day off (Dec 25).</li><li>Mungkahi ko ang dagdag na "This and following days", para sa pagbabago ng schedule simula sa isang petsa.</li></ul>
+  </div>
+</section>
+
+<!-- D: Add availability -->
+<section class="screen" id="d">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span class="ms">signal_cellular_alt</span></div>
+    <div class="ph-head row" style="justify-content:space-between"><button class="btn pl sm" data-go="c">Cancel</button><b>Add availability</b><button class="btn pri sm">Save</button></div>
+    <div class="ph-body" style="padding-top:8px">
+      <div class="fld"><label>Name (optional)</label><div class="inp">Weekday mornings</div></div>
+      <div class="fld"><span class="lb">Repeats on</span>
+        <div class="days"><button aria-pressed="true">M</button><button>T</button><button aria-pressed="true">W</button><button>T</button><button aria-pressed="true">F</button><button>S</button><button>S</button></div>
+      </div>
+      <div class="fld"><span class="lb">Hours</span>
+        <div class="rng"><div class="inp">6:00 AM<span class="ms muted">expand_more</span></div><span class="muted">to</span><div class="inp">10:00 AM<span class="ms muted">expand_more</span></div><button class="ms muted" aria-label="Remove hours">close</button></div>
+        <div class="rng"><div class="inp">6:00 PM<span class="ms muted">expand_more</span></div><span class="muted">to</span><div class="inp">8:00 PM<span class="ms muted">expand_more</span></div><button class="ms muted" aria-label="Remove hours">close</button></div>
+        <button class="btn tin sm"><span class="ms">add</span>Add hours</button>
+      </div>
+      <div class="fld pair">
+        <div><label>Starts</label><div class="inp">Dec 7, 2026</div></div>
+        <div><label>Ends</label><div class="inp">Feb 28, 2027</div></div>
+      </div>
+      <div class="fld tog"><span>No end date</span><span class="sw-t off"></span></div>
+      <div class="fld tog" style="margin-bottom:4px"><span>Confirm bookings automatically</span><span class="sw-t"></span></div>
+      <p class="muted" style="font-size:13px;margin:0 2px 16px">On: customers who book these hours are confirmed right away. Off: you accept or decline each one.</p>
+      <div class="sum">Every Mon, Wed and Fri, 6–10 AM and 6–8 PM, from Dec 7 to Feb 28. That's 36 days, 216 bookable hours.</div>
+      <p class="muted" style="font-size:13px;margin:10px 2px 0">Hours follow the venue's booking hours (7 AM–10 PM). Hours outside them won't show to customers.</p>
+    </div>
+  </div>
+  <div class="note"><h2>Add availability</h2>
+    <ul><li>Days + isa o higit pang time range, whole hours lang (sakto sa booking grid).</li><li>Start at end date, o "No end date".</li><li>"Confirm bookings automatically": kapag naka-on, confirmed agad ang booking sa mga oras na ito. Kapag naka-off, pupunta ito sa Requests.</li><li>Ang summary sa baba ay para makita agad kung tama bago i-save.</li><li>Ang 6 AM dito ay sadyang lumampas sa booking hours para makita ang warning.</li></ul>
+  </div>
+</section>
+
+<!-- E: Earnings -->
+<section class="screen" id="e">
+  <div class="phone">
+    <div class="status"><span>9:41</span><span class="ms">signal_cellular_alt</span></div>
+    <div class="ph-head"><h1>Earnings</h1></div>
+    <div class="ph-body">
+      <div class="row" style="justify-content:space-between;margin:0 2px 10px"><button class="ms" aria-label="Previous week" style="width:40px;height:40px">chevron_left</button><b>Nov 30 – Dec 6, 2026</b><button class="ms" aria-label="Next week" style="width:40px;height:40px">chevron_right</button></div>
+      <div class="kpis">
+        <div class="kpi"><small>Sessions</small><b class="num">7</b><small>9 hours</small></div>
+        <div class="kpi"><small>You earned</small><b class="num">₱6,300</b><small>This week</small></div>
+        <div class="kpi"><small>Paid to you</small><b class="num">₱4,200</b><small>Dec 5, GCash</small></div>
+        <div class="kpi"><small>Still to receive</small><b class="num warn">₱2,100</b><small>Not in a payout yet</small></div>
+      </div>
+      <p class="sec">Sessions</p>
+      <ul class="card list">
+        <li class="row"><span style="flex:1;font-size:14px"><b style="font-weight:600">Andrea Santos</b><br><span class="muted">Mon, Nov 30, 6 AM. Private, 1 hr</span></span><span style="text-align:right"><b class="num">₱700</b><br><span class="tag g">Paid</span></span></li>
+        <li class="row"><span style="flex:1;font-size:14px"><b style="font-weight:600">Tan family</b><br><span class="muted">Wed, Dec 2, 4 PM. Clinic, 2 hrs</span></span><span style="text-align:right"><b class="num">₱1,400</b><br><span class="tag g">Paid</span></span></li>
+        <li class="row"><span style="flex:1;font-size:14px"><b style="font-weight:600">Bea Ramos +1</b><br><span class="muted">Sat, Dec 5, 4 PM. Semi-private, 2 hrs</span></span><span style="text-align:right"><b class="num">₱1,600</b><br><span class="tag w">Not yet</span></span></li>
+      </ul>
+      <p class="sec">Payouts</p>
+      <ul class="card list">
+        <li class="row"><span style="flex:1;font-size:14px"><b style="font-weight:600">Nov 30 – Dec 6</b><br><span class="muted">5 sessions</span></span><b class="num">₱4,200</b></li>
+        <li class="row"><span style="flex:1;font-size:14px"><b style="font-weight:600">Nov 23 – 29</b><br><span class="muted">8 sessions, minus ₱500 cash advance</span></span><b class="num">₱5,100</b></li>
+      </ul>
+    </div>
+    <div class="tabs">
+      <button><span class="ms">calendar_today</span>Schedule</button>
+      <button><span class="ms">inbox</span>Requests<i class="badge">2</i></button>
+      <button><span class="ms">event_available</span>Availability</button>
+      <button aria-current="page"><span class="ms f">payments</span>Earnings</button>
+    </div>
+  </div>
+  <div class="note"><h2>Earnings (read-only)</h2>
+    <ul><li>Kapareho ng data ng admin Payouts, pero sa sarili lang niya at coach pay lang.</li><li>Hindi nakikita ng coach kung bayad na ang client, para walang awkward. (Puwede nating baguhin.)</li></ul>
+  </div>
+</section>
+
+<!-- F: Admin coaches availability -->
+<section class="screen" id="f">
+  <div class="desk">
+    <nav class="side"><p>PickleManage</p>
+      <a href="#"><span class="ms">space_dashboard</span>Dashboard</a>
+      <a href="#"><span class="ms">receipt_long</span>Orders</a>
+      <a href="#"><span class="ms">inventory_2</span>Inventory</a>
+      <a href="#" aria-current="page"><span class="ms">sports_tennis</span>Coaches<span class="n">3</span></a>
+      <a href="#"><span class="ms">account_balance_wallet</span>Expenses</a>
+      <a href="#"><span class="ms">settings</span>Settings</a>
+    </nav>
+    <div class="main">
+      <h1>Coaches</h1>
+      <div class="seg" role="group" aria-label="Coaches view"><button aria-pressed="true">Availability</button><button>Requests (3)</button><button>Payouts</button></div>
+      <div class="two">
+        <div>
+          <div class="wk"><button class="ms" aria-label="Previous week">chevron_left</button><b>Dec 7 – 13, 2026</b><button class="ms" aria-label="Next week">chevron_right</button><span style="flex:1"></span><button class="btn pl sm" style="width:auto;border-radius:11px"><span class="ms">edit_calendar</span>Edit a coach's availability</button></div>
+          <div class="grid">
+            <div class="hd first"></div><div class="hd">Mon 7</div><div class="hd">Tue 8</div><div class="hd">Wed 9</div><div class="hd">Thu 10</div><div class="hd">Fri 11</div><div class="hd">Sat 12</div><div class="hd">Sun 13</div>
+            <div class="nm"><span class="av">M</span><span>Coach Migs<small>2 booked, 1 request</small></span></div>
+            <div><span class="slot bkd">6 AM Santos</span><span class="slot">7–10 AM</span><span class="slot">6–8 PM</span></div><div><span class="slot offd">Not available</span></div>
+            <div><span class="slot bkd">6 AM Santos</span><span class="slot pd">7 AM Cruz?</span><span class="slot">8–10 AM</span></div><div><span class="slot offd">Not available</span></div>
+            <div><span class="slot">6–10 AM</span><span class="slot">6–8 PM</span></div><div><span class="slot pd">4 PM Ramos?</span><span class="slot">2–4 PM</span></div><div><span class="slot">2–6 PM</span></div>
+            <div class="nm"><span class="av">R</span><span>Coach Ria<small>4 booked</small></span></div>
+            <div><span class="slot">3–9 PM</span></div><div><span class="slot bkd">5 PM Lim</span><span class="slot">3–5 PM</span></div><div><span class="slot">3–9 PM</span></div><div><span class="slot bkd">5 PM Lim</span><span class="slot bkd">6 PM Go</span></div><div><span class="slot">3–9 PM</span></div><div><span class="slot offd">Day off</span></div><div><span class="slot offd">Not available</span></div>
+            <div class="nm"><span class="av">P</span><span>Coach Paolo<small>No availability set</small></span></div>
+            <div style="grid-column:span 7;display:flex;align-items:center;gap:10px;color:var(--muted)">Customers can't book Paolo until his hours are set. <button class="btn tin sm">Set hours for Paolo</button></div>
+          </div>
+        </div>
+        <div>
+          <h2 style="font-size:17px;margin:4px 0 10px">Waiting for coach</h2>
+          <ul class="card wait list">
+            <li><div class="row" style="justify-content:space-between"><h3>Bea Ramos +1, Coach Migs</h3><span class="tag w">5 hrs</span></div><p>Sat, Dec 12, 4–6 PM. Semi-private, Any court. Online, GCash paid.</p><div class="acts"><button class="btn pri sm">Approve for coach</button><button class="btn pl sm">Decline</button></div></li>
+            <li><div class="row" style="justify-content:space-between"><h3>Paolo Cruz, Coach Migs</h3><span class="tag p">20 min</span></div><p>Wed, Dec 9, 7–8 AM. Private, Court 2. Pay at venue.</p><div class="acts"><button class="btn pri sm">Approve for coach</button><button class="btn pl sm">Decline</button></div></li>
+            <li><div class="row" style="justify-content:space-between"><h3>Kim Uy, Coach Ria</h3><span class="tag p">1 hr</span></div><p>Fri, Dec 11, 7–8 PM. Private, Court 3.</p><div class="acts"><button class="btn pri sm">Approve for coach</button><button class="btn pl sm">Decline</button></div></li>
+          </ul>
+          <p class="muted" style="font-size:13px;margin-top:8px">Approving for a coach notifies them and is saved in the audit log.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- G: Staff coach profile -->
+<section class="screen" id="g">
+  <div class="desk">
+    <nav class="side"><p>PickleManage</p>
+      <a href="#"><span class="ms">space_dashboard</span>Dashboard</a>
+      <a href="#"><span class="ms">sports_tennis</span>Coaches</a>
+      <a href="#" aria-current="page"><span class="ms">settings</span>Settings</a>
+    </nav>
+    <div class="overlay">
+      <div class="ghost"><h1 style="font-size:26px">Staff</h1><p class="muted">Staff logins: 4 of 5. Coach logins: 3 of 10.</p></div>
+      <div class="dsheet" role="dialog" aria-label="Coach Migs">
+        <h2>Coach Migs</h2>
+        <p class="muted" style="margin-bottom:18px">Username <b style="color:var(--ink)">migs</b></p>
+        <div class="fld"><label>Name</label><div class="inp">Coach Migs</div></div>
+        <div class="fld"><label>Role</label><div class="inp" style="justify-content:space-between">Coach<span class="ms muted">expand_more</span></div><p class="muted" style="font-size:13px;margin:6px 2px 0">Uses a coach login, not a staff login.</p></div>
+        <p class="sec" style="margin-top:22px">Coach profile</p>
+        <div class="fld tog"><span>Customers can book this coach</span><span class="sw-t"></span></div>
+        <div class="split3 fld">
+          <div><label>Client price per hour</label><div class="inp num">₱1,000</div></div>
+          <div><label>Coach pay per hour</label><div class="inp num">₱700</div></div>
+        </div>
+        <div class="calc"><span class="muted">Venue keeps per hour</span><b class="num">₱300</b></div>
+        <div class="fld" style="margin-top:16px"><label>Short intro (booking page)</label><div class="inp" style="min-height:70px;align-items:flex-start;padding-top:12px">PPR-certified. Beginners and dinking drills.</div></div>
+        <div class="fld"><span class="lb">Availability</span><div class="row" style="justify-content:space-between;font-size:14px"><span class="muted">2 repeating schedules, next open: Wed 8 AM</span><button class="btn tin sm">Open calendar</button></div></div>
+        <div class="fld"><span class="lb">Linked from the old Coach menu</span><p class="muted" style="font-size:14px">Option "Coach Migs" in the Coach group. 48 past sessions and 6 payouts carry over.</p></div>
+        <div class="foot"><button class="btn pl" style="margin-right:auto">Turn off login</button><button class="btn pl">Cancel</button><button class="btn pri">Save</button></div>
+      </div>
+    </div>
+  </div>
+  </section>
+
+<!-- H: Book coaching -->
+<section class="screen" id="h">
+  <div class="bk">
+    <div class="card">
+      <div class="steps"><i></i><i></i><i></i><i class="n"></i></div>
+      <p class="muted" style="font-size:14px">Private lesson, 1 hr. Wed, Dec 9, 7 AM</p>
+      <h2>Pick a coach</h2>
+      <p class="muted" style="font-size:14px;margin-bottom:14px">Showing coaches free at 7 AM. Your coach confirms the booking.</p>
+      <button class="coach" aria-pressed="true"><span class="av">M</span><span>Coach Migs<small>Beginners and dinking drills</small></span><span class="pr num">₱1,000<small>per hour</small></span></button>
+      <button class="coach"><span class="av">R</span><span>Coach Ria<small>Competitive play, footwork</small></span><span class="pr num">₱1,200<small>per hour</small></span></button>
+      <button class="coach" disabled><span class="av">P</span><span>Coach Paolo<small>Not free at 7 AM. Next: Thu 6 PM</small></span><span class="pr num">₱900<small>per hour</small></span></button>
+      <div style="margin-top:14px">
+        <div class="total"><span class="muted">Court rental, 1 hr</span><span class="num">₱400</span></div>
+        <div class="total"><span class="muted">Coach Migs, 1 hr</span><span class="num">₱1,000</span></div>
+        <div class="total big"><span>Total</span><span class="num">₱1,400</span></div>
+      </div>
+      <button class="btn pri full" style="margin-top:14px">Continue</button>
+    </div>
+  </div>
+  <div class="note"><h2>Booking page and POS</h2>
+    <ul><li>Coach picker na, hindi na modifier. Coaches na available lang sa oras na iyon ang puwedeng piliin.</li><li>Ang presyo = court rental ng package + client price ng coach × oras.</li><li>Mungkahi ko: sa POS, puwedeng mag-book ng coach kahit sa labas ng availability niya (manager override, may warning), gaya ng blocked hours ngayon.</li></ul>
+  </div>
+</section>
+
+</main>
+
+<script>
+// Availability calendar: Dec 2026 starts on Tuesday.
+const cal=document.getElementById('cal');
+['S','M','T','W','T','F','S'].forEach(d=>cal.insertAdjacentHTML('beforeend',`<span class="dw">${d}</span>`));
+cal.insertAdjacentHTML('beforeend','<span></span><span></span>');
+for(let d=1;d<=31;d++){
+  const dow=(d+1)%7; // 0=Sun
+  let bars='',cls='';
+  const inA=d>=7&&[1,3,5].includes(dow), inB=d>=12&&[0,6].includes(dow);
+  if(inA) bars+='<i></i><i></i>';
+  if(inB) bars+='<i class="b"></i>';
+  if(d<1) cls='past';
+  if(d===1) cls='today';
+  if(d===23) cls='edited', bars='<i></i>';
+  if(d===25) cls='off', bars='';
+  const open=d===16?' aria-pressed="true"':'';
+  cal.insertAdjacentHTML('beforeend',`<button class="${cls}" data-day="${d}"${open} aria-label="December ${d}"><b>${d}</b><span class="bars">${bars}</span></button>`);
+}
+cal.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  cal.querySelectorAll('button').forEach(x=>x.removeAttribute('aria-pressed'));b.setAttribute('aria-pressed','true');
+  const s=document.getElementById('daysheet');s.querySelector('h2').textContent=new Date(2026,11,+b.dataset.day).toLocaleDateString('en-PH',{weekday:'long',month:'short',day:'numeric'});s.classList.add('on');});
+// Screen switcher
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+  document.querySelectorAll('.bar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===id));}
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go(b.dataset.s));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+</script>
+</body>
+</html>

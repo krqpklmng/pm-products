@@ -68,4 +68,7 @@ describe("permissions", () => {
   it("suspended→ view at most", () => {
     expect(access("pos", "cashier", undefined, lic({ core: NOW + 1000 }, "suspended"), NOW)).toBe("view");
   });
+  it("coach role sees no POS or admin tab (coach view replaces them)", () => {
+    for (const [k] of [...POS_TABS, ...ADMIN_TABS]) expect(perm(undefined, "coach", k)).toBe("hide");
+  });
 });

@@ -1,13 +1,15 @@
 import { create } from "zustand";
-import { addLine, mkLine, overridePrice, setQty, type CartLine, type ChosenModifier, type LineBooking, type MenuItem } from "@pm/shared";
+import { addLine, coachLinePrice, mkLine, overridePrice, setQty, type CartLine, type ChosenModifier, type LineBooking, type LineCoach, type MenuItem } from "@pm/shared";
 
 /** What an online booking customer says they already sent. Staff check it before marking the order paid. */
+/** A coaching line carries its coach; the coach's client price per hour is added to the package price. */
+const withCoach = (l: CartLine, coach?: LineCoach): CartLine => (coach ? { ...l, coach, unitPrice: coachLinePrice(l.unitPrice, coach) } : l);
 export interface OnlinePay { ref: string; total: number | null; verified?: boolean }
 interface Draft { pay: OnlinePay | null; items: CartLine[]; disc: string; cust: string; cid: string | null }
 interface Cart extends Draft {
   tenant: string | null;
   load(tenant: string): void;
-  add(p: MenuItem, mods?: ChosenModifier[], note?: string | null, booking?: LineBooking): void;
+  add(p: MenuItem, mods?: ChosenModifier[], note?: string | null, booking?: LineBooking, coach?: LineCoach): void;
   qty(lineId: string, qty: number): void;
   minusProduct(productId: string): void;
   override(lineId: string, price: number, reason: string): void;
@@ -36,7 +38,7 @@ export const useCart = create<Cart>((set, get) => {
       set({ ...d, tenant });
     },
     addRaw: (lines, cust, cid, pay) => upd({ items: [...get().items, ...lines], ...(pay ? { pay: joinPay(get().items.some((l) => l.booking) ? get().pay : null, pay) } : {}), ...(cust && !get().cust ? { cust, cid: cid ?? null } : {}) }),
-    add: (p, mods = [], note = null, booking) => upd({ items: addLine(get().items, booking ? { ...mkLine(p, mods, note), booking } : mkLine(p, mods, note)) }),
+    add: (p, mods = [], note = null, booking, coach) => upd({ items: addLine(get().items, withCoach(booking ? { ...mkLine(p, mods, note), booking } : mkLine(p, mods, note), coach)) }),
     qty: (id, q) => upd({ items: setQty(get().items, id, q) }),
     minusProduct(pid) {
       const l = [...get().items].reverse().find((x) => x.productId === pid);

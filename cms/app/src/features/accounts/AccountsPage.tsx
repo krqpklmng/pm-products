@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { creditCheck, creditSpent, isManager, MEM_LABEL, memStatus, mkLine, nextStart, peso, planEnd, searchAccounts, settleError, todayISO, type Account, type MemStatus } from "@pm/shared";
+import { creditCheck, creditSpent, isManager, MEM_LABEL, memStatus, mkLine, nextStart, peso, planEnd, searchAccounts, settleError, todayISO, toMerge, type Account, type MemStatus } from "@pm/shared";
 import { Banner, Button, Card, Field, Icon, Segmented, Sheet, toast } from "@pm/ui";
 import { useLive, type Order, type Settlement } from "@/data/live";
 import { accountActivity, deleteAccount, reverseSettlement, settleAccount } from "@/data/accountWrites";
@@ -13,6 +13,7 @@ import { Avatar } from "@/features/openplay/Avatar";
 import { AccountForm, LevelChip } from "./AccountForm";
 import { LoyaltyCard } from "./LoyaltyCard";
 import { MergeSheet } from "./MergeSheet";
+import { SameAsHint } from "./SameAsHint";
 
 const MEM_TONE: Record<MemStatus, string> = { active: "bg-accent-soft text-accent", soon: "bg-[#FFF7ED] text-[#9A3412]", grace: "bg-[#FFF7ED] text-[#9A3412]", expired: "bg-[#FEF2F2] text-danger", none: "bg-fill text-muted" };
 export const MemTag = ({ s }: { s: MemStatus }) => <span className={`inline-flex h-6 items-center rounded-full px-2 text-[12px] font-semibold ${MEM_TONE[s]}`}>{MEM_LABEL[s]}</span>;
@@ -23,16 +24,20 @@ export function AccountsPage({ admin = false }: { admin?: boolean }) {
   const { customers, settings } = useLive();
   const memOn = useMembershipOn();
   const [q, setQ] = useState("");
-  const [f, setF] = useState<"all" | "owe" | "credit" | "members">("all");
+  const [f, setF] = useState<"all" | "owe" | "credit" | "members" | "merge">("all");
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [merge, setMerge] = useState<{ first: Account | null } | null>(null);
+  const [merge, setMerge] = useState<{ first: Account | null; second?: Account | null } | null>(null);
   const canMerge = isManager(useSession((s) => s.claims?.r ?? "")) && !ro; // removing an account is for managers
   const today = todayISO();
+  // sign-ups a cashier marked as someone already on file, waiting for a manager to merge
+  const pairs = useMemo(() => toMerge(customers), [customers]);
   const list = useMemo(() => {
     const base = q.trim() ? searchAccounts(customers, q, 200) : customers;
+    if (f === "merge") { const ids = new Set(pairs.map(([, s]) => s.id)); return base.filter((c) => ids.has(c.id)); }
     return base.filter((c) => f === "all" || (f === "owe" ? (c.balance ?? 0) > 0 : f === "credit" ? (c.credit ?? 0) > 0 : !!c.memberId));
-  }, [customers, q, f]);
+  }, [customers, q, f, pairs]);
+  useEffect(() => { if (f === "merge" && !pairs.length) setF("all"); }, [f, pairs.length]);
   const owed = customers.reduce((s, c) => s + Math.max(0, c.balance ?? 0), 0);
   const credit = customers.reduce((s, c) => s + Math.max(0, c.credit ?? 0), 0);
   const current = customers.find((c) => c.id === open) ?? null;
@@ -41,7 +46,7 @@ export function AccountsPage({ admin = false }: { admin?: boolean }) {
     <div className="mx-auto max-w-5xl space-y-4 px-5 py-5">
       <div className="flex flex-wrap items-center gap-3">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, Reclub or phone" aria-label="Search accounts" className="min-h-11 min-w-0 flex-1 rounded-[var(--radius-field)] bg-fill px-3.5 outline-none ring-accent focus:ring-2" />
-        <Segmented label="Filter" value={f} onChange={setF} options={[["all", "All"], ["owe", "With balance"], ["credit", "With credit"], ...(memOn ? [["members", "Members"] as ["members", string]] : [])]} />
+        <Segmented label="Filter" value={f} onChange={setF} options={[["all", "All"], ["owe", "With balance"], ["credit", "With credit"], ...(memOn ? [["members", "Members"] as ["members", string]] : []), ...(pairs.length ? [["merge", `To merge (${pairs.length})`] as ["merge", string]] : [])]} />
         {canMerge ? <Button variant="tinted" onClick={() => setMerge({ first: null })}><Icon name="merge" />Merge accounts</Button> : null}
         {ro ? null : <Button onClick={() => setCreating(true)}><Icon name="person_add" />New account</Button>}
       </div>
@@ -56,15 +61,15 @@ export function AccountsPage({ admin = false }: { admin?: boolean }) {
       ) : (
         <Card className="divide-y divide-border overflow-hidden">
           {list.slice(0, 300).map((c) => (
-            <button key={c.id} onClick={() => setOpen(c.id)} className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2 text-left hover:bg-bg">
+            <button key={c.id} onClick={() => { const p = f === "merge" && canMerge ? pairs.find(([, s]) => s.id === c.id) : undefined; if (p) setMerge({ first: p[0], second: p[1] }); else setOpen(c.id); }} className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2 text-left hover:bg-bg">
               <span className="relative shrink-0">
                 {/* Only Reclub players keep a photo: a +1 guest's photo on Reclub is their inviter's. */}
                 <Avatar name={c.name} src={c.reclubHandle ? c.avatar : null} size={40} />
                 <span className="absolute -bottom-1.5 -right-2 scale-[0.7] rounded-full ring-2 ring-surface"><LevelChip level={c.level} /></span>
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{c.name}{c.nickname ? <span className="font-normal text-muted"> ({c.nickname})</span> : null}{c.light ? <span className="ml-2 rounded-full bg-fill px-2 py-0.5 align-middle text-[12px] font-semibold text-muted">Walk-in</span> : null}</p>
-                <p className="truncate text-sm text-muted">{[c.memberId, c.reclubHandle ? `@${c.reclubHandle}` : null, c.phone].filter(Boolean).join(", ") || " "}</p>
+                <p className="truncate font-medium">{c.name}{c.nickname ? <span className="font-normal text-muted"> ({c.nickname})</span> : null}{c.signup || c.light ? <span className="ml-2 rounded-full bg-fill px-2 py-0.5 align-middle text-[12px] font-semibold text-muted">{c.signup ? "Sign-up" : "Walk-in"}</span> : null}</p>
+                <p className="truncate text-sm text-muted">{f === "merge" ? `Same person as ${pairs.find(([, s]) => s.id === c.id)?.[0].name ?? ""}` : [c.memberId, c.reclubHandle ? `@${c.reclubHandle}` : null, c.phone].filter(Boolean).join(", ") || " "}</p>
               </div>
               {memOn && c.memberId ? <MemTag s={memStatus(c, settings, today)} /> : null}
               <span className={`w-28 text-right font-medium num ${(c.balance ?? 0) > 0 ? "text-danger" : "text-muted"}`}>{peso(c.balance ?? 0)}{(c.credit ?? 0) > 0 ? <span className="block text-[13px] text-accent">{peso(c.credit!)} credit</span> : null}</span>
@@ -73,7 +78,7 @@ export function AccountsPage({ admin = false }: { admin?: boolean }) {
         </Card>
       )}
       {current ? <AccountSheet c={current} ro={ro} onMerge={canMerge ? () => { setOpen(null); setMerge({ first: current }); } : undefined} onClose={() => setOpen(null)} /> : null}
-      {merge ? <MergeSheet first={merge.first} onClose={() => setMerge(null)} onMerged={(id) => { setMerge(null); setOpen(id); }} /> : null}
+      {merge ? <MergeSheet first={merge.first} second={merge.second} onClose={() => setMerge(null)} onMerged={(id) => { setMerge(null); setOpen(id); }} /> : null}
       <AccountForm open={creating} onClose={() => setCreating(false)} onSaved={(id) => setOpen(id)} />
     </div>
   );
@@ -117,6 +122,8 @@ function AccountSheet({ c, ro, onMerge, onClose }: { c: Account; ro: boolean; on
       {!ro && (c.balance ?? 0) > 0 ? <Button onClick={() => setSheet("settle")}>Receive payment {peso(c.balance ?? 0)}</Button> : null}
     </>}>
       <div className="space-y-5">
+        <SameAsHint account={c} readOnly={ro} />
+        {c.signup ? <p className="text-[14px] text-muted">Signed up on the sign-up page.{c.marketingOptIn ? " Agreed to marketing emails." : " No marketing emails."}</p> : null}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-[var(--radius-field)] bg-bg p-3"><p className="text-[13px] text-muted">Balance</p><p className={`text-lg font-semibold num ${(c.balance ?? 0) > 0 ? "text-danger" : ""}`}>{peso(c.balance ?? 0)}</p>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-fill"><div className={`h-full ${cr.pct >= 100 ? "bg-danger" : cr.pct >= 80 ? "bg-warn" : "bg-accent"}`} style={{ width: `${cr.pct}%` }} /></div>

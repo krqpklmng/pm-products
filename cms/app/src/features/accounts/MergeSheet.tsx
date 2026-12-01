@@ -8,10 +8,10 @@ import { useSession } from "@/stores/session";
 const info = (c: Account) => [c.reclubHandle ? `@${c.reclubHandle}` : c.reclubName, c.phone, c.memberId, `Balance ${peso(c.balance ?? 0)}`, (c.credit ?? 0) > 0 ? `Credit ${peso(c.credit!)}` : null].filter(Boolean).join(", ");
 
 /** Combine two accounts of the same person. Managers only: the second one is removed. */
-export function MergeSheet({ first, onClose, onMerged }: { first?: Account | null; onClose: () => void; onMerged: (id: string) => void }) {
+export function MergeSheet({ first, second, onClose, onMerged }: { first?: Account | null; second?: Account | null; onClose: () => void; onMerged: (id: string) => void }) {
   const role = useSession((s) => s.claims?.r ?? ""), owner = role === "owner" || role === "superadmin";
   const customers = useLive((s) => s.customers);
-  const [aId, setA] = useState(first?.id ?? null), [bId, setB] = useState<string | null>(null);
+  const [aId, setA] = useState(first?.id ?? null), [bId, setB] = useState<string | null>(second?.id ?? null);
   const [busy, setBusy] = useState(false);
   const a = customers.find((c) => c.id === aId) ?? null, b = customers.find((c) => c.id === bId) ?? null;
   const m = a && b ? mergeAccounts(a, b, owner) : null;

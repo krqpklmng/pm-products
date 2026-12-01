@@ -111,7 +111,7 @@ export function PosPage() {
       </Sheet>
 
       <OptionsSheet product={opts} groups={groups} hours={opts && bookOn ? bookHrs(opts) : 0} cartSlots={cart.items.flatMap((l) => l.booking?.slots ?? [])}
-        onClose={() => setOpts(null)} onAdd={(m, n, bk) => opts && cart.add(opts, m, n, bk)} />
+        onClose={() => setOpts(null)} onAdd={(m, n, bk, co) => opts && cart.add(opts, m, n, bk, co)} />
       <PaymentSheet open={sheet === "pay"} onClose={() => setSheet(null)} />
       <OpenShiftSheet open={sheet === "open"} onClose={() => setSheet(null)} />
     </div>

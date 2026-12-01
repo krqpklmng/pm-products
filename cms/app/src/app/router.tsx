@@ -3,6 +3,8 @@ import { LoginPage } from "@/features/auth/LoginPage";
 import { TabPage } from "./TabPage";
 import { PublicBookPage } from "@/features/public/PublicPlaceholder";
 import { DisplayPage } from "@/features/display/DisplayPage";
+import { JoinPage } from "@/features/public/JoinPage";
+import { CoachRoute } from "@/features/coach/CoachRoute";
 import { FullScreenMessage } from "@pm/ui";
 import { useSession } from "@/stores/session";
 import { AppShell } from "./AppShell";
@@ -14,6 +16,7 @@ function RequireStaff() {
   const g = guardState(s);
   if (g === "loading") return <FullScreenMessage icon="hourglass_top" title="Opening PickleManage" />;
   if (g === "signed-out") return <Navigate to="/login" replace />;
+  if (g === "ready" && s.claims?.r === "coach") return <Navigate to={`/${s.claims.t}/coach`} replace />;
   if (g === "owner") return <FullScreenMessage icon="admin_panel_settings" title="Use the Licensing Console">This account manages clients. Open the Licensing Console to continue.</FullScreenMessage>;
   if (g === "no-claims")
     return (
@@ -37,6 +40,9 @@ export const router = createBrowserRouter([
   ] },
   { path: "/:tenant/book", element: <PublicBookPage /> },
   { path: "/:tenant/display", element: <DisplayPage /> },
+  { path: "/:tenant/join", element: <JoinPage /> },
+  // coach phones: outside DeviceGate (no device approval, no device slot)
+  { path: "/:tenant/coach", element: <CoachRoute /> },
   { element: <RequireStaff />, children: [{ element: <DeviceGate />, children: [
     { path: "/", element: <AppShell />, children: [
       { path: "pos/:tab", element: <TabPage /> },

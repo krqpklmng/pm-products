@@ -10,7 +10,7 @@ export function PackagesPage() {
   const products = useCollection<Product>(q.products());
   const [edit, setEdit] = useState<Package | null>(null);
   const pname = (id: string) => products.rows.find((p) => p.id === id)?.name ?? id;
-  const blank = (): Package => ({ id: "", productId: products.rows[0]?.id ?? "pos", name: "", active: true, modules: ["core"], limits: { staff: 5, courts: 4, devices: 2 }, defaultTermDays: 30, sortOrder: pkgs.rows.length + 1 });
+  const blank = (): Package => ({ id: "", productId: products.rows[0]?.id ?? "pos", name: "", active: true, modules: ["core"], limits: { staff: 5, courts: 4, devices: 2, coaches: 3 }, defaultTermDays: 30, sortOrder: pkgs.rows.length + 1 });
 
   return (
     <Page title="Packages" actions={<Button onClick={() => setEdit(blank())} disabled={!products.rows.length}><Icon name="add" />New package</Button>}>
@@ -26,7 +26,7 @@ export function PackagesPage() {
                   {p.active ? null : <Chip>Hidden</Chip>}
                 </div>
                 <ul className="mt-3 flex flex-wrap gap-1.5">{p.modules.map((m) => <li key={m}><Chip tone="ok">{prod?.modules.find((x) => x.id === m)?.name ?? m}</Chip></li>)}</ul>
-                <p className="mt-3 text-sm text-muted">{p.limits.staff} staff, {p.limits.courts} courts, {p.limits.devices} devices at once</p>
+                <p className="mt-3 text-sm text-muted">{p.limits.staff} staff, {p.limits.courts} courts, {p.limits.devices} devices at once, {p.limits.coaches ?? 3} coaches</p>
                 <div className="mt-auto pt-4"><Button variant="tinted" onClick={() => setEdit(p)}>Edit package</Button></div>
               </Card>
             );
@@ -74,6 +74,7 @@ function PackageSheet({ pkg, products, taken, onClose }: { pkg: Package; product
           <Field label="Staff logins" inputMode="numeric" value={String(p.limits.staff)} onChange={(e) => setP({ ...p, limits: { ...p.limits, staff: num(e.target.value) } })} />
           <Field label="Courts" inputMode="numeric" value={String(p.limits.courts)} onChange={(e) => setP({ ...p, limits: { ...p.limits, courts: num(e.target.value) } })} />
           <Field label="Devices at once" inputMode="numeric" value={String(p.limits.devices)} onChange={(e) => setP({ ...p, limits: { ...p.limits, devices: num(e.target.value) } })} />
+          <Field label="Coaches" inputMode="numeric" value={String(p.limits.coaches ?? 3)} onChange={(e) => setP({ ...p, limits: { ...p.limits, coaches: num(e.target.value) } })} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Default length (days)" inputMode="numeric" value={String(p.defaultTermDays)} onChange={(e) => setP({ ...p, defaultTermDays: num(e.target.value) })} />

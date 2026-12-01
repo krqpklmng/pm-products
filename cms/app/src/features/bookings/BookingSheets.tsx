@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { BLOCK_REASONS, blockedFor, CANCEL_REASONS, guessReason, canNoShow, canUndoNoShow, daysIn, expandOnce, groupOnce, hourLabel, isCourtRentalName, isFree, isWholeDay, MAX_BLOCK_DAYS, nextDates, payStage, peso, reusedBy, runsOf, searchAccounts, todayISO, waitText, type Block, type BlockReason, type CartLine, type OnceRange, type Schedule } from "@pm/shared";
+import { BLOCK_REASONS, blockedFor, CANCEL_REASONS, guessReason, canNoShow, canUndoNoShow, daysIn, expandOnce, groupOnce, hourLabel, isCourtRentalName, isFree, isWholeDay, MAX_BLOCK_DAYS, isCoachOpen, autoAcceptAt, coachLinePrice, nextDates, payStage, peso, reusedBy, runsOf, searchAccounts, todayISO, waitText, type Block, type BlockReason, type CartLine, type OnceRange, type Schedule } from "@pm/shared";
 import { Banner, Button, Field, Icon, Segmented, Select, Sheet, toast } from "@pm/ui";
 import { useLive } from "@/data/live";
 import { approve, drop, findPayRef, isMgr, loadDay, logTurnedAway, markNoShow, move, undoNoShow, nCourts, requestOf, reserve, saveSchedule, takenSets, useBK, verifyPayment, type Slot } from "@/data/bookings";
 import { useTabLevel } from "@/lib/useTab";
+import { coachSeriesOf } from "@/data/coachAvail";
 import { useCart } from "@/features/pos/cartStore";
 import { CourtPicker, type Pick } from "./CourtPicker";
 
@@ -53,8 +54,9 @@ export function BookingSheet({ L, edit, onClose }: { L: Slot[]; edit: boolean; o
     if (y.kind === "coaching") {
       const p = products.find((q) => q.id === (y.packageId ?? y.productId));
       if (!p) { toast("This booking's coaching package is no longer on the menu. Add the items in the POS yourself.", "error"); return null; }
-      return [{ lineId: rid(), productId: p.id, name: p.name, categoryId: p.categoryId, unitPrice: p.price, qty: 1, modifiers: [], track: false, pkg: (p.components ?? []).map(({ productId, name, categoryId, qty, price, track }) => ({ productId, name, categoryId, qty, price, track })),
-        note: `Court ${y.court}, ${dt}, ${hourLabel(y.hour)}–${hourLabel(g.at(-1)!.hour + 1)} (reserved)`, booking: { id: y.group ?? y.id, date: y.date, hour: y.hour, hours: g.length, court: y.court, kind: "coaching", coachId: y.coachId ?? null, slots: ids } }];
+      const c = useLive.getState().coaches.find((k) => k.id === y.coachId), coach = c ? { id: c.id, name: c.name, clientRate: c.clientRate, payRate: c.payRate, hours: g.length } : undefined;
+      return [{ lineId: rid(), productId: p.id, name: p.name, categoryId: p.categoryId, unitPrice: coach ? coachLinePrice(p.price, coach) : p.price, qty: 1, modifiers: [], track: false, ...(coach ? { coach } : {}), pkg: (p.components ?? []).map(({ productId, name, categoryId, qty, price, track }) => ({ productId, name, categoryId, qty, price, track })),
+        note: `Court ${y.court}, ${dt}, ${hourLabel(y.hour)}–${hourLabel(g.at(-1)!.hour + 1)} (reserved)`, booking: { id: y.group ?? y.id, date: y.date, hour: y.hour, hours: g.length, court: y.court, kind: "coaching", coachId: y.coachId ?? null, coachStatus: y.coachStatus, slots: ids } }];
     }
     const p = products.find((q) => q.id === y.productId && isCourtRentalName(q.name)) ?? products.filter((q) => isCourtRentalName(q.name)).sort((a, b) => a.price - b.price)[0];
     if (!p) { toast('Create a product with "Court Rental" in its name in Settings > Menu first.', "error"); return null; }
@@ -82,7 +84,13 @@ export function BookingSheet({ L, edit, onClose }: { L: Slot[]; edit: boolean; o
     if (!isFree({ sch: S, taken, coachTaken: coach, override: isMgr(), date: pk.date, hour: pk.hour, court: pk.court, hours: L.length, coachId: x.coachId })) return setErr("That time is no longer free. Pick another.");
     const bl = blockedFor(S, pk.date, pk.hour, L.length, pk.court);
     if (bl && !window.confirm(`${bl} is scheduled at this time. Move anyway?`)) return;
-    move(L, { date: pk.date, hour: pk.hour, court: pk.court }); toast("Booking moved"); onClose();
+    const series = x.coachId ? await coachSeriesOf(x.coachId) : [];
+    if (x.coachId && !isCoachOpen(series, pk.date, pk.hour, L.length)) {
+      const nm = x.coachName ?? "The coach";
+      if (!isMgr()) return setErr(`${nm} isn't available at this time. Pick another time.`);
+      if (!window.confirm(`${nm} isn't available at this time. Move anyway?`)) return;
+    }
+    move(L, { date: pk.date, hour: pk.hour, court: pk.court }, series); toast(x.coachId && !autoAcceptAt(series, pk.date, pk.hour, L.length) && (pk.date !== x.date || pk.hour !== x.hour) ? "Booking moved. The coach confirms the new time." : "Booking moved"); onClose();
   }
 
   if (moving) return (

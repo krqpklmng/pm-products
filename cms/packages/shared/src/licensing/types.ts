@@ -4,7 +4,7 @@ export type SubscriptionStatus = "trial" | "active" | "suspended";
 export type ModuleSource = "package" | "addon" | "free";
 export type ModuleState = "active" | "readonly" | "absent";
 
-export interface Limits { staff: number; courts: number; devices: number }
+export interface Limits { staff: number; courts: number; devices: number; /** coach logins; missing = 3 */ coaches?: number }
 
 export interface ModuleDef { id: ModuleId; name: string; description?: string; core?: boolean }
 

@@ -8,6 +8,7 @@ import { nCourts, startBookings, useBK } from "@/data/bookings";
 import { useShiftSummary } from "@/features/shift/ShiftSheets";
 import { useLiveQuery } from "@/data/useQuery";
 import { useMembershipOn } from "@/lib/modules";
+import { bookedConflicts, useCoachSeries } from "@/data/coachAvail";
 
 interface O { total?: number; status: string; dateKey: string; createdAt?: { toMillis(): number } | null }
 const dk = (d: string) => d.replaceAll("-", "");
@@ -34,6 +35,10 @@ export default function DashboardPage() {
   }, [tenant, T]);
   const unpaidRs = useLiveQuery<{ total: number; status: string }>(tenant ? query(col(tenant, "restocks"), where("payment.status", "==", "unpaid")) : null, [tenant]);
   const openExp = useLiveQuery<{ amount: number; paid: number; dueDate: string; payee?: string | null; category: string; status: string }>(tenant ? query(col(tenant, "expenses"), where("status", "in", ["unpaid", "partial"])) : null, [tenant]);
+  const coachBk = useLiveQuery<{ coachId: string; date: string; hour: number; hours: number; coachStatus: string }>(tenant ? query(col(tenant, "coachBookings"), where("date", ">=", T), where("date", "<=", isoPlus(T, 14))) : null, [tenant, T]);
+  const coachSeries = useCoachSeries(null), coaches = useLive((s) => s.coaches);
+  const coachOff = coaches.map((c) => ({ c, n: bookedConflicts(coachSeries.rows.filter((x) => x.coachId === c.id), coachBk.rows.filter((b) => b.coachId === c.id && b.coachStatus !== "declined")).length })).filter((x) => x.n && !coachSeries.loading);
+  const coachWait = coachBk.rows.filter((b) => b.coachStatus === "pending").length;
   const drafts = useLiveQuery<{ status: string }>(tenant ? query(col(tenant, "coachPayouts"), where("status", "==", "draft")) : null, [tenant]);
 
   const by = useMemo(() => { const m: Record<string, number> = {}; d?.os14.filter(ok).forEach((o) => { m[o.dateKey] = (m[o.dateKey] ?? 0) + (o.total ?? 0); }); return m; }, [d]);
@@ -56,6 +61,8 @@ export default function DashboardPage() {
     ...(rs.length ? [[false, "local_shipping", `${peso(rs.reduce((s, r) => s + r.total, 0))} owed to suppliers`, `${rs.length} unpaid restock${rs.length > 1 ? "s" : ""}`, "/admin/a_inv"] as [boolean, string, string, string, string]] : []),
     ...(od.length ? [[true, "event_busy", `${peso(od.reduce((s, e) => s + expBalance(e), 0))} in overdue bills`, od.slice(0, 3).map((e) => e.payee ?? e.category).join(", "), "/admin/a_exp"] as [boolean, string, string, string, string]] : []),
     ...(sn.length ? [[false, "event_upcoming", `${sn.length} bill${sn.length > 1 ? "s" : ""} due in ${lead} days, ${peso(sn.reduce((s, e) => s + expBalance(e), 0))}`, sn.slice(0, 3).map((e) => e.payee ?? e.category).join(", "), "/admin/a_exp"] as [boolean, string, string, string, string]] : []),
+    ...coachOff.map(({ c, n }) => [false, "event_busy", `${c.name} is off but has ${n} session${n > 1 ? "s" : ""}`, "Move the sessions or ask the coach to open those hours.", "/admin/a_coach"] as [boolean, string, string, string, string]),
+    ...(coachWait ? [[false, "sports", `${coachWait} coaching request${coachWait > 1 ? "s" : ""} waiting for a coach`, "Coaches accept their own requests. You can approve for them in Coaches › Requests.", "/admin/a_coach"] as [boolean, string, string, string, string]] : []),
     ...(drafts.rows.length ? [[false, "sports", `${drafts.rows.length} coach payout draft${drafts.rows.length > 1 ? "s" : ""} to finalize`, "Finalize them in Coaches so they count as expenses.", "/admin/a_coach"] as [boolean, string, string, string, string]] : []),
     ...(memSoon.length ? [[false, "card_membership", `${memSoon.length} membership${memSoon.length > 1 ? "s" : ""} expiring soon`, memSoon.slice(0, 3).map((c) => c.name).join(", "), "/pos/acct"] as [boolean, string, string, string, string]] : []),
     ...(owe.length ? [[false, "account_balance_wallet", `${peso(owe.reduce((s, c) => s + (c.balance ?? 0), 0))} owed by customers`, `${owe.length} account${owe.length > 1 ? "s" : ""} with a balance`, "/pos/acct"] as [boolean, string, string, string, string]] : []),

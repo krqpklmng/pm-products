@@ -1,7 +1,9 @@
 import { flagStale } from "./reports";
 import { create } from "zustand";
 import { collection, doc, getDocs, onSnapshot, query, serverTimestamp, where, writeBatch, type Unsubscribe, type WriteBatch } from "firebase/firestore";
-import { cleanRef, coachKey, courtCount, hourLabel, isCourtRentalName, isManager, leadOf, lostDocs, noShowPatch, sameRequest, SCHEDULE0, slotIds, type CartLine, type LostDoc, type Schedule } from "@pm/shared";
+import { cleanRef, coachKey, courtCount, hourLabel, isCourtRentalName, isManager, leadOf, lostDocs, noShowPatch, sameRequest, SCHEDULE0, slotIds, type CartLine, type CoachStatus, type LostDoc, type Schedule } from "@pm/shared";
+import { coachCopy, moveResetsCoach } from "./coachBookingsPure";
+import type { AvailSeries } from "@pm/shared";
 import { toast } from "@pm/ui";
 import { auth, db } from "@/firebase/init";
 import { useSession } from "@/stores/session";
@@ -14,6 +16,7 @@ export interface Slot {
   status: "paid" | "charged" | "reserved" | "pending"; product?: string; productId?: string | null; packageId?: string | null; coach?: string | null; coachId?: string | null; coachName?: string | null;
   note?: string | null; orderId?: string | null; orderNo?: string | null; customerName?: string | null; customerId?: string | null; phone?: string; email?: string; source?: string; payPref?: string | null; payRef?: string | null; payTotal?: number | null; payVerifiedAt?: unknown; payVerifiedByName?: string | null; createdAt?: unknown; byName?: string | null;
   noShow?: { at: unknown; by: string; byName: string | null } | null;
+  coachStatus?: CoachStatus; coachAnsweredBy?: string | null; coachAnsweredByName?: string | null;
 }
 interface BK { schedule: Schedule; pub: Record<string, unknown>; days: Record<string, Record<string, Slot>>; pending: Slot[][]; demo?: boolean; /** Demo only: bookingLost docs kept in memory. */ lost?: LostDoc[];
   /** The first settings/public snapshot (or its error) has arrived, so `schedule` is the venue's, not the default. */ pubReady?: boolean }
@@ -82,20 +85,30 @@ export function bkDel(b: WriteBatch, id: string, x: Pick<Slot, "date" | "hour" |
   b.delete(ref(T(), "courtBookings", id)); busyOf(id, x).forEach(([i]) => b.delete(ref(T(), "busy", i)));
 }
 
+/** coachBookings/{group}: the coach-safe copy of one booking. */
+const copyRef = (group: string) => ref(T(), "coachBookings", group);
+export function putCoachCopy(b: WriteBatch, slots: Parameters<typeof coachCopy>[0], payRate: number, group: string) {
+  const c = coachCopy(slots, payRate); if (c) b.set(copyRef(group), { ...c, createdAt: serverTimestamp() });
+}
+const payRateOf = (coachId: string | null | undefined) => useLive.getState().coaches.find((c) => c.id === coachId)?.payRate ?? 0;
+
 /** Sale: each booked court-hour of the order (V1 commit). */
 export function bookingWrites(b: WriteBatch, items: CartLine[], o: { orderId: string; orderNo: string; charged: boolean; customerName: string | null; customerId: string | null }) {
   items.filter((l) => l.booking).forEach((l) => {
-    const k = l.booking!, co = l.modifiers.find((m) => /coach/i.test(m.name) || /coach/i.test(useLive.getState().groups.find((g) => g.id === m.groupId)?.name ?? ""));
-    k.slots.forEach((id, i) => bkPut(b, id, {
-      coachId: k.coachId ?? co?.optionId ?? null, coachName: co?.name ?? null, productId: l.productId, packageId: k.kind === "coaching" ? l.productId : null, date: k.date, hour: k.hour + i, start: k.hour, hours: k.hours, court: k.court,
-      group: k.id, kind: k.kind, status: o.charged ? "charged" : "paid", product: l.name, coach: l.modifiers.map((m) => m.name).join(", ") || null, note: l.note ?? null,
+    const k = l.booking!, co = l.coach, coachId = co?.id ?? k.coachId ?? null;
+    const rows = k.slots.map((id, i) => ({
+      id, coachId, coachName: co?.name ?? null, productId: l.productId, packageId: k.kind === "coaching" ? l.productId : null, date: k.date, hour: k.hour + i, start: k.hour, hours: k.hours, court: k.court,
+      group: k.id, kind: k.kind, status: (o.charged ? "charged" : "paid") as Slot["status"], product: l.name, coach: co?.name ?? (l.modifiers.map((m) => m.name).join(", ") || null), note: l.note ?? null,
+      ...(coachId ? { coachStatus: "accepted" as const, coachAnsweredBy: "staff", coachAnsweredByName: meName() } : {}),
       orderId: o.orderId, orderNo: o.orderNo, customerName: o.customerName, customerId: o.customerId, by: me(), byName: meName(), createdAt: serverTimestamp(),
-    }, true));
+    }));
+    rows.forEach(({ id, ...x }) => bkPut(b, id, x, true));
+    if (coachId) putCoachCopy(b, rows, co?.payRate ?? payRateOf(coachId), k.id);
   });
 }
 /** Void: free the order's court-hours, including any moved since (V1 orderUndo). */
-export function bookingUndo(b: WriteBatch, o: { id: string; items: { booking?: { date: string; hour: number; court: number; coachId?: string | null; slots?: string[] } }[] }) {
-  o.items.forEach((l) => { const k = l.booking; if (!k) return; (k.slots ?? []).forEach((id, i) => bkDel(b, id, { date: k.date, hour: k.hour + i, court: k.court, coachId: k.coachId ?? null })); });
+export function bookingUndo(b: WriteBatch, o: { id: string; items: { booking?: { date: string; hour: number; court: number; coachId?: string | null; slots?: string[]; id?: string } }[] }) {
+  o.items.forEach((l) => { const k = l.booking; if (!k) return; (k.slots ?? []).forEach((id, i) => bkDel(b, id, { date: k.date, hour: k.hour + i, court: k.court, coachId: k.coachId ?? null })); if (k.coachId && k.id) b.delete(copyRef(k.id)); });
   if (!o.items.some((l) => l.booking)) return;
   getDocs(query(collection(db, "companies", T(), "courtBookings"), where("orderId", "==", o.id))).then((s) => {
     if (s.empty) return; const x = writeBatch(db); s.docs.forEach((d) => bkDel(x, d.id, d.data() as Slot)); x.commit().catch(() => {});
@@ -109,17 +122,22 @@ export function reserve(date: string, runs: { court: number; hour: number; hours
   audit(b, `court reserved: ${date}, ${runs.map((r) => `Court ${r.court} ${hourLabel(r.hour)}–${hourLabel(r.hour + r.hours)}`).join("; ")}${name.trim() ? ` (${name.trim()})` : ""}`, null, "booking", "booking", date);
   send(b, "Reservation");
 }
-export function move(L: Slot[], r: { date: string; hour: number; court: number }) {
+export function move(L: Slot[], r: { date: string; hour: number; court: number }, coachSeries: AvailSeries[] = []) {
   const b = writeBatch(db), x = L[0]!;
   L.forEach((s) => bkDel(b, s.id, s));
   flagStale(b, x.date);
-  slotIds(r.date, r.hour, r.court, L.length).forEach((id, i) => { const { id: _id, ...rest } = L[i] ?? x; bkPut(b, id, { ...rest, date: r.date, hour: r.hour + i, start: r.hour, court: r.court, movedAt: serverTimestamp(), movedBy: me() }); });
+  // a coaching booking at a new time goes back to the coach unless those hours confirm automatically
+  const cs = x.coachId ? (x.coachStatus === "pending" ? "pending" : moveResetsCoach({ date: x.date, hour: x.hour, coachId: x.coachId }, { date: r.date, hour: r.hour, coachId: x.coachId }, L.length, coachSeries, false)) : undefined;
+  const moved = slotIds(r.date, r.hour, r.court, L.length).map((id, i) => { const { id: _id, ...rest } = L[i] ?? x; return { ...rest, id, date: r.date, hour: r.hour + i, start: r.hour, court: r.court, ...(cs ? { coachStatus: cs, ...(cs !== x.coachStatus ? { coachAnsweredBy: null, coachAnsweredByName: null } : {}) } : {}) }; });
+  moved.forEach(({ id, ...m }) => bkPut(b, id, { ...m, movedAt: serverTimestamp(), movedBy: me() }));
+  if (x.coachId) putCoachCopy(b, moved, payRateOf(x.coachId), x.group ?? x.id);
   audit(b, `booking moved: Court ${x.court} ${x.date} ${hourLabel(x.hour)} → Court ${r.court} ${r.date} ${hourLabel(r.hour)} (${x.customerName ?? "walk-in"})`, null, "booking", "booking", x.group ?? x.id);
   send(b, "Move");
 }
 export function approve(L: Slot[]) {
-  const b = writeBatch(db), x = L[0]!;
-  L.forEach((s) => b.update(ref(T(), "courtBookings", s.id), { status: "reserved", approvedBy: me(), approvedByName: meName(), approvedAt: serverTimestamp() }));
+  const b = writeBatch(db), x = L[0]!, forCoach = x.coachId && x.coachStatus === "pending";
+  L.forEach((s) => b.update(ref(T(), "courtBookings", s.id), { status: "reserved", approvedBy: me(), approvedByName: meName(), approvedAt: serverTimestamp(), ...(forCoach ? { coachStatus: "accepted", coachAnsweredBy: "staff", coachAnsweredByName: meName(), coachAnsweredAt: serverTimestamp() } : {}) }));
+  if (forCoach) b.set(copyRef(x.group ?? x.id), { coachStatus: "accepted", answeredBy: "staff", answeredByName: meName(), answeredAt: serverTimestamp() }, { merge: true });
   audit(b, `online booking approved: Court ${x.court} ${x.date} ${hourLabel(x.hour)} (${x.customerName})`, null, "booking", "booking", x.group ?? x.id);
   send(b, "Approve");
 }
@@ -158,6 +176,7 @@ export function drop(L: Slot[], kind: "cancelled" | "declined", reason: string |
   if (useBK.getState().demo) return demoDrop(L, docs);
   docs.forEach((d) => b.set(doc(col(T(), "bookingLost")), { ...d, at: serverTimestamp(), by: me(), byName: meName() }));
   L.forEach((s) => bkDel(b, s.id, s));
+  if (x.coachId) { if (kind === "declined") b.set(copyRef(x.group ?? x.id), { coachStatus: "declined", answeredBy: "staff", answeredByName: meName(), answeredAt: serverTimestamp(), declineReason: reason }, { merge: true }); else b.delete(copyRef(x.group ?? x.id)); }
   flagStale(b, x.date);
   audit(b, `${why}: Court ${x.court} ${x.date} ${hourLabel(x.hour)} (${x.customerName ?? "walk-in"})${reason ? `, reason: ${reason}` : ""}`, null, "booking", "booking", x.group ?? x.id);
   send(b, "Booking");

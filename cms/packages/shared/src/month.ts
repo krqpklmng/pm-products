@@ -3,7 +3,6 @@ import { lineShare, storeProfit, streamOf, zeroStreams, type EvCats, type Stream
 import { closureAt, hoursOf, type BlockReason, type Schedule } from "./bookings";
 import { ymAdd } from "./expenses";
 import { isLate, type LostKind } from "./lost";
-import { coachOf } from "./coaches";
 import { salesSplit } from "./pos/salesSplit";
 
 export const MONTH_V = 3;
@@ -114,7 +113,7 @@ export function buildMonth(raw: MonthRaw, now: number): MonthSummary {
       it.qty += l.qty ?? 1; it.sales += a; keys.add(k);
       const di = ((itemF[dd] ??= {})[k] ??= { q: 0, s: 0 }); di.q += l.qty ?? 1; di.s += a; names[k] ??= l.name ?? k;
       if (s === "court") courtN.push(l.name ?? k); else if (s === "store") storeN.push(l.name ?? k);
-      const co = coachOf(l.modifiers, raw.groups ?? []);
+      const co = l.coach;
       if (co) { const c = ((coachF[dd] ??= {})[co.name] ??= { sessions: 0, income: 0 }); c.sessions += l.qty ?? 1; c.income += a; }
     }
     (attF[dd] ??= []).push({ cid: o.customerId ?? null, court: courtN, store: storeN });

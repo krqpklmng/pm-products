@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { serverTimestamp } from "firebase/firestore";
 import { CUSTOMER_SOURCES, LEVELS, LEVEL_HELP, PLAY_PREFS, type Account, type CustomerSource } from "@pm/shared";
 import { useLive } from "@/data/live";
 import { useSession } from "@/stores/session";
@@ -19,6 +20,7 @@ export function AccountForm({ open, account, initialName = "", onClose, onSaved 
   }));
   const role = useSession((s) => s.claims?.r ?? ""), owner = role === "owner" || role === "superadmin";
   const [err, setErr] = useState("");
+  const [mkt, setMkt] = useState(!!account?.marketingOptIn);
   const set = (k: keyof AccountInput, x: string | null) => setV({ ...v, [k]: x });
   function save() {
     const name = (v.name ?? "").trim();
@@ -28,7 +30,9 @@ export function AccountForm({ open, account, initialName = "", onClose, onSaved 
     if (reclubTaken(clean.reclubHandle, account?.id)) return setErr("That Reclub ID is already linked to another account.");
     // a walk-in added at checkout becomes a full account; only the owner may give it a credit limit
     const full = account?.light ? { light: false, ...(owner ? { creditLimit: useLive.getState().settings.defaultCreditLimit ?? 200000 } : {}) } : {};
-    if (account) { updateAccount(account.id, { ...clean, ...full }, account.light ? `walk-in made a full account: ${name}` : undefined); toast("Account saved"); onSaved?.(account.id, name); }
+    // consent changes (e.g. an unsubscribe request) keep when the person last chose
+    const consent = account && mkt !== !!account.marketingOptIn ? { marketingOptIn: mkt, marketingAt: serverTimestamp() } : {};
+    if (account) { updateAccount(account.id, { ...clean, ...full, ...consent }, account.light ? `walk-in made a full account: ${name}` : undefined); toast("Account saved"); onSaved?.(account.id, name); }
     else { const id = createAccount(clean); toast(`${name} added`); onSaved?.(id, name); }
     onClose();
   }
@@ -81,6 +85,12 @@ export function AccountForm({ open, account, initialName = "", onClose, onSaved 
               className={`min-h-10 rounded-full px-3 text-[14px] ${v.source === x ? "bg-ink text-white" : "bg-fill"}`}>{x}</button>)}
           </div>
         </fieldset>
+        {account ? (
+          <label className="flex min-h-11 items-start gap-2.5">
+            <input type="checkbox" className="mt-0.5 size-5 accent-[var(--color-accent)]" checked={mkt} onChange={(e) => setMkt(e.target.checked)} />
+            <span>Marketing emails<span className="block text-[13px] text-muted">Only with the person's own consent. Untick when they ask to stop.</span></span>
+          </label>
+        ) : null}
         {account?.light ? <p className="text-[14px] text-muted">{account.name} was added at checkout. Saving makes this a full account{owner ? " with the default credit limit" : "; the owner sets the credit limit"}.</p> : null}
         {err ? <p role="alert" className="text-sm text-danger">{err}</p> : null}
       </div>

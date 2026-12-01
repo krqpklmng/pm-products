@@ -43,7 +43,7 @@ function SettingsLink({ it, active, side }: { it: SettingsItem; active: boolean;
 }
 
 export function AppShell() {
-  const { claims, license, matrix, now, branding, user, signOut } = useSession();
+  const { claims, license, matrix, now, branding, user, signOut, coachId } = useSession();
   const loc = useLocation();
   const [more, setMore] = useState(false);
   const [gLink, setGLink] = useState(false);
@@ -89,6 +89,7 @@ export function AppShell() {
           })}
         </nav>
         <div className="mt-2 border-t border-line pt-2">
+          {coachId ? <a href={`/${claims?.t}/coach`} title="Coach view" className="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-muted hover:bg-fill"><Icon name="sports" />{collapsed ? null : <span className="truncate text-left text-[14px]">Coach view</span>}</a> : null}
           <button onClick={() => setGLink(true)} title="Google sign-in" className="flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-muted hover:bg-fill">
             <Icon name="link" />{collapsed ? null : <span className="truncate text-left text-[14px]">Google sign-in</span>}
           </button>
@@ -158,6 +159,7 @@ export function AppShell() {
               </div>
             ) : null;
           })}
+          {coachId ? <a href={`/${claims?.t}/coach`} className="flex min-h-11 w-full items-center gap-2.5 rounded-[10px] px-3 text-muted"><Icon name="sports" />Coach view</a> : null}
           <button onClick={() => { setMore(false); setGLink(true); }} className="flex min-h-11 w-full items-center gap-2.5 rounded-[10px] px-3 text-muted"><Icon name="link" />Google sign-in</button>
           <button onClick={() => void signOut()} className="flex min-h-11 w-full items-center gap-2.5 rounded-[10px] px-3 text-muted"><Icon name="logout" />Sign out</button>
         </div>

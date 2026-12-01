@@ -77,7 +77,7 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
   const [v, setV] = useState({
     name: item?.name ?? "", categoryId: item?.categoryId ?? cats[0]?.id ?? "", price: item ? fromCentavos(item.price) : "",
     favorite: !!item?.favorite, available: item?.available !== false, trackStock: !!item?.trackStock, stock: String(item?.stockQty ?? 0), low: String(item?.lowStockThreshold ?? 5),
-    groups: item?.modifierGroupIds ?? [], sortOrder: String(item?.sortOrder ?? ""), isPkg: item?.type === "package",
+    groups: item?.modifierGroupIds ?? [], sortOrder: String(item?.sortOrder ?? ""), isPkg: item?.type === "package", needsCoach: !!item?.needsCoach,
     memberPrice: item?.memberPrice != null ? fromCentavos(item.memberPrice) : "",
   });
   const memOn = useMembershipOn();
@@ -101,7 +101,7 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
         modifierGroupIds: v.isPkg ? [] : v.groups, sortOrder: v.sortOrder.trim() === "" ? null : Number(v.sortOrder),
         searchKeywords: name.toLowerCase().split(/\s+/).filter(Boolean),
         ...(memOn && !item?.membershipPlanId ? { memberPrice: v.memberPrice.trim() === "" ? null : Math.max(0, toCentavos(v.memberPrice) || 0) } : {}),
-        ...(v.isPkg ? { type: "package", components, trackStock: false, stockQty: null } : { type: null, components: null, trackStock: v.trackStock, lowStockThreshold: v.trackStock ? Number(v.low) || 0 : null }),
+        ...(v.isPkg ? { type: "package", components, trackStock: false, stockQty: null, needsCoach: v.needsCoach } : { type: null, components: null, needsCoach: null, trackStock: v.trackStock, lowStockThreshold: v.trackStock ? Number(v.low) || 0 : null }),
         ...(!item ? { stockQty: !v.isPkg && v.trackStock ? Number(v.stock) || 0 : null, sold: false, imageUrl: "" } : {}),
       };
       const id = await save("products", item?.id ?? null, data, `${item ? "item edited" : "item created"}: ${name}`, tenant);
@@ -146,7 +146,11 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
                 </div>
               ))}
               <Button variant="tinted" onClick={() => setComps([...comps, { productId: "", qty: "1", price: "" }])}><Icon name="add" />Add an item</Button>
-              <p className="text-sm text-muted">Each item's price is its share of the package for sales reports. Stock is taken from each item. Options (like coach) come from each item.</p>
+              <p className="text-sm text-muted">Each item's price is its share of the package for sales reports. Stock is taken from each item. Options come from each item.</p>
+              <label className="flex min-h-11 items-start justify-between gap-3 pt-2">
+                <span>Needs a coach<span className="block text-sm text-muted">A coach is picked when booking. Their client price per hour is added to this price, so leave the coach's fee out of the package. Needs a Court Rental item for the hours.</span></span>
+                <input type="checkbox" role="switch" checked={v.needsCoach} onChange={(e) => setV({ ...v, needsCoach: e.target.checked })} className="mt-1 size-6 shrink-0 accent-[var(--color-accent)]" />
+              </label>
             </div>
           </fieldset>
         ) : (

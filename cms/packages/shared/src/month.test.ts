@@ -152,8 +152,8 @@ describe("buildMonth v2", () => {
     expect(s.staff.Jun).toMatchObject({ voids: 1, voidValue: 7000, refunds: 1, refundValue: 7000 });
   });
   it("buildMonth coach income", () => {
-    const o = order({ subtotal: 200000, total: 100000, items: [{ name: "Private lesson", qty: 2, lineTotal: 200000, modifiers: [{ groupId: "g1", optionId: "ben", name: "Ben" }] }] });
-    const d = buildMonth(raw({ groups: [{ id: "g1", name: "Coach" }], orders: [o] }), NOW).days["05"]!;
+    const o = order({ subtotal: 200000, total: 100000, items: [{ name: "Private lesson", qty: 2, lineTotal: 200000, coach: { id: "ben", name: "Ben", clientRate: 50000, payRate: 30000, hours: 1 } }] });
+    const d = buildMonth(raw({ orders: [o] }), NOW).days["05"]!;
     expect(d.coach).toEqual({ Ben: { sessions: 2, income: 100000 } });
   });
 });

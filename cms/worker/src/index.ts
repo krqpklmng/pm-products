@@ -4,6 +4,7 @@ import { firebaseUsage } from "./google/monitoring";
 import { handleUsageReport, handleUsageSync } from "./routes/usage";
 import { parseServiceAccount } from "./google/serviceAccount";
 import { handleClaimsRefresh, handleStaffCreate, handleStaffUpdate } from "./routes/staff";
+import { handleCoachCreate, handleCoachInvite, handleCoachLink, handleCoachUpdate } from "./routes/coaches";
 import { handleSessionClaim, handleSessionRelease } from "./routes/sessions";
 import { handleLicenseApply, handleTenantBootstrap } from "./routes/license";
 import { reclub } from "./routes/reclub";
@@ -80,6 +81,10 @@ async function route(env: Env, req: Request, url: URL, H: Record<string, string>
   const routes: Record<string, (c: ReturnType<typeof makeProductCtx>, u: ProductUser, b: any) => Promise<Result>> = {
     "/staff/create": handleStaffCreate,
     "/staff/update": handleStaffUpdate,
+    "/coach/create": handleCoachCreate,
+    "/coach/invite": handleCoachInvite,
+    "/coach/link": handleCoachLink,
+    "/coach/update": handleCoachUpdate,
     "/sessions/claim": handleSessionClaim,
     "/sessions/release": handleSessionRelease,
   };

@@ -12,6 +12,7 @@ import { useTabLevel } from "@/lib/useTab";
 import { fromCentavos, toCentavos } from "@/lib/money";
 import { AdminPage, SectionTitle } from "./AdminPage";
 import { BookingPageSettings } from "./BookingPageSettings";
+import { JoinPageSettings } from "./JoinPageSettings";
 
 /** Shrinks an uploaded QR image to a small PNG data URL so it can live in settings (no Storage needed). */
 async function qrDataUrl(file: File): Promise<string> {
@@ -75,6 +76,7 @@ export default function GeneralPage() {
         </Card>
       </section>
       <BookingPageSettings readOnly={ro || !isManager(role)} />
+      <JoinPageSettings readOnly={ro || !isManager(role)} />
       <section>
         <SectionTitle>Receipt and payments</SectionTitle>
         <Card className="space-y-4 p-5">

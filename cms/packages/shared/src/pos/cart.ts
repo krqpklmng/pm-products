@@ -11,6 +11,8 @@ export interface MenuItem {
   id: string; name: string; categoryId: string; price: number;
   type?: "package"; components?: PackageComponent[];
   modifierGroupIds?: string[];
+  /** coaching package: a coach is picked when booking; the coach's client price is added per hour */
+  needsCoach?: boolean;
   trackStock?: boolean; stockQty?: number | null; lowStockThreshold?: number | null;
   available?: boolean; active?: boolean; favorite?: boolean; sortOrder?: number;
   imageUrl?: string; searchKeywords?: string[];
@@ -31,8 +33,11 @@ export interface CartLine extends PricedLine {
   srp?: number; memberId?: string;
   /** court time this line books (V1 shape): slots = court-hour doc ids */
   booking?: LineBooking;
+  /** coach of a coaching line, with both rates at the time of sale */
+  coach?: LineCoach;
 }
-export interface LineBooking { id: string; date: string; hour: number; hours: number; court: number; auto?: boolean; kind: "rental" | "coaching"; coachId?: string | null; slots: string[]; packageId?: string }
+export interface LineCoach { id: string; name: string; clientRate: number; payRate: number; hours: number }
+export interface LineBooking { id: string; date: string; hour: number; hours: number; court: number; auto?: boolean; kind: "rental" | "coaching"; coachId?: string | null; coachStatus?: "pending" | "accepted" | "declined"; slots: string[]; packageId?: string }
 
 const rid = () => crypto.randomUUID().replace(/-/g, "").slice(0, 8);
 

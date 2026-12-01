@@ -6,6 +6,7 @@ export * from "./shift";
 export * from "./pin";
 export * from "./accounts";
 export * from "./merge";
+export * from "./signup";
 export * from "./membership";
 export * from "./loyalty";
 export * from "./openplay";

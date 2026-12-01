@@ -17,7 +17,7 @@ export async function handleStaffCreate(ctx: ProductCtx, user: ProductUser, b: C
   const tenant = user.tenant;
   const mirror = await ctx.getMirror(tenant);
   if (!mirror || moduleState(mirror, "core", Date.now()) !== "active") return fail(403, "license_inactive");
-  const active = (await ctx.listStaff(tenant)).filter((s) => s.active).length;
+  const active = (await ctx.listStaff(tenant)).filter((s) => s.active && s.role !== "coach").length;
   if (active >= mirror.limits.staff) return fail(409, "staff_limit", { limit: mirror.limits.staff });
   let uid: string;
   try {
@@ -49,7 +49,7 @@ export async function handleStaffUpdate(ctx: ProductCtx, user: ProductUser, b: U
   if (!mirror) return fail(403, "license_inactive");
   const active = b.active ?? cur.active;
   if (active && !cur.active) {
-    const n = (await ctx.listStaff(tenant)).filter((s) => s.active).length;
+    const n = (await ctx.listStaff(tenant)).filter((s) => s.active && s.role !== "coach").length;
     if (n >= mirror.limits.staff) return fail(409, "staff_limit", { limit: mirror.limits.staff });
   }
   await ctx.writeStaff(tenant, b.uid, { role, active, ...(b.name ? { name: b.name } : {}), updatedBy: user.uid, updatedAt: Date.now() });

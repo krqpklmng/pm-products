@@ -18,12 +18,14 @@ interface SessionState {
   license: LicenseMirror | null;
   matrix: Matrix | undefined;
   branding: Branding;
+  /** coach profile linked to this login (staff/{uid}.coachId); undefined while loading */
+  coachId: string | null | undefined;
   now: number;
   signOut: () => Promise<void>;
 }
 
 export const useSession = create<SessionState>(() => ({
-  loading: true, user: null, claims: null, platformOwner: false, license: null, matrix: undefined, branding: {},
+  loading: true, user: null, claims: null, platformOwner: false, license: null, matrix: undefined, branding: {}, coachId: undefined,
   now: Date.now(),
   signOut: () => signOut(auth),
 }));
@@ -41,7 +43,7 @@ export function startSession() {
     // Firestore restarts open listeners without a login, which fails with "insufficient permissions": close them first.
     const prev = useSession.getState().user;
     if (prev && prev.uid !== user?.uid) runSignOutHooks();
-    if (!user) return useSession.setState({ loading: false, user: null, claims: null, platformOwner: false, license: null, matrix: undefined, branding: {} });
+    if (!user) return useSession.setState({ loading: false, user: null, claims: null, platformOwner: false, license: null, matrix: undefined, branding: {}, coachId: undefined });
     const res = await user.getIdTokenResult();
     const c = res.claims as unknown as Partial<Claims> & { pa?: boolean };
     const claims = c.t && c.r && c.m ? ({ t: c.t, r: c.r, lv: c.lv ?? 0, m: c.m, lim: c.lim ?? { courts: 0 } } as Claims) : null;
@@ -55,8 +57,8 @@ export function startSession() {
         return;
       } catch { /* tenant not activated yet or not staff: fall through to "not activated" screen */ }
     }
-    useSession.setState({ loading: false, user, claims, platformOwner: c.pa === true });
-    if (!claims) return;
+    useSession.setState({ loading: false, user, claims, platformOwner: c.pa === true, coachId: undefined });
+    if (!claims) return useSession.setState({ coachId: null });
     const t = claims.t;
     unsubs.push(
       onSnapshot(companyDoc(t, "license", "current"), (s) => {
@@ -68,6 +70,7 @@ export function startSession() {
         }
       }),
       onSnapshot(companyDoc(t, "settings", "permissions"), (s) => useSession.setState({ matrix: (s.data()?.matrix as Matrix) ?? undefined }), () => {}),
+      onSnapshot(companyDoc(t, "staff", user.uid), (s) => useSession.setState({ coachId: (s.data()?.coachId as string | undefined) ?? null }), () => useSession.setState({ coachId: null })),
       onSnapshot(companyDoc(t, "settings", "branding"), (s) => useSession.setState({ branding: (s.data() as Branding) ?? {} }), () => {}),
     );
   });

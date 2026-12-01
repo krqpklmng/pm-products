@@ -1,4 +1,4 @@
-import { doc, getDocs, getDocsFromCache, increment, query, serverTimestamp, where, writeBatch } from "firebase/firestore";
+import { arrayUnion, doc, getDocs, getDocsFromCache, increment, query, serverTimestamp, where, writeBatch } from "firebase/firestore";
 import { allocateSettlement, peso, type Account, type CustomerSource } from "@pm/shared";
 import { auth, db } from "@/firebase/init";
 import { toast } from "@pm/ui";
@@ -39,6 +39,23 @@ export function updateAccount(id: string, v: Partial<Account>, summary?: string)
   b.update(ref(T(), "customers", id), { ...v, updatedAt: serverTimestamp() });
   if (summary) audit(b, summary, null, "customer", "customer", id);
   send(b, "Account");
+}
+
+/** A cashier says the sign-up `s` is the same person as `keep`; a manager merges them from Accounts. */
+export function markSameAs(s: Account, keep: Account) {
+  const b = writeBatch(db);
+  b.update(ref(T(), "customers", s.id), { sameAs: keep.id, updatedAt: serverTimestamp() });
+  audit(b, `marked as the same person: ${s.name} and ${keep.name}`, null, "customer", "customer", s.id);
+  send(b, "Account");
+  useLive.setState((st) => ({ customers: st.customers.map((c) => (c.id === s.id ? { ...c, sameAs: keep.id } : c)) }));
+}
+
+/** Two accounts are different people: the same-person hint stops showing for them. */
+export function markNotSame(a: Account, other: Account) {
+  const b = writeBatch(db);
+  b.update(ref(T(), "customers", a.id), { notSameAs: arrayUnion(other.id), ...(a.sameAs === other.id ? { sameAs: null } : {}), updatedAt: serverTimestamp() });
+  send(b, "Account");
+  useLive.setState((st) => ({ customers: st.customers.map((c) => (c.id === a.id ? { ...c, notSameAs: [...(c.notSameAs ?? []), other.id], ...(a.sameAs === other.id ? { sameAs: null } : {}) } : c)) }));
 }
 
 export function deleteAccount(c: Account) {

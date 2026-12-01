@@ -19,8 +19,13 @@ service cloud.firestore {
     // module gates (V1 users pass: they have no claims)
     function has(c, mod)  { return !claimUser(c) || mod in request.auth.token.m; }
     function live(c, mod) { return !claimUser(c) || (mod in request.auth.token.m && request.time.toMillis() < request.auth.token.m[mod] * 1000); }
-    function R(c, mod)    { return isStaff(c) && has(c, mod); }   // may read
-    function W(c, mod)    { return isStaff(c) && live(c, mod); }  // may write
+    // crew = staff who run the venue; a role-coach login only reaches its own coach data (below)
+    function isCrew(c)    { return isStaff(c) && role(c) != 'coach'; }
+    function R(c, mod)    { return isCrew(c) && has(c, mod); }   // may read
+    function W(c, mod)    { return isCrew(c) && live(c, mod); }  // may write
+    // the coach profile linked to this login (staff/{uid}.coachId), or null
+    function coachIdOf(c) { return isStaff(c) && exists(staffPath(c)) ? get(staffPath(c)).data.get('coachId', null) : null; }
+    function myCoach(c, id) { return id != null && coachIdOf(c) == id && live(c, 'coaches'); }
     // any of the four modules that unlock a tab of the Analytics page
     function anyAn(c)     { return has(c, 'analytics') || has(c, 'ownerAnalytics') || has(c, 'investor') || has(c, 'growth'); }
     // who owns what: the owner, or admins when the owner allows it in Venue facts
@@ -35,6 +40,25 @@ service cloud.firestore {
         || ('publicBooking' in get(licPath(c)).data.modules
             && request.time.toMillis() < get(licPath(c)).data.modules.publicBooking.expiresAt
             && get(licPath(c)).data.status != 'suspended');
+    }
+
+    // public first-visit sign-up (/{c}/join): create-only walk-in accounts, when the venue turned the page on
+    function joinOn(c) {
+      let p = /databases/$(database)/documents/companies/$(c)/settings/public;
+      return exists(p) && get(p).data.get('join', {}).get('on', false) == true;
+    }
+    function optStr(d, k, max) { return d.get(k, null) == null || (d[k] is string && d[k].size() <= max); }
+    function signupCreate(c) {
+      let d = request.resource.data;
+      return joinOn(c)
+        && d.keys().hasOnly(['name', 'nickname', 'phone', 'email', 'reclubHandle', 'duprId', 'level', 'pref', 'source', 'signup', 'light', 'balance', 'creditLimit', 'active', 'marketingOptIn', 'marketingAt', 'createdAt', 'updatedAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && optStr(d, 'nickname', 40) && optStr(d, 'phone', 20) && optStr(d, 'email', 120) && optStr(d, 'reclubHandle', 40) && optStr(d, 'duprId', 20) && optStr(d, 'source', 40)
+        && (d.get('level', null) == null || d.level in ['Beginner', 'Novice', 'Low Intermediate', 'High Intermediate', 'Advanced'])
+        && d.pref in ['same', 'near', 'any']
+        && d.signup == true && d.light == true && d.active == true && d.balance == 0 && d.creditLimit == 0
+        && d.marketingOptIn is bool && ((d.marketingOptIn == false && d.get('marketingAt', null) == null) || (d.marketingOptIn == true && d.marketingAt == request.time))
+        && d.createdAt == request.time && d.updatedAt == request.time;
     }
 
     match /companies/{c} {
@@ -79,7 +103,7 @@ service cloud.firestore {
       }
       match /daily/{id}          { allow read: if R(c, 'core'); allow create, update: if W(c, 'core'); }
       match /counters/{id}       { allow read: if R(c, 'core'); allow write: if W(c, 'core'); }
-      match /customers/{id}      { allow read: if R(c, 'core'); allow create: if W(c, 'core');
+      match /customers/{id}      { allow read: if R(c, 'core'); allow create: if W(c, 'core') || signupCreate(c);
                                    allow update: if W(c, 'core') && (isOwner(c) || !('creditLimit' in request.resource.data.diff(resource.data).affectedKeys()));
                                    allow delete: if isAdmin(c) && live(c, 'core'); }
       match /shifts/{id}         { allow read: if R(c, 'core'); allow create: if W(c, 'core'); allow update: if W(c, 'core') && resource.data.status == 'open'; allow delete: if isSuper(c); }
@@ -113,6 +137,52 @@ service cloud.firestore {
       match /expenses/{id}          { allow read: if isAdmin(c) && has(c, 'expenses'); allow create, update: if isAdmin(c) && live(c, 'expenses'); allow delete: if isSuper(c); }
       match /expensePayments/{id}   { allow read: if R(c, 'expenses') || R(c, 'core'); allow create, update: if isAdmin(c) && live(c, 'expenses'); allow delete: if isSuper(c); }
       match /recurringExpenses/{id} { allow read: if isAdmin(c) && has(c, 'expenses'); allow write: if isAdmin(c) && live(c, 'expenses'); }
+      // ---- coaches: profiles, availability, public copy, coach-safe booking and earning copies ----
+      match /coaches/{id} {
+        allow read: if R(c, 'coaches') || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create, delete: if false;   // the Worker creates coaches (coach limit)
+        allow update: if isAdmin(c) && live(c, 'coaches') && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'email', 'active']);
+      }
+      match /coachAvailability/{id} {
+        allow read: if R(c, 'coaches') || myCoach(c, resource.data.coachId);
+        allow create: if (isAdmin(c) && live(c, 'coaches')) || myCoach(c, request.resource.data.coachId);
+        allow update: if (isAdmin(c) && live(c, 'coaches')) || (myCoach(c, resource.data.coachId) && request.resource.data.coachId == resource.data.coachId);
+        allow delete: if (isAdmin(c) && live(c, 'coaches')) || myCoach(c, resource.data.coachId);
+      }
+      match /coachPublic/{id} {
+        allow read: if true;
+        allow write: if isAdmin(c) && live(c, 'coaches');
+        // a coach only keeps their schedules in step; name, price and bookable are the venue's
+        allow create: if myCoach(c, id) && request.resource.data.keys().hasOnly(['series', 'updatedAt']);
+        allow update: if myCoach(c, id) && only(['series', 'updatedAt']);
+      }
+      function coachCopyKeys() { return ['coachId', 'date', 'hour', 'hours', 'court', 'slots', 'product', 'clientName', 'note', 'coachStatus', 'answeredBy', 'answeredByName', 'answeredAt', 'declineReason', 'payRate', 'createdAt']; }
+      match /coachBookings/{id} {
+        allow read: if R(c, 'bookings') || myCoach(c, resource.data.coachId);
+        allow create: if W(c, 'bookings') || (
+          publicBookingOn(c)
+          && request.resource.data.keys().hasOnly(coachCopyKeys())
+          && request.resource.data.coachStatus in ['pending', 'accepted']
+          && request.resource.data.payRate == 0
+          && request.resource.data.coachId is string
+          // tied to a real request in the same batch
+          && request.resource.data.slots is list && request.resource.data.slots.size() > 0
+          && existsAfter(/databases/$(database)/documents/companies/$(c)/courtBookings/$(request.resource.data.slots[0]))
+          && getAfter(/databases/$(database)/documents/companies/$(c)/courtBookings/$(request.resource.data.slots[0])).data.get('coachId', null) == request.resource.data.coachId
+          && getAfter(/databases/$(database)/documents/companies/$(c)/courtBookings/$(request.resource.data.slots[0])).data.get('group', null) == id
+        );
+        allow update: if W(c, 'bookings') || (
+          myCoach(c, resource.data.coachId)
+          && resource.data.coachStatus == 'pending'
+          && request.resource.data.coachStatus in ['accepted', 'declined']
+          && only(['coachStatus', 'answeredBy', 'answeredByName', 'answeredAt', 'declineReason'])
+        );
+        allow delete: if W(c, 'bookings');
+      }
+      match /coachEarnings/{id} {
+        allow read: if (isAdmin(c) && has(c, 'coaches')) || myCoach(c, resource.data.coachId);
+        allow write: if isAdmin(c) && live(c, 'coaches');
+      }
       match /coachPayouts/{id}      { allow read: if isAdmin(c) && has(c, 'coaches'); allow create, update: if isAdmin(c) && live(c, 'coaches'); allow delete: if isSuper(c); }
 
       // ---- investor module (owner enters; admins read costs; owners-only data behind seesOwners) ----
@@ -178,6 +248,11 @@ service cloud.firestore {
       // ---- bookings (one doc per court-hour {date}_{HH}_c{court}) ----
       match /courtBookings/{id} {
         allow read, update, delete: if R(c, 'bookings') && live(c, 'bookings');
+        // the booked coach answers their own pending request (accept or decline); the booking itself stays for staff
+        allow update: if myCoach(c, resource.data.get('coachId', null))
+          && resource.data.get('coachStatus', null) == 'pending'
+          && request.resource.data.coachStatus in ['accepted', 'declined']
+          && only(['coachStatus', 'coachAnsweredBy', 'coachAnsweredByName', 'coachAnsweredAt']);
         allow create: if W(c, 'bookings') || (
           publicBookingOn(c)
           && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}_c[0-9]+$')

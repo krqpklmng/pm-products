@@ -105,6 +105,7 @@ function ProductCard({ client, product }: { client: ClientDoc; product: Product 
             <span>Staff <b className="num">{s.limits.staff}</b></span>
             <span>Courts <b className="num">{s.limits.courts}</b></span>
             <span>Devices at once <b className="num">{s.limits.devices}</b></span>
+            <span>Coaches <b className="num">{s.limits.coaches ?? 3}</b></span>
             <button className="font-semibold text-accent" onClick={() => setSheet("limits")}>Edit limits</button>
             <span className="flex-1" />
             <Button variant="tinted" onClick={() => setSheet("add")}><Icon name="add" />Add module</Button>
@@ -241,15 +242,15 @@ function RenewSheet({ open, onClose, product, sub, initial, onSave }: { open: bo
 }
 
 function LimitsSheet({ open, onClose, limits, onSave }: { open: boolean; onClose: () => void; limits: Limits; onSave: (l: Limits) => Promise<void> }) {
-  const [v, setV] = useState<Record<keyof Limits, string> | null>(null);
-  const cur = v ?? { staff: String(limits.staff), courts: String(limits.courts), devices: String(limits.devices) };
-  const n = (k: keyof Limits) => Math.max(1, parseInt(cur[k] || "0", 10) || 0);
+  const [v, setV] = useState<Record<keyof Required<Limits>, string> | null>(null);
+  const cur = v ?? { staff: String(limits.staff), courts: String(limits.courts), devices: String(limits.devices), coaches: String(limits.coaches ?? 3) };
+  const n = (k: keyof Required<Limits>) => Math.max(1, parseInt(cur[k] || "0", 10) || 0);
   const close = () => { setV(null); onClose(); };
   return (
-    <Sheet open={open} onClose={close} title="Edit limits" footer={<><Button variant="plain" onClick={close}>Cancel</Button><Button onClick={async () => { await onSave({ staff: n("staff"), courts: n("courts"), devices: n("devices") }); close(); }}>Save limits</Button></>}>
+    <Sheet open={open} onClose={close} title="Edit limits" footer={<><Button variant="plain" onClick={close}>Cancel</Button><Button onClick={async () => { await onSave({ staff: n("staff"), courts: n("courts"), devices: n("devices"), coaches: Math.max(0, parseInt(cur.coaches || "0", 10) || 0) }); close(); }}>Save limits</Button></>}>
       <div className="grid gap-4 sm:grid-cols-3">
-        {(["staff", "courts", "devices"] as const).map((k) => (
-          <Field key={k} label={k === "staff" ? "Staff logins" : k === "courts" ? "Courts" : "Devices at once"} inputMode="numeric" value={cur[k]} onChange={(e) => setV({ ...cur, [k]: e.target.value.replace(/\D/g, "") })} />
+        {(["staff", "courts", "devices", "coaches"] as const).map((k) => (
+          <Field key={k} label={k === "staff" ? "Staff logins" : k === "courts" ? "Courts" : k === "coaches" ? "Coaches" : "Devices at once"} inputMode="numeric" value={cur[k]} onChange={(e) => setV({ ...cur, [k]: e.target.value.replace(/\D/g, "") })} />
         ))}
       </div>
       <p className="mt-3 text-sm text-muted">Lowering a limit doesn't remove existing staff or courts. It stops new ones from being added.</p>

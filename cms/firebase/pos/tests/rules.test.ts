@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc, type Firestore } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from "firebase/firestore";
 
 const T = "pkl", FAR = 9_000_000_000;
 let env: RulesTestEnvironment;
@@ -86,5 +86,125 @@ describe("Investor module rules", () => {
     const db = env.authenticatedContext("u-x", { t: T, r: "owner", m: { core: FAR, investor: 1 } }).firestore() as unknown as Firestore;
     await assertFails(setDoc(d(db, "assets/a3"), { y: 2 }));
     await assertSucceeds(getDoc(d(db, "assets/a1")));
+  });
+});
+
+describe("Public sign-up page rules", () => {
+  const ok = () => ({ name: "Juan Dela Cruz", nickname: null, phone: "0917 123 4567", email: null, reclubHandle: null, duprId: null, level: "Novice", pref: "near", source: "Friend",
+    signup: true, light: true, balance: 0, creditLimit: 0, active: true, marketingOptIn: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  const anon = () => env.unauthenticatedContext().firestore() as unknown as Firestore;
+  const turnOn = (on: boolean) => env.withSecurityRulesDisabled(async (ctx) => { await setDoc(d(ctx.firestore() as unknown as Firestore, "settings/public"), { join: { on } }); });
+
+  it("anyone can sign up when the page is on", async () => {
+    await turnOn(true);
+    await assertSucceeds(setDoc(d(anon(), "customers/s1"), ok()));
+    await assertSucceeds(setDoc(d(anon(), "customers/s2"), { ...ok(), marketingOptIn: true, marketingAt: serverTimestamp() }));
+  });
+  it("not when the page is off or missing", async () => {
+    await assertFails(setDoc(d(anon(), "customers/s1"), ok()));
+    await turnOn(false);
+    await assertFails(setDoc(d(anon(), "customers/s1"), ok()));
+  });
+  it("cannot give itself credit, a balance, extra fields, or consent without a time", async () => {
+    await turnOn(true);
+    await assertFails(setDoc(d(anon(), "customers/s1"), { ...ok(), creditLimit: 500000 }));
+    await assertFails(setDoc(d(anon(), "customers/s1"), { ...ok(), balance: -1000 }));
+    await assertFails(setDoc(d(anon(), "customers/s1"), { ...ok(), light: false }));
+    await assertFails(setDoc(d(anon(), "customers/s1"), { ...ok(), isMember: true }));
+    await assertFails(setDoc(d(anon(), "customers/s1"), { ...ok(), marketingOptIn: true }));
+    await assertFails(setDoc(d(anon(), "customers/s1"), { ...ok(), level: "Pro" }));
+    await assertFails(setDoc(d(anon(), "customers/s1"), { ...ok(), name: "" }));
+  });
+  it("the public can't read, change or delete accounts", async () => {
+    await turnOn(true);
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(d(ctx.firestore() as unknown as Firestore, "customers/c1"), { name: "Ana", balance: 0 }); });
+    await assertFails(getDoc(d(anon(), "customers/c1")));
+    await assertFails(updateDoc(d(anon(), "customers/c1"), { name: "x" }));
+    await assertFails(deleteDoc(d(anon(), "customers/c1")));
+  });
+});
+
+describe("Coach rules", () => {
+  const MODS = ["core", "coaches", "bookings", "publicBooking"];
+  const coach = () => as("coach", MODS);
+  const anon = () => env.unauthenticatedContext().firestore() as unknown as Firestore;
+  const copy = (over: Record<string, unknown> = {}) => ({ coachId: "m", date: "2026-12-09", hour: 7, hours: 1, court: 2, slots: ["2026-12-09_07_c2"], product: "Private lesson", clientName: "Paolo", note: null,
+    coachStatus: "pending", answeredBy: null, answeredByName: null, answeredAt: null, payRate: 0, createdAt: serverTimestamp(), ...over });
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      await setDoc(d(db, "staff/u-coach"), { role: "coach", active: true, coachId: "m" });
+      await setDoc(d(db, "coaches/m"), { name: "Coach Migs", uid: "u-coach", email: "m@x.co", active: true, bookable: true, clientRate: 100000, payRate: 70000 });
+      await setDoc(d(db, "coaches/r"), { name: "Coach Ria", uid: "u-other", active: true });
+      await setDoc(d(db, "orders/o1"), { total: 1 }); await setDoc(d(db, "customers/c1"), { name: "Ana" }); await setDoc(d(db, "coachPayouts/p1"), { coachId: "m" });
+      await setDoc(d(db, "courtBookings/2026-12-09_07_c2"), { coachId: "m", coachStatus: "pending", status: "pending", price: 140000, phone: "0917" });
+      await setDoc(d(db, "busy/2026-12-09_07_c2"), { date: "2026-12-09", hour: 7, court: 2 });
+      await setDoc(d(db, "busy/2026-12-09_07_km"), { date: "2026-12-09", hour: 7, coachId: "m" });
+      await setDoc(d(db, "coachBookings/g1"), copy());
+      await setDoc(d(db, "coachBookings/g9"), copy({ coachId: "r" }));
+      await setDoc(d(db, "coachBookings/g2"), copy({ coachStatus: "accepted" }));
+      await setDoc(d(db, "settings/main"), { venueName: "PKL" });
+    });
+  });
+  it("a coach login cannot read orders, customers, payouts or court bookings", async () => {
+    for (const p of ["orders/o1", "customers/c1", "coachPayouts/p1", "courtBookings/2026-12-09_07_c2", "settings/main"]) await assertFails(getDoc(d(coach(), p)));
+  });
+  it("a coach reads own profile and own booking copies only", async () => {
+    await assertSucceeds(getDoc(d(coach(), "coaches/m")));
+    await assertFails(getDoc(d(coach(), "coaches/r")));
+    await assertSucceeds(getDoc(d(coach(), "coachBookings/g1")));
+    await assertFails(getDoc(d(coach(), "coachBookings/g9")));
+  });
+  it("a coach writes own availability only", async () => {
+    const s = { coachId: "m", days: [1], ranges: [{ from: 6, to: 10 }], autoAccept: true, start: "2026-12-07", end: null, exceptions: {} };
+    await assertSucceeds(setDoc(d(coach(), "coachAvailability/s1"), s));
+    await assertFails(setDoc(d(coach(), "coachAvailability/s2"), { ...s, coachId: "r" }));
+    await assertSucceeds(setDoc(d(coach(), "coachPublic/m"), { series: [], updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(d(coach(), "coachPublic/r"), { series: [] }));
+    await assertFails(setDoc(d(coach(), "coachPublic/m"), { series: [], bookable: true, clientRate: 1 }, { merge: true }));
+  });
+  it("a coach can't change their own rates", async () => {
+    await assertFails(updateDoc(d(coach(), "coaches/m"), { payRate: 90000 }));
+  });
+  it("a coach accepts own pending request once", async () => {
+    await assertSucceeds(updateDoc(d(coach(), "coachBookings/g1"), { coachStatus: "accepted", answeredBy: "u-coach", answeredByName: "Coach Migs", answeredAt: serverTimestamp() }));
+    await assertFails(updateDoc(d(coach(), "coachBookings/g2"), { coachStatus: "declined" }));
+    await assertFails(updateDoc(d(coach(), "coachBookings/g1"), { payRate: 70000 }));
+    await assertSucceeds(updateDoc(d(coach(), "courtBookings/2026-12-09_07_c2"), { coachStatus: "accepted", coachAnsweredBy: "u-coach" }));
+    await assertFails(updateDoc(d(coach(), "courtBookings/2026-12-09_07_c2"), { status: "reserved" }));
+  });
+  it("a coach can't edit price or other fields of a court booking", async () => {
+    await assertFails(updateDoc(d(coach(), "courtBookings/2026-12-09_07_c2"), { coachStatus: "accepted", price: 0 }));
+  });
+  it("a coach declines: marks own pending booking and copy declined in one batch; the booking stays", async () => {
+    const db = coach(), b = writeBatch(db);
+    b.update(d(db, "courtBookings/2026-12-09_07_c2"), { coachStatus: "declined", coachAnsweredBy: "u-coach", coachAnsweredByName: "Coach Migs", coachAnsweredAt: serverTimestamp() });
+    b.update(d(db, "coachBookings/g1"), { coachStatus: "declined", answeredBy: "u-coach", answeredByName: "Coach Migs", answeredAt: serverTimestamp(), declineReason: null });
+    await assertSucceeds(b.commit());
+  });
+  it("a coach can't delete bookings or free held hours", async () => {
+    await assertFails(deleteDoc(d(coach(), "courtBookings/2026-12-09_07_c2")));
+    await assertFails(deleteDoc(d(coach(), "busy/2026-12-09_07_km")));
+    await assertFails(deleteDoc(d(coach(), "busy/2026-12-09_07_c2")));
+  });
+  it("public creates a coach copy only with the exact keys, pending or accepted, and no pay", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(d(ctx.firestore() as unknown as Firestore, "license/current"), { modules: { publicBooking: { expiresAt: FAR * 1000 } }, status: "active" }); });
+    const db = anon(), b = writeBatch(db);
+    b.set(d(db, "courtBookings/2026-12-09_10_c2"), { date: "2026-12-09", hour: 10, court: 2, group: "g3", kind: "coaching", coachId: "m", status: "pending", source: "online", customerName: "Paolo", phone: "0917 123 4567", email: "" });
+    b.set(d(db, "busy/2026-12-09_10_c2"), { date: "2026-12-09", hour: 10, court: 2 });
+    b.set(d(db, "coachBookings/g3"), copy({ hour: 10, slots: ["2026-12-09_10_c2"] }));
+    await assertSucceeds(b.commit());
+    await assertFails(setDoc(d(anon(), "coachBookings/g7"), copy({ slots: ["2026-12-09_11_c2"] })));
+    await assertFails(setDoc(d(anon(), "coachBookings/g4"), { ...copy(), price: 140000 }));
+    await assertFails(setDoc(d(anon(), "coachBookings/g5"), copy({ payRate: 70000 })));
+    await assertFails(setDoc(d(anon(), "coachBookings/g6"), copy({ coachStatus: "declined" })));
+  });
+  it("the same coach-hour can't be held twice", async () => {
+    await assertFails(setDoc(d(anon(), "busy/2026-12-09_07_km"), { date: "2026-12-09", hour: 7, coachId: "m" }));
+  });
+  it("cashier still works the venue; owner reads coaches", async () => {
+    await assertSucceeds(getDoc(d(as("cashier", MODS), "orders/o1")));
+    await assertSucceeds(getDoc(d(as("owner", MODS), "coaches/r")));
+    await assertFails(getDoc(d(as("cashier", MODS), "coachPayouts/p1")));
   });
 });

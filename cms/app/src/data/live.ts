@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { collection, doc, onSnapshot, query, where, type Unsubscribe } from "firebase/firestore";
-import type { Account, Category, MenuItem, ModifierGroup, PinDoc, OrderDoc } from "@pm/shared";
+import type { Account, CoachProfile, Category, MenuItem, ModifierGroup, PinDoc, OrderDoc } from "@pm/shared";
 import { db } from "@/firebase/init";
 import { onSignedOut } from "@/lib/signOutHooks";
 
@@ -35,13 +35,15 @@ interface Live {
   shiftDues: { method: string; amount: number }[]; shiftRestockPay: { amount: number }[]; shiftExpensePay: { amount: number }[];
   /** Ledger moves of this shift's drawer cash */
   shiftMoves: { from: string | null; to: string | null; amount: number; fee?: number; status: string }[];
+  /** coach profiles (crew with the Coaches module) */
+  coaches: CoachProfile[];
   staffName: string; ready: { menu: boolean; shift: boolean };
   error: string | null;
 }
 export const useLive = create<Live>(() => ({
   tenant: null, categories: [], products: [], groups: [], settings: {}, pin: null, shift: null, shiftOrders: [], pending: 0,
   customers: [], shiftSettlements: [], shiftReversals: [], memberLast: 0, shiftDues: [], shiftRestockPay: [], shiftExpensePay: [], shiftMoves: [],
-  staffName: "", ready: { menu: false, shift: false }, error: null,
+  coaches: [], staffName: "", ready: { menu: false, shift: false }, error: null,
 }));
 
 export const DEFAULT_PRESETS: DiscountPreset[] = [{ id: "snr", label: "Senior/PWD 20%", type: "percent", value: 20, active: true }];
@@ -79,6 +81,9 @@ export function startLive(tenant: string, uid: string) {
       useLive.setState({ customers: s.docs.map((d) => ({ ...(d.data() as Account), id: d.id })).filter((c) => c.active !== false).sort((a, b) => (b.balance ?? 0) - (a.balance ?? 0) || a.name.localeCompare(b.name)) });
     }, () => {}),
     onSnapshot(ref(tenant, "counters", "members"), (s) => useLive.setState((st) => ({ memberLast: Math.max(st.memberLast, (s.data()?.last as number) ?? 0) })), () => {}),
+    onSnapshot(col(tenant, "coaches"), (s) => {
+      useLive.setState({ coaches: s.docs.map((d) => ({ ...(d.data() as Omit<CoachProfile, "id">), id: d.id, uid: (d.data().uid as string | null) ?? null })).sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)) });
+    }, () => {}),
     onSnapshot(ref(tenant, "staff", uid), (s) => useLive.setState({ staffName: (s.data()?.name as string) ?? "" }), () => {}),
     onSnapshot(query(col(tenant, "shifts"), where("status", "==", "open")), (s) => {
       const d = s.docs[0];

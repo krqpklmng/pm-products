@@ -7,6 +7,7 @@ import { ensureAccount, payOpenPlay, removeManual, voucherInfo, type VoucherChec
 import { useMembershipOn } from "@/lib/modules";
 import { fromCentavos, toCentavos } from "@/lib/money";
 import { Avatar } from "./Avatar";
+import { SameAsHint } from "@/features/accounts/SameAsHint";
 
 type M = "cash" | "gcash_maya" | "voucher" | "credit";
 const TILES: Record<M, [string, string, string]> = {
@@ -106,7 +107,7 @@ export function OpPaySheet({ player, session, onClose }: { player: RcPlayer; ses
           <span className="ml-auto truncate font-medium">{acct ? acct.name : <span className="text-accent">New account will be created</span>}</span>
           {acct ? <button className="min-h-11 px-2 text-[15px] font-medium text-link" onClick={() => setAcct(null)}>Change</button> : null}
         </div>
-        {acct ? null : (
+        {acct ? <div className="border-t border-line p-2 empty:hidden"><SameAsHint account={acct} onUse={(id) => setAcct(useLive.getState().customers.find((c) => c.id === id) ?? null)} /></div> : (
           <div className="border-t border-line">
             <label className="flex min-h-12 items-center gap-3 px-3">
               <Icon name="search" className="text-muted" />

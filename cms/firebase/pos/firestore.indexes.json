@@ -1,6 +1,8 @@
 {
   "indexes": [
-    { "collectionGroup": "stockMovements", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "productId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] }
+    { "collectionGroup": "stockMovements", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "productId", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "coachBookings", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "coachId", "order": "ASCENDING" }, { "fieldPath": "date", "order": "ASCENDING" } ] },
+    { "collectionGroup": "coachBookings", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "coachStatus", "order": "ASCENDING" }, { "fieldPath": "date", "order": "ASCENDING" } ] }
   ],
   "fieldOverrides": []
 }

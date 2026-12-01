@@ -24,10 +24,10 @@ export default function StaffPage() {
   const limit = useSession((s) => s.license?.limits.staff);
   const staff = useLiveQuery<Staff>(col(tenant, "staff"), [tenant]);
   const [edit, setEdit] = useState<(Staff & { id: string }) | "new" | null>(null);
-  const active = staff.rows.filter((s) => s.active).length;
+  const active = staff.rows.filter((s) => s.active && s.role !== "coach").length;
   const list = [...staff.rows].sort((a, b) => Number(b.active) - Number(a.active) || (a.name ?? "").localeCompare(b.name ?? ""));
   return (
-    <AdminPage readOnly={ro} intro={<>Staff sign in with venue code <b className="text-ink">{tenant}</b>, their username and password.{limit ? <> {active} of {limit} logins in use.</> : null}</>}>
+    <AdminPage readOnly={ro} intro={<>Staff sign in with venue code <b className="text-ink">{tenant}</b>, their username and password.{limit ? <> {active} of {limit} logins in use.</> : null} Coach logins are added in Coaches and don't count here.</>}>
       {ro ? null : <div className="flex justify-end"><Button onClick={() => setEdit("new")} disabled={!!limit && active >= limit}><Icon name="person_add" />Add staff</Button></div>}
       {staff.error ? <p className="text-danger">{staff.error}</p> : null}
       <Card className="divide-y divide-border overflow-hidden">
@@ -50,7 +50,7 @@ function StaffSheet({ staff, ro, myRole, isMe, onClose }: { staff: (Staff & { id
   const [role, setRole] = useState(staff?.role ?? "cashier");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const roles = ROLES.filter(([r]) => r !== "superadmin" || myRole === "superadmin");
+  const roles = ROLES.filter(([r]) => r !== "coach" && (r !== "superadmin" || myRole === "superadmin"));
   async function run(body: Record<string, unknown>, path: string, ok: string) {
     setBusy(true);
     try { await api(path, body); toast(ok); onClose(); } catch (e) { toast(msg(e), "error"); } finally { setBusy(false); }
