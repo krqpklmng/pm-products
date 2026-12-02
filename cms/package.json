@@ -15,7 +15,9 @@
     "usage:sync": "node --env-file=.env.usage scripts/sync-claude-usage.mjs",
     "usage:preview": "node scripts/sync-claude-usage.mjs --preview",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test:manual": "vitest run scripts/manual"
+    "test:manual": "vitest run scripts/manual",
+    "manual:check": "node scripts/manual/run-check.mjs",
+    "manual:helpmap": "node scripts/manual/run-check.mjs --helpmap"
   },
   "engines": {
     "node": ">=22"
