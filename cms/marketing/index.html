@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PickleManage · Court management system for pickleball venues</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <meta name="description" content="Sales records, open play, queuing with TV display, court bookings and Smart Insights in one system for pickleball venues. Setup and staff training included.">
 <meta property="og:title" content="PickleManage · Run your courts. Know your numbers.">
 <meta property="og:description" content="Sales records, open play, queuing, bookings and Smart Insights for pickleball venues.">
@@ -30,7 +31,7 @@ a{color:inherit}
 .ico{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:background .15s,transform .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;border:1px solid transparent;cursor:pointer;white-space:nowrap;transition:background .15s,transform .15s}
 .btn.main{background:var(--accent);color:#fff}
 .btn.main:hover{background:var(--accent-dk)}
 .btn.ghost{border-color:rgba(17,24,39,.16);background:#fff;color:var(--text)}
@@ -41,8 +42,8 @@ a{color:inherit}
 /* header */
 .top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.9);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em;text-decoration:none;font-size:18px}
-.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#fff}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em;text-decoration:none;font-size:18px;white-space:nowrap}
+.logo{width:34px;height:34px;display:block}
 .top nav{display:flex;gap:26px;font-size:15px;color:var(--muted)}
 .top nav a{text-decoration:none}
 .top nav a:hover{color:var(--text)}
@@ -249,7 +250,7 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="PickleManage home"><span class="logo"><svg class="ico"><use href="#i-paddle"/></svg></span>PickleManage</a>
+    <a class="brand" href="#top" aria-label="PickleManage CMS home"><img class="logo" src="logo.svg" width="34" height="34" alt="">PickleManage CMS</a>
     <nav aria-label="Sections"><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
     <a class="btn main sm" href="#demo"><span class="long">Book a free demo</span><span class="short">Free demo</span></a>
   </div>
@@ -261,7 +262,7 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;
   <div class="wrap">
     <a class="pill" href="#pricing"><b>FOUNDING PARTNERS</b>First 5 courts get 50% off</a>
     <h1><span class="ln">Run your courts.</span> <em class="ln">Know your numbers.</em></h1>
-    <p class="sub">PickleManage is the court management system for pickleball venues. Cashier, open play, queuing, court bookings and Smart Insights in one place. Wala nang clipboard, notebook at Excel na hinahabol tuwing gabi.</p>
+    <p class="sub">PickleManage is the court management system for pickleball venues. Cashier, open play, queuing, court bookings and Smart Insights in one place. No more clipboards, notebooks and late nights fixing spreadsheets.</p>
     <div class="ctas">
       <a class="btn main lg" href="#demo">Book a free demo <svg class="ico"><use href="#i-arrow"/></svg></a>
       <a class="btn ghost lg" href="#features">See what it does</a>
@@ -287,7 +288,7 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;
   <div class="wrap">
     <ul>
       <li><svg class="ico"><use href="#i-trophy"/></svg><span><b>Built on the court</b>By a player and tournament organizer</span></li>
-      <li><svg class="ico"><use href="#i-tv"/></svg><span><b>TV queue display</b>Players see their next game. Less "kuya, sino na?"</span></li>
+      <li><svg class="ico"><use href="#i-tv"/></svg><span><b>TV queue display</b>Players see their next game. No more "who's up next?"</span></li>
       <li><svg class="ico"><use href="#i-phone"/></svg><span><b>No app to install</b>Runs in the browser on any device</span></li>
       <li><svg class="ico"><use href="#i-shield"/></svg><span><b>Every peso on record</b>By shift, by cashier, by day</span></li>
     </ul>
@@ -299,7 +300,7 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;
   <div class="wrap center">
     <p class="eyebrow">Features</p>
     <h2>Everything a busy court needs, in one system</h2>
-    <p class="lead">Modular and customizable. Turn on what you need, set your own prices, levels and schedules. Hindi mo kailangang gamitin lahat, pero nandiyan kapag kailangan mo na.</p>
+    <p class="lead">Modular and customizable. Turn on what you need, set your own prices, levels and schedules. You don't have to use everything, but it's there when you need it.</p>
   </div>
   <div class="wrap">
     <div class="groups">
@@ -343,14 +344,14 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;
       <div class="copy">
         <p class="eyebrow">Open play night</p>
         <h3>Know who paid before they step on the court</h3>
-        <p>Your Reclub list comes in. Staff check players in, collect payment and move them straight into the queue. Kita agad kung sino pa ang hindi bayad.</p>
+        <p>Your Reclub list comes in. Staff check players in, collect payment and move them straight into the queue. You see right away who hasn't paid.</p>
         <ul>
           <li><svg class="ico"><use href="#i-check"/></svg>Listed, paid, checked-in and unpaid counts at a glance</li>
           <li><svg class="ico"><use href="#i-check"/></svg>"Settle first" flag on unpaid players</li>
           <li><svg class="ico"><use href="#i-check"/></svg>GCash and Maya payments with reference numbers</li>
         </ul>
       </div>
-      <figure><div class="frame crop"><img src="shots/openplay.png" width="2880" height="1800" loading="lazy" alt="Open Play screen: 14 listed, 9 paid, 8 checked in, 1 unpaid, with check-in list"></div><figcaption>Open Play screen, sample data</figcaption></figure>
+      <figure><div class="frame crop"><img src="shots/openplay.png" width="2880" height="1800" loading="lazy" alt="Open Play screen: 36 listed, 30 paid, 29 checked in, 1 unpaid, with check-in list"></div><figcaption>Open Play screen, sample data</figcaption></figure>
     </div>
 
     <div class="show flip">
@@ -402,10 +403,10 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;
   <div class="wrap center">
     <p class="eyebrow">Smart Insights</p>
     <h2>Your system tells you what to do next</h2>
-    <p class="lead">Every sale, booking and game your staff already record becomes a report. No extra encoding. Hindi lang totals: it points out what needs attention today.</p>
+    <p class="lead">Every sale, booking and game your staff already record becomes a report. No extra data entry. It goes beyond totals and points out what needs attention today.</p>
   </div>
   <div class="wrap">
-    <figure style="margin-top:44px"><div class="frame"><div class="bar"><i></i><i></i><i></i><span>Analytics · Today</span></div><img src="shots/insights.png" width="2880" height="1800" loading="lazy" alt="Analytics screen with today's sales of ₱14,240 split by payment, and a 'What I'm seeing right now' panel listing actions"></div><figcaption>Smart Insights, sample data</figcaption></figure>
+    <figure style="margin-top:44px"><div class="frame"><div class="bar"><i></i><i></i><i></i><span>Analytics · Today</span></div><img src="shots/insights.png" width="2880" height="1800" loading="lazy" alt="Analytics screen with today's sales of ₱12,820 split by payment, and a 'What I'm seeing right now' panel listing actions"></div><figcaption>Smart Insights, sample data</figcaption></figure>
     <div class="qs">
       <div class="q"><b>Which hours should cost more?</b><span>Court use by weekday and hour shows your peak and dead hours.</span></div>
       <div class="q"><b>How much demand am I turning away?</b><span>Turned-away players, late cancels and no-shows, each with a peso value.</span></div>
@@ -422,7 +423,7 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;
   <div class="wrap center">
     <p class="eyebrow">Works everywhere</p>
     <h2>Counter PC, staff phone, venue TV</h2>
-    <p class="lead">No app to install and no special hardware. Gamitin mo kung ano ang meron ka na.</p>
+    <p class="lead">No app to install and no special hardware. Use the devices you already have.</p>
   </div>
   <div class="wrap">
     <div class="trio">
@@ -437,7 +438,7 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;
 <section class="block">
   <div class="wrap center">
     <p class="eyebrow">Before and after</p>
-    <h2>Dati vs. ngayon</h2>
+    <h2>Then vs. now</h2>
     <p class="lead">Same staff, same courts. Less guesswork.</p>
   </div>
   <div class="wrap">
@@ -546,6 +547,8 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;
           <li><svg class="ico"><use href="#i-check"/></svg>Owner and investor views</li>
           <li><svg class="ico"><use href="#i-check"/></svg>Ledger: drawer, GCash, bank, petty cash</li>
           <li><svg class="ico"><use href="#i-check"/></svg>Reimbursements</li>
+          <li><svg class="ico"><use href="#i-check"/></svg>Shift scheduling</li>
+          <li><svg class="ico"><use href="#i-check"/></svg>Coach availability with Android app</li>
         </ul>
         <a class="btn ghost" href="#demo">Book a free demo</a>
       </div>
@@ -597,7 +600,7 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;
   <div class="wrap">
     <div class="final">
       <h2>Let's set it up with your court</h2>
-      <p>Free hands-on demo with your court's name, courts and rates. Try the sales record, run a queue and see the numbers yourself. Walang bayad, walang pressure.</p>
+      <p>Free hands-on demo with your court's name, courts and rates. Try the sales record, run a queue and see the numbers yourself. Free, with no pressure to sign up.</p>
       <div data-intake data-product="cms" data-theme="light" style="margin:32px auto 0;text-align:left"></div>
     </div>
   </div>
@@ -607,7 +610,7 @@ footer .fine{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;
 <footer>
   <div class="wrap">
     <div>
-      <a class="brand" href="#top"><span class="logo"><svg class="ico"><use href="#i-paddle"/></svg></span>PickleManage</a>
+      <a class="brand" href="#top"><img class="logo" src="logo.svg" width="34" height="34" alt="">PickleManage CMS</a>
       <p style="margin-top:12px;max-width:40ch">Court management for pickleball venues.</p>
     </div>
     <div>

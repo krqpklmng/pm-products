@@ -148,7 +148,7 @@ export function AppShell() {
       </nav>
       <Sheet open={more} onClose={() => setMore(false)} title="Menu">
         <div className="space-y-4">
-          {([["pos", "Point of sale"], ["admin", "Admin"], ["settings", "Settings"]] as const).map(([g, label]) => {
+          {([["pos", "Front desk"], ["admin", "Admin"], ["settings", "Settings"]] as const).map(([g, label]) => {
             const rows: NavItem[] = g === "settings" ? settingsItems : items.filter((i) => i.group === g);
             return rows.length ? (
               <div key={g}>

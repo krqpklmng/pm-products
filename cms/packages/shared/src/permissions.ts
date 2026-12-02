@@ -13,7 +13,7 @@ export const roleName = (r: string) => ROLES.find((x) => x[0] === r)?.[1] ?? (r 
 
 /** [key, label, Material Symbols icon] */
 export const POS_TABS = [
-  ["pos", "Point of Sale", "point_of_sale"],
+  ["pos", "Sales Record", "point_of_sale"],
   ["op", "Open Play", "sports_tennis"],
   ["qu", "Queuing", "format_list_numbered"],
   ["bk", "Court Bookings", "calendar_month"],
