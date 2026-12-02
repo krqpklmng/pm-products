@@ -24,7 +24,7 @@ export function PaymentsPage() {
       <input type="month" aria-label="Month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="min-h-11 rounded-[var(--radius-field)] bg-fill px-3 outline-none ring-accent focus:ring-2" />
       <Button variant="tinted" disabled={!pays.rows.length} onClick={() => downloadCsv(`payments-${month}.csv`, [["Date", "Client", "Product", "Amount (PHP)", "Method", "Reference", "Notes"], ...pays.rows.map((p) => [fmtDate(p.date), cname(p.clientId), p.productId, (p.amountCentavos / 100).toFixed(2), p.method, p.reference ?? "", p.notes ?? ""])])}><Icon name="download" />Export CSV</Button>
     </>}>
-      {pays.error ? <p className="mb-4 text-danger">{pays.error.includes("index") ? "This list needs a Firestore index. Deploy firebase/licensing indexes (see SETUP.md)." : pays.error}</p> : null}
+      {pays.error ? <p className="mb-4 text-danger">{pays.error.includes("index") ? "This list needs a Firestore index. Deploy firebase/licensing indexes (see docs/CMS.md)." : pays.error}</p> : null}
       <p className="mb-4 text-muted">{pays.rows.length} payments, <span className="font-semibold text-ink num">{peso(total)}</span> this month.</p>
       {pays.rows.length === 0 && !pays.loading ? <Empty icon="payments" title="No payments this month">Record payments from a client's page.</Empty> : (
         <Card className="divide-y divide-border overflow-hidden">
