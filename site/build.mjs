@@ -1,6 +1,7 @@
 // Builds picklemanage.app into site/dist:
 //   site/public/*      -> /
 //   cms/marketing/**   -> /cms   (CMS marketing page; netlify.toml is skipped)
+//   atmos/marketing/** -> /atmos (ATMOS marketing page)
 // Run from anywhere: node site/build.mjs
 import { rmSync, mkdirSync, cpSync } from 'node:fs';
 import { resolve, dirname, basename } from 'node:path';
@@ -17,4 +18,5 @@ cpSync(resolve(here, '..', 'cms', 'marketing'), resolve(dist, 'cms'), {
   recursive: true,
   filter: (src) => !skip.has(basename(src)),
 });
+cpSync(resolve(here, '..', 'atmos', 'marketing'), resolve(dist, 'atmos'), { recursive: true });
 console.log('site built ->', dist);

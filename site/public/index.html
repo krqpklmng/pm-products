@@ -3,29 +3,256 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PickleManage</title>
-<meta name="description" content="PickleManage — software for pickleball venues and tournaments.">
+<title>PickleManage · Software for pickleball venues and events</title>
+<meta name="description" content="PickleManage makes software for pickleball in the Philippines. CMS runs the courts you open every day. ATMOS runs the tournaments you host.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" type="image/svg+xml" href="/pm-icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/intake.css">
 <style>
-  :root { color-scheme: light dark; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; }
-  main { max-width: 32rem; padding: 2rem; text-align: center; }
-  h1 { font-size: 2rem; margin: 0 0 .5rem; }
-  p { color: #94a3b8; margin: 0 0 2rem; line-height: 1.5; }
-  nav { display: grid; gap: .75rem; }
-  a { display: block; padding: .9rem 1rem; border: 1px solid #334155; border-radius: .6rem; color: inherit; text-decoration: none; }
-  a:hover, a:focus-visible { border-color: #22c55e; outline: none; }
-  small { display: block; color: #94a3b8; margin-top: .2rem; }
+:root{--g:#15803D;--gd:#116a32;--ink:#111827;--tx:#374151;--mu:#5B6472;--bg:#F6F7F5;--line:rgba(17,24,39,.08);--dk:#0D1411;--sig:#6CC144}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font-family:Inter,-apple-system,system-ui,sans-serif;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--g)}
+:focus-visible{outline:3px solid rgba(21,128,61,.45);outline-offset:2px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 32px}
+h1,h2,h3{margin:0;letter-spacing:-.03em}
+p{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:600;font-size:16px;text-decoration:none}
+.btn-g{background:var(--g);color:#fff}.btn-g:hover{background:var(--gd)}
+.btn-o{border:1px solid rgba(17,24,39,.18);color:var(--ink)}.btn-o:hover{border-color:rgba(17,24,39,.36)}
+.btn-s{background:var(--sig);color:var(--dk)}.btn-s:hover{background:#7fd257}
+.btn-od{border:1px solid rgba(255,255,255,.22);color:#E8EEE9}.btn-od:hover{border-color:rgba(255,255,255,.44)}
+
+.top{border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:10}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:72px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-size:18px;font-weight:600;letter-spacing:-.02em}
+.brand img{width:32px;height:32px}
+.nav{display:flex;gap:28px;font-size:15px;font-weight:500}
+.nav a{color:var(--tx);text-decoration:none}.nav a:hover{color:var(--ink)}
+.top .btn{min-height:44px}
+
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center;padding-top:88px;padding-bottom:96px}
+.hero h1{font-size:64px;line-height:1.02;font-weight:800;letter-spacing:-.04em}
+.hero .lede{font-size:19px;line-height:1.55;color:#4B5563;max-width:34em;margin-top:24px}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.hero .fine{font-size:14px;color:var(--mu);margin-top:20px}
+.orbit{display:flex;justify-content:center}
+.orbit svg{width:100%;max-width:440px;height:auto}
+.spin-a{transform-origin:240px 240px;animation:spin 60s linear infinite}
+.spin-b{transform-origin:240px 240px;animation:spin 38s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin-a,.spin-b{animation:none}}
+
+section.block{padding:96px 0}
+.head{max-width:640px;display:flex;flex-direction:column;gap:12px;margin-bottom:40px}
+.head h2{font-size:40px;font-weight:800;line-height:1.1}
+.head p{font-size:18px;line-height:1.55;color:#4B5563}
+
+.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.prod{border-radius:24px;padding:36px;display:flex;flex-direction:column;gap:22px}
+.prod.cms{background:var(--bg);border:1px solid var(--line)}
+.prod.atm{background:var(--dk);color:#E8EEE9}
+.prod .id{display:flex;align-items:center;gap:14px}
+.prod .id img{width:56px;height:56px}
+.prod .nm{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.prod.atm .nm{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;letter-spacing:.12em}
+.prod .full{font-size:14px;color:var(--mu)}
+.prod.atm .full{color:#8C9A91}
+.prod .say{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.prod.atm .say{color:#fff}
+.prod ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:16px;line-height:1.45;color:var(--tx)}
+.prod.atm ul{color:#C9D2CC}
+.prod li{padding-left:18px;position:relative}
+.prod li:before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--g)}
+.prod.atm li:before{background:var(--sig)}
+.shot{margin:0;border-radius:14px;overflow:hidden;border:1px solid rgba(17,24,39,.1);background:#fff}
+.prod.atm .shot{border-color:rgba(255,255,255,.1);background:var(--dk)}
+.shot figcaption{font-size:13px;color:var(--mu);padding:10px 14px;border-top:1px solid var(--line);background:#fff}
+.prod.atm .shot figcaption{color:#8C9A91;border-color:rgba(255,255,255,.08);background:#101814}
+.prod .ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:auto}
+
+.why{background:var(--bg)}
+.why .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+.why h3{font-size:20px;font-weight:700;letter-spacing:-.01em;margin-bottom:10px}
+.why p{font-size:16px;line-height:1.6;color:#4B5563}
+
+.story .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+.story h2{font-size:40px;font-weight:800;line-height:1.1;margin-bottom:16px}
+.story p{font-size:18px;line-height:1.6;color:#4B5563}
+.events h3{font-size:14px;font-weight:600;color:var(--mu);letter-spacing:0;margin-bottom:4px}
+.events ul{margin:0;padding:0;list-style:none}
+.events li{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);font-size:17px}
+.events li b{font-weight:600}
+.events li span{color:var(--mu)}
+
+.demo .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;align-items:start;border-top:1px solid var(--line);padding-top:96px}
+.demo h2{font-size:40px;font-weight:800;line-height:1.1;margin-bottom:14px}
+.demo p{font-size:18px;line-height:1.55;color:#4B5563}
+.demo .fine{font-size:15px;color:var(--mu);margin-top:14px}
+
+footer{border-top:1px solid var(--line);padding:40px 0}
+footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:14px;color:var(--mu)}
+footer .me{display:flex;align-items:center;gap:10px}
+footer .me img{width:24px;height:24px}
+footer nav{display:flex;gap:24px;flex-wrap:wrap}
+footer nav a{color:var(--tx);text-decoration:none}footer nav a:hover{color:var(--ink)}
+
+@media (max-width:900px){
+  .wrap{padding:0 20px}
+  .nav{display:none}
+  .hero .wrap{grid-template-columns:1fr;padding-top:56px;padding-bottom:64px;gap:32px}
+  .hero h1{font-size:44px}
+  .orbit svg{max-width:300px}
+  section.block{padding:64px 0}
+  .head h2,.story h2,.demo h2{font-size:32px}
+  .products,.why .cols,.story .wrap,.demo .wrap{grid-template-columns:1fr}
+  .prod{padding:24px}
+  .demo .wrap{padding-top:64px;gap:32px}
+}
+@media (max-width:420px){.top .btn{padding:0 14px;font-size:15px}.brand span{display:none}}
 </style>
 </head>
 <body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/pm-icon.svg" alt=""><span>PickleManage</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#products">Products</a>
+      <a href="#why">Why PickleManage</a>
+      <a href="#story">Our story</a>
+      <a href="#signin">Sign in</a>
+    </nav>
+    <a class="btn btn-g" href="#demo">Book a free demo</a>
+  </div>
+</header>
+
 <main>
-  <h1>PickleManage</h1>
-  <p>Software for pickleball venues and tournaments. Our full website is coming soon.</p>
-  <nav>
-    <a href="/cms/"><strong>CMS — Court Management System</strong><small>See what CMS does</small></a>
-    <a href="https://cms.picklemanage.app"><strong>Sign in to CMS</strong><small>For venues</small></a>
-    <a href="https://atmos.picklemanage.app"><strong>ATMOS</strong><small>Automated Tournament Management and Operations System</small></a>
-  </nav>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Run the venue.<br>Run the event.<br>Enjoy the game.</h1>
+      <p class="lede">Software for pickleball venues and events in the Philippines. CMS runs the courts you open every day. ATMOS runs the tournaments you host.</p>
+      <div class="ctas">
+        <a class="btn btn-g" href="#demo">Book a free demo</a>
+        <a class="btn btn-o" href="#products">Compare CMS and ATMOS</a>
+      </div>
+      <p class="fine">Runs in the browser on phones, tablets, PCs and TVs. Setup and training included.</p>
+    </div>
+    <div class="orbit">
+      <svg viewBox="0 0 480 480" role="img" aria-label="The PickleManage orbit: your venue at the centre, with CMS, ATMOS and a pickleball in orbit">
+        <circle cx="240" cy="240" r="220" fill="none" stroke="#15803D" stroke-width="3"/>
+        <circle cx="240" cy="240" r="160" fill="none" stroke="#15803D" stroke-opacity=".35" stroke-width="2"/>
+        <circle cx="240" cy="240" r="100" fill="none" stroke="#15803D" stroke-opacity=".22" stroke-width="2"/>
+        <circle cx="240" cy="240" r="26" fill="#15803D"/>
+        <text x="240" y="290" text-anchor="middle" font-family="Inter, sans-serif" font-size="14" font-weight="600" fill="#111827">Your venue</text>
+        <g class="spin-a">
+          <circle cx="84.4" cy="84.4" r="34" fill="#15803D" stroke="#fff" stroke-width="8"/>
+          <g fill="#fff"><circle cx="84.4" cy="84.4" r="5"/><circle cx="70" cy="70" r="5"/><circle cx="98.8" cy="98.8" r="5"/><circle cx="70" cy="98.8" r="5"/><circle cx="98.8" cy="70" r="5"/></g>
+        </g>
+        <g class="spin-b">
+          <circle cx="378.6" cy="160" r="22" fill="#15803D" stroke="#fff" stroke-width="6"/>
+          <text x="378.6" y="165" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#fff">CMS</text>
+          <circle cx="171.6" cy="334" r="26" fill="#0D1411" stroke="#fff" stroke-width="6"/>
+          <text x="171.6" y="339" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#6CC144">ATMOS</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="products">
+  <div class="wrap">
+    <div class="head">
+      <h2>Two products, one orbit</h2>
+      <p>CMS is for every day at one venue. ATMOS is for one event, wherever it happens. Use one, or both.</p>
+    </div>
+    <div class="products">
+      <article class="prod cms">
+        <div class="id"><img src="/cms-icon.svg" alt=""><div><div class="nm">CMS</div><div class="full">Court Management System</div></div></div>
+        <p class="say">For venue owners. Every court, every peso, one screen.</p>
+        <ul>
+          <li>Sales tracking for drinks, rentals and packages, with cash, GCash and Maya</li>
+          <li>Court bookings from one link, with staff approval</li>
+          <li>Open play check-in, a fair queue and a TV everyone can follow</li>
+          <li>Shifts, expenses, ledger and Smart Insights</li>
+        </ul>
+        <figure class="shot"><img src="/cms/shots/queue.png" width="2880" height="1800" loading="lazy" alt="CMS queue screen with four courts and the player list"><figcaption>Queue, sample data</figcaption></figure>
+        <div class="ctas"><a class="btn btn-g" href="/cms/">See CMS</a><a class="btn btn-o" href="https://cms.picklemanage.app">Sign in to CMS</a></div>
+      </article>
+      <article class="prod atm">
+        <div class="id"><img src="/atmos-mark.svg" alt=""><div><div class="nm">ATMOS</div><div class="full">Automated Tournament Management and Operations System</div></div></div>
+        <p class="say">For organizers. Every court, every match, one control room.</p>
+        <ul>
+          <li>Participants, check-in, categories and pools</li>
+          <li>Queue and courts, with a schedule players open on their phones</li>
+          <li>Umpire phones that send scores live</li>
+          <li>Playoffs, leaderboard, venue TV, OBS overlays and sponsors</li>
+        </ul>
+        <figure class="shot"><img src="/atmos/shots/venue-tv.png" width="1920" height="1080" loading="lazy" alt="ATMOS venue TV with four courts in play and the Up next list"><figcaption>Venue TV, sample data</figcaption></figure>
+        <div class="ctas"><a class="btn btn-s" href="/atmos/">See ATMOS</a><a class="btn btn-od" href="https://atmos.picklemanage.app/login.html">Sign in to ATMOS</a></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="block why" id="why">
+  <div class="wrap">
+    <div class="head"><h2>Built for how pickleball runs here</h2></div>
+    <div class="cols">
+      <div><h3>Made for local venues</h3><p>Open play stacks, walk-ins, Reclub lists, GCash and pesos. Built for how venues here run, not translated from somewhere else.</p></div>
+      <div><h3>Exact money</h3><p>Cash, GCash and charges match at shift close. No more checking screenshots in the group chat.</p></div>
+      <div><h3>A calm floor</h3><p>The TV shows who's next. Nobody has to ask, and nobody argues about turns.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block story" id="story">
+  <div class="wrap">
+    <div>
+      <h2>Built on the court</h2>
+      <p>Made by a player and tournament organizer. PickleManage started as Google Sheets for DUPR games and tournaments. The same court-side thinking now runs venues with CMS and events with ATMOS.</p>
+    </div>
+    <div class="events">
+      <h3>Events that ran on ATMOS</h3>
+      <ul>
+        <li><b>MPO Cup 2026</b><span>Club cup</span></li>
+        <li><b>72nd ANMSEC Dink and Mine</b><span>Team tournament</span></li>
+        <li><b>DUPR Series at PKL Box</b><span>DUPR games</span></li>
+        <li><b>CCPC Team Tournament</b><span>Team tournament</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="block demo" id="demo">
+  <div class="wrap">
+    <div>
+      <h2>See it with your own courts</h2>
+      <p>Tell us about your venue or your next event. We'll set up a free demo with your courts, rates or categories, and show you around.</p>
+      <p class="fine">Setup and staff training are included when you sign up.</p>
+    </div>
+    <div data-intake data-product="cms" data-theme="light"></div>
+  </div>
+</section>
 </main>
+
+<footer id="signin">
+  <div class="wrap">
+    <div class="me"><img src="/pm-icon.svg" alt=""><span>© 2026 PickleManage</span></div>
+    <nav aria-label="Footer">
+      <a href="/cms/">CMS</a>
+      <a href="/atmos/">ATMOS</a>
+      <a href="https://cms.picklemanage.app">Sign in to CMS</a>
+      <a href="https://atmos.picklemanage.app/login.html">Sign in to ATMOS</a>
+    </nav>
+  </div>
+</footer>
+<script type="module" src="/intake.js"></script>
 </body>
 </html>

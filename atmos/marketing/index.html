@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATMOS · Tournament software for pickleball events · PickleManage</title>
+<meta name="description" content="ATMOS runs pickleball events: check-in, pools, queue and courts, umpire phones, playoffs, venue TV and livestream overlays.">
+<meta name="theme-color" content="#0D1411">
+<link rel="icon" type="image/svg+xml" href="/atmos-icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/intake.css">
+<style>
+:root{--ink:#0D1411;--ink2:#131C17;--ink3:#1A2620;--deep:#101814;--sig:#6CC144;--sig2:#9FD47F;--tx:#E8EEE9;--tx2:#C9D2CC;--mu:#A9B5AD;--dim:#8C9A91;--line:rgba(255,255,255,.08)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font-family:Inter,-apple-system,system-ui,sans-serif;color:var(--tx);background:var(--ink);-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--sig2)}
+:focus-visible{outline:3px solid rgba(108,193,68,.55);outline-offset:2px}
+h1,h2,h3{margin:0;font-family:'Space Grotesk',Inter,sans-serif;color:#fff}
+p{margin:0}
+.wrap{max-width:1160px;margin:0 auto;padding:0 32px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:600;font-size:16px;text-decoration:none}
+.btn-s{background:var(--sig);color:var(--ink)}.btn-s:hover{background:#7fd257}
+.btn-o{border:1px solid rgba(255,255,255,.2);color:var(--tx)}.btn-o:hover{border-color:rgba(255,255,255,.4)}
+
+.top{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--ink);z-index:10}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:72px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--tx);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;letter-spacing:.18em}
+.brand img{width:36px;height:36px}
+.nav{display:flex;gap:28px;font-size:15px;font-weight:500}
+.nav a{color:var(--tx2);text-decoration:none}.nav a:hover{color:#fff}
+.top .btn{min-height:44px}
+
+.hero{position:relative;overflow:hidden}
+.rings{position:absolute;right:-12%;top:-30%;width:900px;opacity:.5;pointer-events:none}
+.hero .wrap{position:relative;padding-top:88px;padding-bottom:72px}
+.eyebrow{font-size:14px;font-weight:600;color:var(--sig2)}
+.hero h1{font-size:68px;line-height:1;font-weight:700;letter-spacing:-.02em;margin-top:22px}
+.hero .lede{font-size:19px;line-height:1.55;color:var(--mu);max-width:36em;margin-top:22px}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.hero figure{margin:48px 0 0}
+
+figure.shot{margin:0}
+figure.shot img{border-radius:16px;border:1px solid var(--line)}
+figure.shot figcaption{font-size:13px;color:var(--dim);margin-top:10px}
+
+.facts{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;padding-top:28px;padding-bottom:28px;font-size:15px}
+.facts b{color:#fff;font-weight:600;display:block}
+.facts span{color:var(--dim)}
+
+section.block{padding:96px 0}
+.deep{background:var(--deep)}
+.head{max-width:680px;display:flex;flex-direction:column;gap:12px;margin-bottom:40px}
+.head h2{font-size:42px;font-weight:700;letter-spacing:-.02em;line-height:1.08}
+.head p{font-size:18px;line-height:1.55;color:var(--mu)}
+
+.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.group{border:1px solid var(--line);border-radius:20px;background:var(--ink2);padding:28px}
+.group h3{font-size:20px;color:var(--sig2);margin-bottom:8px}
+.group dl{margin:0}
+.group dt{color:#fff;font-weight:600;padding-top:14px;border-top:1px solid var(--line);margin-top:14px}
+.group dt:first-child{margin-top:0}
+.group dd{margin:4px 0 0;color:var(--mu);line-height:1.5}
+
+.spot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.spot+.spot{margin-top:80px}
+.spot h2{font-size:36px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-bottom:14px}
+.spot p{font-size:17px;line-height:1.6;color:var(--mu)}
+.phones{display:flex;gap:20px;justify-content:center}
+.phones figure{width:260px}
+.phones img{border-radius:28px;border:6px solid #26302A}
+
+.cmp{border:1px solid var(--line);border-radius:20px;background:var(--ink2);overflow-x:auto}
+.cmp table{width:100%;border-collapse:collapse;font-size:16px;min-width:640px}
+.cmp th{text-align:left;padding:18px 24px;font-size:14px;font-weight:600;color:var(--dim)}
+.cmp th:last-child{color:var(--sig2)}
+.cmp td{padding:18px 24px;border-top:1px solid var(--line);color:var(--tx);vertical-align:top}
+.cmp td:first-child{color:#fff;font-weight:600}
+.cmp td:nth-child(2){color:var(--dim)}
+
+.ran{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+.ran h2{font-size:42px;font-weight:700;letter-spacing:-.02em;margin-bottom:14px}
+.ran p{font-size:17px;line-height:1.6;color:var(--mu)}
+.ran ul{margin:0;padding:0;list-style:none}
+.ran li{display:flex;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid var(--line);font-size:17px}
+.ran li b{color:#fff;font-weight:600}
+.ran li span{color:var(--dim)}
+
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{border:1px solid var(--line);border-radius:20px;background:var(--ink2);padding:28px;display:flex;flex-direction:column;gap:10px;counter-increment:s}
+.steps li:before{content:counter(s);font:700 32px 'Space Grotesk',sans-serif;color:var(--sig)}
+.steps b{font-size:19px;color:#fff}
+.steps span{font-size:16px;line-height:1.55;color:var(--mu)}
+
+.demo .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;align-items:start}
+.demo h2{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-bottom:14px}
+.demo p{font-size:17px;line-height:1.55;color:var(--mu)}
+
+footer{border-top:1px solid var(--line);padding:36px 0}
+footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:14px;color:var(--dim)}
+footer a{color:var(--tx2)}
+footer nav{display:flex;gap:24px;flex-wrap:wrap}
+footer nav a{text-decoration:none}footer nav a:hover{color:#fff}
+
+@media (max-width:900px){
+  .wrap{padding:0 20px}
+  .nav{display:none}
+  .hero .wrap{padding-top:56px;padding-bottom:48px}
+  .hero h1{font-size:44px}
+  .facts .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+  section.block{padding:64px 0}
+  .head h2,.ran h2,.demo h2{font-size:32px}
+  .spot h2{font-size:28px}
+  .groups,.spot,.ran,.steps,.demo .wrap{grid-template-columns:1fr}
+  .spot{gap:28px}
+  .spot .copy{order:-1}
+  .phones figure{width:46%}
+  .rings{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/atmos/"><img src="/atmos-mark.svg" alt="">ATMOS</a>
+    <nav class="nav" aria-label="ATMOS">
+      <a href="#features">Features</a>
+      <a href="#eventday">Event day</a>
+      <a href="#events">Events</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <a class="btn btn-s" href="#demo">Request a demo</a>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <svg class="rings" viewBox="0 0 800 800" fill="none" aria-hidden="true"><circle cx="400" cy="400" r="380" stroke="#6CC144" stroke-opacity=".10" stroke-width="1.5"/><circle cx="400" cy="400" r="300" stroke="#6CC144" stroke-opacity=".14" stroke-width="1.5"/><circle cx="400" cy="400" r="220" stroke="#6CC144" stroke-opacity=".20" stroke-width="1.5"/><circle cx="400" cy="400" r="140" stroke="#6CC144" stroke-opacity=".28" stroke-width="1.5"/><circle cx="620" cy="400" r="9" fill="#6CC144"/></svg>
+  <div class="wrap">
+    <p class="eyebrow">Automated Tournament Management and Operations System</p>
+    <h1>Every court.<br>Every match.<br>One control room.</h1>
+    <p class="lede">Check in players, set up pools, run the queue, score from umpire phones and push brackets and live scores to every screen. Built for club cups, company tournaments and DUPR games.</p>
+    <div class="ctas"><a class="btn btn-s" href="#demo">Request a free demo</a><a class="btn btn-o" href="#eventday">See an event day</a></div>
+    <figure class="shot"><img src="shots/venue-tv.png" width="1920" height="1080" alt="Venue TV with four courts in play, match timers and the Up next list"><figcaption>Venue TV, sample data</figcaption></figure>
+  </div>
+</section>
+
+<section class="facts" aria-label="At a glance">
+  <div class="wrap">
+    <div><b>No app to install</b><span>Runs in the browser</span></div>
+    <div><b>Umpire phones</b><span>One court, one PIN</span></div>
+    <div><b>TV and livestream</b><span>Venue TV and OBS overlays</span></div>
+    <div><b>Your own event address</b><span>One ATMOS per event</span></div>
+  </div>
+</section>
+
+<section class="block" id="features">
+  <div class="wrap">
+    <div class="head">
+      <h2>Everything a tournament desk needs</h2>
+      <p>From the first registration to the last trophy, on the same screen. Use only what your event needs.</p>
+    </div>
+    <div class="groups">
+      <div class="group"><h3>Before the event</h3><dl>
+        <dt>Participants and categories</dt><dd>Teams, players, levels and divisions in one list.</dd>
+        <dt>Pools</dt><dd>Group teams into pools with suggestions you can adjust.</dd>
+        <dt>Schedule</dt><dd>Set the game order, print scoresheets and publish a schedule players open on their phones.</dd>
+      </dl></div>
+      <div class="group"><h3>On event day</h3><dl>
+        <dt>Check-in kiosk</dt><dd>Players check themselves in at the desk.</dd>
+        <dt>Queue and courts</dt><dd>Send the next match to a free court in one tap.</dd>
+        <dt>Umpire phones</dt><dd>Each court scores from a phone. Scores land live.</dd>
+      </dl></div>
+      <div class="group"><h3>On every screen</h3><dl>
+        <dt>Playoffs and leaderboard</dt><dd>Standings and brackets update as scores come in.</dd>
+        <dt>Venue TV and court boards</dt><dd>Courts, up next and full-screen scoreboards.</dd>
+        <dt>Livestream and sponsors</dt><dd>OBS overlays per court and a sponsor showcase between games.</dd>
+      </dl></div>
+    </div>
+  </div>
+</section>
+
+<section class="block deep" id="eventday">
+  <div class="wrap">
+    <div class="spot">
+      <figure class="shot"><img src="shots/queue-admin.png" width="1600" height="1000" loading="lazy" alt="ATMOS desk view with four courts, live scores and the match queue"><figcaption>Queue and courts, sample data</figcaption></figure>
+      <div class="copy"><h2>One desk runs every court</h2><p>See every court, its score and its timer at a glance. When a court frees up, send the next match in one tap, and the TV calls the players.</p></div>
+    </div>
+    <div class="spot">
+      <div class="copy"><h2>Scores from the court, not from a runner</h2><p>Each umpire signs in with the court's PIN and taps the score. The desk, the TV and the livestream see it at the same time. No more scoresheets carried across the venue.</p></div>
+      <div class="phones">
+        <figure class="shot"><img src="shots/umpire.png" width="780" height="1688" loading="lazy" alt="Umpire phone scoring a match on Court 2"><figcaption>Umpire phone</figcaption></figure>
+        <figure class="shot"><img src="shots/schedule-phone.png" width="780" height="1688" loading="lazy" alt="Public schedule on a player's phone with live and upcoming matches"><figcaption>Player schedule</figcaption></figure>
+      </div>
+    </div>
+    <div class="spot">
+      <figure class="shot"><img src="shots/playoffs.png" width="1600" height="1000" loading="lazy" alt="Playoff bracket from quarterfinals to champion"><figcaption>Playoffs, sample data</figcaption></figure>
+      <div class="copy"><h2>Pools to playoffs without a whiteboard</h2><p>When pools finish, standings decide the bracket. Every result moves the next match forward, and the leaderboard, TV and livestream follow.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <div class="head"><h2>Before and after</h2></div>
+    <div class="cmp">
+      <table>
+        <thead><tr><th scope="col">Task</th><th scope="col">Before</th><th scope="col">With ATMOS</th></tr></thead>
+        <tbody>
+          <tr><td>Registration</td><td>Google Forms, then an Excel sheet</td><td>One participant list with categories and levels</td></tr>
+          <tr><td>Who plays next</td><td>Calling names over the noise</td><td>Next match sent to a free court and shown on the TV</td></tr>
+          <tr><td>Scores</td><td>Paper scoresheets carried to the desk</td><td>Umpire phones, scores live everywhere</td></tr>
+          <tr><td>Brackets</td><td>A whiteboard and a marker</td><td>Standings decide the bracket automatically</td></tr>
+          <tr><td>Livestream</td><td>Typing scores into the overlay by hand</td><td>OBS overlays that follow each court</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="block deep" id="events">
+  <div class="wrap ran">
+    <div><h2>Ran on ATMOS</h2><p>Made by a player and tournament organizer, and tested on real event days before anyone else used it.</p></div>
+    <ul>
+      <li><b>MPO Cup 2026</b><span>Club cup</span></li>
+      <li><b>72nd ANMSEC Dink and Mine</b><span>Team tournament</span></li>
+      <li><b>DUPR Series at PKL Box</b><span>DUPR games</span></li>
+      <li><b>CCPC Team Tournament</b><span>Team tournament</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="block" id="how">
+  <div class="wrap">
+    <div class="head"><h2>From request to match day</h2></div>
+    <ol class="steps">
+      <li><b>Send a request</b><span>Tell us the date, courts, categories and how many players.</span></li>
+      <li><b>We set up your ATMOS</b><span>Your event gets its own address, with your categories, courts and sponsors loaded.</span></li>
+      <li><b>Run event day</b><span>Your desk, umpires and screens are ready. We stay on call the whole day.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="block demo" id="demo" style="padding-top:0">
+  <div class="wrap">
+    <div>
+      <h2>Planning an event?</h2>
+      <p>Send the date, the number of courts and your categories. We'll show you ATMOS with your own event and send you a quote.</p>
+    </div>
+    <div data-intake data-product="atmos" data-theme="dark"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>ATMOS is a <a href="/">PickleManage</a> product. © 2026 PickleManage</span>
+    <nav aria-label="Footer"><a href="/cms/">CMS for venues</a><a href="https://atmos.picklemanage.app/login.html">Sign in to ATMOS</a></nav>
+  </div>
+</footer>
+<script type="module" src="/intake.js"></script>
+</body>
+</html>

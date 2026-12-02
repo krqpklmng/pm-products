@@ -9,7 +9,7 @@ One repo for everything on **picklemanage.app**. Hosted on Cloudflare, pushed to
 | `atmos/` | ATMOS — Automated Tournament Management and Operations System | `atmos`, `atmos1` … `atmos5` `.picklemanage.app` |
 | `docs/` | Design and plan for this repo | — |
 
-Details per product: `cms/README.md`, `cms/SETUP.md`, `atmos/README.md`.
+Details per product: `cms/README.md`, `cms/docs/CMS.md`, `atmos/README.md`.
 
 ## Branches
 
