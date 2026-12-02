@@ -1,5 +1,5 @@
 import { arrayUnion, doc, increment, serverTimestamp, Timestamp, writeBatch, type WriteBatch } from "firebase/firestore";
-import { autoOut, ctxOf, DEFAULT_QS, dateKey, displayState, endGameCounts, isDone, matchShort, opKey, pairKey, planTick, rankReplacements, roster, waitMin, type QMatch, type QPlayer, type QSettings, type Replacement } from "@pm/shared";
+import { autoOut, ctxOf, DEFAULT_QS, dateKey, displayState, leaderboard, endGameCounts, isDone, matchShort, opKey, pairKey, planTick, rankReplacements, roster, waitMin, type QMatch, type QPlayer, type QSettings, type Replacement } from "@pm/shared";
 import { toast } from "@pm/ui";
 import { auth, db } from "@/firebase/init";
 import { col, ref, useLive } from "./live";
@@ -89,12 +89,13 @@ export function start(m: QMatch) {
   const grp = ps.flatMap((p, i) => ps.slice(i + 1).filter((o) => p.pairId && p.pairId === o.pairId).map((o) => pairKey(p.key, o.key)));
   b.update(ref(T(), "queueMatches", m.id), { status: "playing", startedAt: Date.now(), mode: S.GAME_MODE, limit: S.CAP_MIN, lv: Object.fromEntries(ps.map((p) => [p.key, p.lv])), grp }); qLog(b, `Started court ${m.court}`); send(b, "Start");
 }
-export function end(m: QMatch, thenCall = false) {
+/** won: keys of the winners when Record results is on; null for no result. */
+export function end(m: QMatch, thenCall = false, won: string[] | null = null) {
   if (!guard()) return;
   const a = useOP.getState().active!, now = Date.now(), P = players(now), pm = Object.fromEntries(P.map((p) => [p.key, p])), keys = [...m.team1, ...m.team2], b = writeBatch(db), t = T();
   const prev = keys.map((k) => ({ k, waitSince: pm[k]?.waitSince ?? now, games: pm[k]?.games ?? 0, status: pm[k]?.status ?? "available" }));
   keys.forEach((k) => { const p = pm[k]; if (p) qSet(b, k, { status: p.status === "left" ? "left" : "available", waitSince: now, games: p.games + 1 }); });
-  b.update(ref(t, "queueMatches", m.id), { status: "done", endedAt: now });
+  b.update(ref(t, "queueMatches", m.id), { status: "done", endedAt: now, won });
   const inc = (sign: number) => { const { pc, oc } = endGameCounts(m, sign); const f = (o: Record<string, number>) => Object.fromEntries(Object.keys(o).map((k) => [k, increment(sign)])); return { partnerCounts: f(pc), opponentCounts: f(oc) }; };
   const cs = courtsOf().find((c) => c.n === m.court);
   b.set(ref(t, "openPlayActive", a.id), { ...inc(1), ...(cs?.closing ? { courts: { [m.court!]: { open: false, closing: false } }, courtLog: arrayUnion({ at: now, open: courtsOf().filter((c) => c.open).length - 1 }) } : {}) }, { merge: true });
@@ -103,7 +104,7 @@ export function end(m: QMatch, thenCall = false) {
     const busy = new Set(liveMatches().filter((x) => x.status !== "ready").flatMap((x) => [...x.team1, ...x.team2]));
     if (liveMatches().some((x) => x.court === m.court && x.status !== "ready") || keys.some((k) => busy.has(k))) return toast("A new match was already called, so this game can't be reopened.", "error");
     const u = writeBatch(db); prev.forEach((p) => qSet(u, p.k, { waitSince: p.waitSince, games: p.games, status: p.status }));
-    u.update(ref(t, "queueMatches", m.id), { status: "playing", endedAt: null }); u.set(ref(t, "openPlayActive", a.id), inc(-1), { merge: true }); send(u, "Undo");
+    u.update(ref(t, "queueMatches", m.id), { status: "playing", endedAt: null, won: null }); u.set(ref(t, "openPlayActive", a.id), inc(-1), { merge: true }); send(u, "Undo");
   });
   if (thenCall && m.court) setTimeout(() => call(m.court!), 500);
 }
@@ -150,7 +151,9 @@ export function endActiveSession() {
   });
   const inc = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, increment(n)]));
   b.set(ref(t, "openPlayActive", a.id), { status: "ended", endedAt: serverTimestamp(), endedBy: me(), partnerCounts: inc(pc), opponentCounts: inc(oc) }, { merge: true });
-  b.set(ref(t, "public", "display"), { v: 1, active: false, at: now });
+  // the board stays on the TV until the next session takes over the display; games still playing have no result
+  const board = useOP.getState().cfg.recordResults ? leaderboard(a.label, mine, P) : null;
+  b.set(ref(t, "public", "display"), { v: 1, active: false, at: now, ...(board?.rows.length ? { board } : {}) });
   qLog(b, "Session ended");
   send(b, "End session");
 }

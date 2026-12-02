@@ -4,7 +4,7 @@ import { GROUP_COLORS, groupColors, PLAY_PREFS, waitMin, type QMatch, type QPlay
 import { Banner, Button, Card, Icon, Sheet } from "@pm/ui";
 import { useLive } from "@/data/live";
 import { startOpenPlay, useOP } from "@/data/openplay";
-import { call, courts, courtsOf, doneNow, discard, end, group, isLeader, leaderBusy, LEADER_TTL, players, setStatus, settingsOf, shortOf, start, stopMatchmaking, takeLead, uncall, ungroup } from "@/data/queueWrites";
+import { call, courts, courtsOf, doneNow, discard, group, isLeader, leaderBusy, LEADER_TTL, players, setStatus, settingsOf, shortOf, start, stopMatchmaking, takeLead, uncall, ungroup } from "@/data/queueWrites";
 import { useTvSettings } from "@/data/tv";
 import { useTabLevel } from "@/lib/useTab";
 import { Avatar } from "@/features/openplay/Avatar";
@@ -14,6 +14,7 @@ import { ReplaceSheet } from "./ReplaceSheet";
 import { TvSettingsSheet } from "./TvSettingsSheet";
 import { LevelPrefSheet, PlayerSheet, SettingsSheet, statusLabel } from "./QueueSheets";
 import { mmss, useNow } from "./useNow";
+import { endGame, WinnerSheet } from "./WinnerSheet";
 
 type Filter = "all" | "wait" | "done" | "away" | "nolv" | "left";
 
@@ -222,6 +223,7 @@ export function QueuePage() {
       {rep ? <ReplaceSheet m={rep.m} out={rep.p} onClose={() => setRep(null)} /> : null}
       {tvOpen && tv && tenant ? <TvSettingsSheet tenant={tenant} tv={tv} onClose={() => setTvOpen(false)} /> : null}
       {cfg ? <SettingsSheet s={S} onClose={() => setCfg(false)} /> : null}
+      <WinnerSheet />
       {stopping ? <StopSheet left={act.length} done={idleN} onClose={() => setStopping(false)} /> : null}
     </div>
   );
@@ -254,7 +256,7 @@ function CourtCard({ n, closing, m, now, edit, hasReady, blocked, cap, children 
         <div className="mt-2.5 flex flex-wrap gap-2">
           {!m ? <Button variant="tinted" disabled={!hasReady || closing} onClick={() => call(n)}>Call next</Button> : null}
           {called ? <><Button className="!px-4" disabled={blocked} onClick={() => start(m)}>Start game</Button><Button variant="plain" className="!px-3" onClick={() => uncall(m)}>Cancel call</Button></> : null}
-          {playing ? <><Button className="!px-4" onClick={() => end(m, hasReady && !closing)}>{hasReady && !closing ? "End and call next" : "End game"}</Button>{hasReady && !closing ? <Button variant="plain" className="!px-3" onClick={() => end(m)}>End only</Button> : null}</> : null}
+          {playing ? <><Button className="!px-4" onClick={() => endGame(m, hasReady && !closing)}>{hasReady && !closing ? "End and call next" : "End game"}</Button>{hasReady && !closing ? <Button variant="plain" className="!px-3" onClick={() => endGame(m)}>End only</Button> : null}</> : null}
         </div>
       ) : null}
     </div>

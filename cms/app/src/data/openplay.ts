@@ -7,7 +7,8 @@ import { onSignedOut } from "@/lib/signOutHooks";
 
 /** A session's player limit, kept because Reclub drops finished sessions from the club page. */
 export interface OpLimit { cap: number; day: string; title: string; hour: number; start: string; manual?: boolean }
-export interface OpConfig { clubUrl?: string; limits?: Record<string, OpLimit>; [k: string]: unknown }
+/** recordResults: ask who won at End game, and show a leaderboard on the TV at End session. */
+export interface OpConfig { clubUrl?: string; limits?: Record<string, OpLimit>; recordResults?: boolean; [k: string]: unknown }
 export interface PaidDoc extends PaidSlot {
   key: string; label?: string; guest?: boolean; sec?: string | null; voucher?: string | null; payMethod?: string; payRef?: string | null;
   orderId?: string; orderNo?: string; dateKey: string; settled?: boolean; transferredFrom?: { name: string } | null; checkedInAt?: { toMillis(): number } | null; checkedOutAt?: { toMillis(): number } | null;
@@ -102,6 +103,13 @@ export function saveLimit(s: ClubSession, cap: number, manual = false) {
   const old = dateKey(new Date(Date.now() - 45 * 864e5));
   const drop = Object.fromEntries(Object.entries(cfg.limits ?? {}).filter(([, l]) => l.day < old).map(([c]) => [c, deleteField()]));
   return setDoc(ref(tenant, "settings", "openplay"), { limits: { ...drop, [s.code]: v } }, { merge: true }).catch(() => {});
+}
+
+export function saveRecordResults(on: boolean) {
+  const { tenant, cfg, demo } = useOP.getState();
+  if (!tenant || !!cfg.recordResults === on) return;
+  useOP.setState({ cfg: { ...cfg, recordResults: on } });
+  if (!demo) void setDoc(ref(tenant, "settings", "openplay"), { recordResults: on }, { merge: true }).catch(() => {});
 }
 
 export const SECTIONS = [["confirmed", "Confirmed"], ["waitlisted", "Waitlisted"], ["requested", "Requested"], ["manual", "Added manually"], ["host", "Hosted by"]] as const;

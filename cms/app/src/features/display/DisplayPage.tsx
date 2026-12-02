@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { onSnapshot } from "firebase/firestore";
-import { DEFAULT_TV, GROUP_COLORS, LEVELS, tvCols, type DisplayCourt, type DisplayPlayer, type DisplayState } from "@pm/shared";
+import { DEFAULT_TV, GROUP_COLORS, LEVELS, tvCols, type Board, type DisplayCourt, type DisplayPlayer, type DisplayState } from "@pm/shared";
 import { Icon } from "@pm/ui";
 import { ref } from "@/data/live";
 import { useTvSettings } from "@/data/tv";
@@ -9,7 +9,7 @@ import { Avatar } from "@/features/openplay/Avatar";
 import { mmss, useNow } from "@/features/queue/useNow";
 import "./display.css";
 
-type Doc = (DisplayState & { at: number }) | { active: false; at: number };
+type Doc = (DisplayState & { at: number }) | { active: false; at: number; board?: Board };
 
 /** TV queue display. Public: reads companies/{t}/public/display, which the queue device keeps current, and public/tv for its look. */
 export function DisplayPage() {
@@ -26,6 +26,7 @@ export function DisplayPage() {
   const view = d && d !== "err" && d.active && d.v === 2 ? d : null, look = tv ?? DEFAULT_TV;
   if (d === null || !tv) return <Center icon="tv" title="Loading the queue…" />;
   if (d === "err") return <Center icon="cloud_off" title="Can't load the queue" sub="Check this TV's internet connection. It reconnects on its own." />;
+  if (!d.active && "board" in d && d.board) return <Leaderboard b={d.board} dark={look.theme === "dark"} />;
   if (!d.active) return <Center icon="sports_tennis" title="No Open Play right now" sub="The queue shows here once staff start a session." />;
   if (!view) return <Center icon="refresh" title="Queue device needs a reload" sub="Reload the app on the device running the queue." />;
 
@@ -94,6 +95,31 @@ function Teams({ m }: { m: { t1: DisplayPlayer[]; t2: DisplayPlayer[]; noTeams: 
 function Player({ p }: { p: DisplayPlayer }) {
   const L = LEVELS.find((x) => x[0] === p.l);
   return <div className="tv-player" data-group={p.g ?? undefined} style={p.g == null ? undefined : { ["--g" as string]: GROUP_COLORS[p.g] }}><Avatar name={p.n} src={p.a} /><b>{p.n}</b>{L ? <i className="tv-lv" style={{ background: L[3], color: L[4] }}>{L[1]}</i> : null}</div>;
+}
+
+function Leaderboard({ b, dark }: { b: Board; dark: boolean }) {
+  const groups = [1, 2, 3].map((_, i) => b.rows.filter((r) => r.r === [...new Set(b.rows.map((x) => x.r))][i])), wl = (r: Board["rows"][number]) => <>{r.w} / {r.g} wins</>;
+  return (
+    <div className={`tv ${dark ? "dark" : ""}`}>
+      <header className="tv-head"><span className="tv-logo tv-mark"><Icon name="trophy" size={32} /></span><h1>{b.label} · Top players</h1><div className="tv-clock num">{b.games} game{b.games === 1 ? "" : "s"}</div></header>
+      <div className="tv-board">
+        <div className="tv-pod">
+          {[1, 0, 2].map((i) => {
+            const g = groups[i]!;
+            return (
+              <div key={i} className={`p${i + 1}`}>
+                {g.length ? <>{i === 0 ? <Icon name="crown" size={44} className="crown" /> : null}
+                  <div className="who">{g.slice(0, 2).map((r) => <Avatar key={r.n} name={r.n} src={r.a} />)}</div>
+                  <b>{g.slice(0, 2).map((r) => r.n).join(" and ")}{g.length > 2 ? ` +${g.length - 2}` : ""}</b><small className="num">{wl(g[0]!)}</small></> : null}
+                <div className="step num">{g[0]?.r ?? i + 1}</div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="tv-list num">{b.rows.map((r) => <div key={r.n}><i>{r.r}</i><Avatar name={r.n} src={r.a} /><b>{r.n}</b><em>{r.w} <span>/ {r.g}</span></em></div>)}</div>
+      </div>
+    </div>
+  );
 }
 
 function Center({ icon, title, sub }: { icon: string; title: string; sub?: string }) {

@@ -26,8 +26,20 @@ export function groupColors(players: { pairId: string | null }[]): Record<string
   return out;
 }
 
-/** Short TV name: first name plus last initial ("Juan dela Cruz" → "Juan C."). */
-export const tvName = (n: string) => { const w = n.trim().split(/\s+/); return w.length > 1 ? `${w[0]} ${w[w.length - 1]![0]!.toUpperCase()}.` : w[0] ?? ""; };
+/** TV name: the full name, cut with "…" only past 20 characters. */
+export const tvName = (n: string) => { const s = n.trim().replace(/\s+/g, " "); return s.length > 20 ? `${s.slice(0, 19).trimEnd()}…` : s; };
+
+/** End-of-session leaderboard: wins over games with a recorded result. Ranked by wins, then fewer games; full ties share a rank. */
+export interface BoardRow { n: string; a: string | null; w: number; g: number; r: number }
+export interface Board { label: string; games: number; rows: BoardRow[] }
+export function leaderboard(label: string, matches: QMatch[], players: { key: string; name: string; avatar?: string | null }[], top = 10): Board {
+  const done = matches.filter((m) => m.status === "done" && m.won?.length), pm = Object.fromEntries(players.map((p) => [p.key, p])), t: Record<string, { w: number; g: number }> = {};
+  done.forEach((m) => [...m.team1, ...m.team2].forEach((k) => { const x = (t[k] ??= { w: 0, g: 0 }); x.g++; if (m.won!.includes(k)) x.w++; }));
+  const rows = Object.entries(t).filter(([k]) => pm[k]).map(([k, x]) => ({ n: tvName(pm[k]!.name), a: pm[k]!.avatar?.startsWith("https://") ? pm[k]!.avatar! : null, ...x, r: 0 }))
+    .sort((a, b) => b.w - a.w || a.g - b.g || a.n.localeCompare(b.n));
+  rows.forEach((x, i) => { const p = rows[i - 1]; x.r = p && p.w === x.w && p.g === x.g ? p.r : i + 1; });
+  return { label, games: done.length, rows: rows.slice(0, top) };
+}
 
 /** Grid columns for n courts. "auto" picks the count that gives the biggest cards in a w × h area. */
 export function tvCols(n: number, layout: TvSettings["layout"], w: number, h: number): number {
