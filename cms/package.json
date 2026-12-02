@@ -14,7 +14,8 @@
     "build": "npm run build -w app && npm run build -w console",
     "usage:sync": "node --env-file=.env.usage scripts/sync-claude-usage.mjs",
     "usage:preview": "node scripts/sync-claude-usage.mjs --preview",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:manual": "vitest run scripts/manual"
   },
   "engines": {
     "node": ">=22"
