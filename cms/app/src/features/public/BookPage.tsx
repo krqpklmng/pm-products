@@ -4,6 +4,7 @@ import { collection, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, w
 import { autoAcceptAt, blockedFor, contactError, onlineCoachingDocs, type CoachPublic, courtStates, gcashRefOk, hourLabel, hoursOf, isCourtRentalName, isFree, MAX_ONLINE_HOURS, onlineBookingDocs, peso, runsOf, runText, SCHEDULE0, slotIds, type BookingMediaId, type BookingPage, type MenuItem, type Schedule } from "@pm/shared";
 import { FullScreenMessage, Icon } from "@pm/ui";
 import { db } from "@/firebase/init";
+import { API_BASE } from "@/env";
 import { BookLook } from "./BookLook";
 import { CourtMap } from "./CourtMap";
 import { BookCoaching, coachingCourt, type CoachingPkg } from "./BookCoaching";
@@ -136,7 +137,12 @@ export function BookPage() {
     r.slots.forEach((x) => { b.set(doc(c("courtBookings"), x.id), { ...x.booking, createdAt: serverTimestamp() }); b.set(doc(c("busy"), x.id), x.busy); });
     r.coachBusy.forEach((x) => b.set(doc(c("busy"), x.id), x.data));
     b.set(doc(c("coachBookings"), r.group), { ...r.coachCopy, createdAt: serverTimestamp() });
-    try { if (!DEMO) await b.commit(); go("done"); }
+    try {
+      if (!DEMO) await b.commit();
+      // best effort: tell the coach's phone a request is waiting (nothing to do when the coach confirms automatically)
+      if (!DEMO && !agreedAuto) void fetch(`${API_BASE}/coach/notify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tenant, group: r.group }) }).catch(() => {});
+      go("done");
+    }
     catch { setOwn([]); setErr("That time or coach was just taken, or online booking is off. Pick another time."); setStep("pick"); setCp((x) => ({ ...x, hour: null, coachId: null })); }
     setSending(false);
   }

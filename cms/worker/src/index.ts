@@ -5,6 +5,7 @@ import { handleUsageReport, handleUsageSync } from "./routes/usage";
 import { parseServiceAccount } from "./google/serviceAccount";
 import { handleClaimsRefresh, handleStaffCreate, handleStaffUpdate } from "./routes/staff";
 import { handleCoachCreate, handleCoachInvite, handleCoachLink, handleCoachUpdate } from "./routes/coaches";
+import { handleCoachNotify, handleCoachPushToken } from "./routes/push";
 import { handleSessionClaim, handleSessionRelease } from "./routes/sessions";
 import { handleLicenseApply, handleTenantBootstrap } from "./routes/license";
 import { reclub } from "./routes/reclub";
@@ -78,6 +79,8 @@ async function route(env: Env, req: Request, url: URL, H: Record<string, string>
     if (!u) return json({ status: 401, body: { error: "sign_in_required" } });
     return json(await handleClaimsRefresh(makeProductCtx(env, productId), u.uid, body.tenant));
   }
+  // public booking page: a request was just saved (acts only on a real pending request, once)
+  if (path === "/coach/notify" && req.method === "POST") return json(await handleCoachNotify(makeProductCtx(env, productId), body));
   const routes: Record<string, (c: ReturnType<typeof makeProductCtx>, u: ProductUser, b: any) => Promise<Result>> = {
     "/staff/create": handleStaffCreate,
     "/staff/update": handleStaffUpdate,
@@ -85,6 +88,7 @@ async function route(env: Env, req: Request, url: URL, H: Record<string, string>
     "/coach/invite": handleCoachInvite,
     "/coach/link": handleCoachLink,
     "/coach/update": handleCoachUpdate,
+    "/coach/push-token": handleCoachPushToken,
     "/sessions/claim": handleSessionClaim,
     "/sessions/release": handleSessionRelease,
   };
