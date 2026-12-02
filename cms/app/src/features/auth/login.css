@@ -1,20 +1,20 @@
 /* CMS sign-in. Same palette as the ATMOS sign-in (BRAND.md, "Approved login looks"):
-   dark brand panel on the right, form on the left, court lines instead of orbit rings. */
+   dark brand panel on the left, form on the right, court lines instead of orbit rings. */
 .lg {
   --lg-ink: #0d1411; --lg-ink-2: #131c17; --lg-ink-3: #1a2620;
   --lg-signal: #6cc144; --lg-signal-soft: #9fd47f; --lg-green: #2f6b19; --lg-green-2: #3f8a22;
   --lg-text: #121a15; --lg-text-2: #2a332d; --lg-muted: #5c665f; --lg-border: #d6dad4; --lg-bg: #f5f6f3;
   min-height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   background: var(--lg-bg);
   color: var(--lg-text);
   font-family: var(--font-sans);
 }
 
 /* brand panel */
-.lg-brand { order: 2; position: relative; overflow: hidden; background: var(--lg-ink); color: #e8eee9; padding: clamp(28px, 4.5vw, 64px); display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
-.lg-court { position: absolute; right: -18%; top: -20%; width: min(820px, 95%); aspect-ratio: 1; pointer-events: none; }
+.lg-brand { order: 1; position: relative; overflow: hidden; background: var(--lg-ink); color: #e8eee9; padding: clamp(28px, 4.5vw, 64px); display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+.lg-court { position: absolute; left: -18%; top: -20%; transform: scaleX(-1); width: min(820px, 95%); aspect-ratio: 1; pointer-events: none; }
 .lg-brand > :not(.lg-court) { position: relative; }
 .lg-mark { display: flex; align-items: center; gap: 14px; }
 .lg-mark img { width: 44px; height: 44px; display: block; }
@@ -37,7 +37,7 @@
 .lg-foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #8c9a91; }
 
 /* form panel */
-.lg-panel { order: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: clamp(28px, 4.5vw, 56px); }
+.lg-panel { order: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: clamp(28px, 4.5vw, 56px); }
 .lg-form { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 28px; }
 .lg-head { display: flex; flex-direction: column; gap: 10px; }
 .lg-head h2 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; color: var(--lg-text); }
@@ -75,7 +75,7 @@
 @media (max-width: 860px) {
   .lg { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .lg-brand { order: 0; padding: 26px 24px 28px; gap: 14px; }
-  .lg-court { width: 360px; right: -150px; top: -120px; }
+  .lg-court { width: 360px; left: auto; right: -150px; top: -120px; transform: none; }
   .lg-mark span { font-size: 21px; }
   .lg-mark img { width: 32px; height: 32px; }
   .lg-hero { gap: 12px; }
