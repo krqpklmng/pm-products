@@ -3,7 +3,7 @@ import { licensingFs, makeProductCtx, productConfig, type Env, type ProductConfi
 import { firebaseUsage } from "./google/monitoring";
 import { handleUsageReport, handleUsageSync } from "./routes/usage";
 import { parseServiceAccount } from "./google/serviceAccount";
-import { handleClaimsRefresh, handleStaffCreate, handleStaffUpdate } from "./routes/staff";
+import { handleClaimsRefresh, handleStaffCreate, handleStaffDelete, handleStaffUpdate } from "./routes/staff";
 import { handleCoachCreate, handleCoachInvite, handleCoachLink, handleCoachUpdate } from "./routes/coaches";
 import { handleCoachNotify, handleCoachPushToken } from "./routes/push";
 import { handleSessionClaim, handleSessionRelease } from "./routes/sessions";
@@ -84,6 +84,7 @@ async function route(env: Env, req: Request, url: URL, H: Record<string, string>
   const routes: Record<string, (c: ReturnType<typeof makeProductCtx>, u: ProductUser, b: any) => Promise<Result>> = {
     "/staff/create": handleStaffCreate,
     "/staff/update": handleStaffUpdate,
+    "/staff/delete": handleStaffDelete,
     "/coach/create": handleCoachCreate,
     "/coach/invite": handleCoachInvite,
     "/coach/link": handleCoachLink,

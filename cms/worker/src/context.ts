@@ -1,7 +1,7 @@
 import type { Claims, LicenseMirror, Matrix } from "@pm/shared";
 import { customToken, parseServiceAccount, type ServiceAccount } from "./google/serviceAccount";
 import { Firestore } from "./google/firestore";
-import { createUser, setClaims, setDisabled, setPassword } from "./google/identity";
+import { createUser, deleteUser, setClaims, setDisabled, setPassword } from "./google/identity";
 import { Rtdb } from "./google/rtdb";
 
 export interface Env {
@@ -12,7 +12,7 @@ export interface Env {
   [secret: string]: unknown;
 }
 
-export interface StaffDoc { uid: string; role: string; active: boolean; name?: string; username?: string; email?: string; coachId?: string; pushTokens?: string[] }
+export interface StaffDoc { uid: string; role: string; active: boolean; name?: string; username?: string; email?: string; coachId?: string; pushTokens?: string[]; deleted?: boolean }
 export interface CoachDoc { id: string; name: string; active: boolean; uid: string | null; email: string }
 /** coachBookings/{group}: only what the notifier needs. */
 export interface CoachCopyDoc { coachId: string; coachStatus: string; clientName: string; date: string; notifiedAt?: number }
@@ -36,6 +36,8 @@ export interface ProductCtx {
   mintDeviceToken(tenant: string, deviceId: string): Promise<string>;
   setDisabled?(uid: string, disabled: boolean): Promise<void>;
   setPassword?(uid: string, password: string): Promise<void>;
+  /** removes the Firebase Auth user; already-gone users count as deleted */
+  deleteUser?(uid: string): Promise<void>;
   getStaff?(tenant: string, uid: string): Promise<StaffDoc | null>;
   writeMirror?(tenant: string, mirror: LicenseMirror): Promise<void>;
   seed?(tenant: string, name: string): Promise<void>;
@@ -74,6 +76,7 @@ export function makeProductCtx(env: Env, productId: string): ProductCtx {
     setClaims: (uid, c) => setClaims(sa, uid, c as Record<string, unknown> | null),
     setDisabled: (uid, d) => setDisabled(sa, uid, d),
     setPassword: (uid, p) => setPassword(sa, uid, p),
+    deleteUser: (uid) => deleteUser(sa, uid),
     writeStaff: (t, uid, data) => fs.set(`companies/${t}/staff/${uid}`, data, Object.keys(data)),
     writeMirror: (t, m) => fs.set(`companies/${t}/license/current`, { ...m, updatedAt: Date.now() }),
     seed: async (t, name) => {

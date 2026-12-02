@@ -41,7 +41,7 @@ export async function handleStaffUpdate(ctx: ProductCtx, user: ProductUser, b: U
   if (b.password !== undefined && b.password.length < 6) return fail(400, "weak_password", { min: 6 });
   const tenant = user.tenant;
   const cur = await ctx.getStaff?.(tenant, b.uid);
-  if (!cur) return fail(404, "not_found");
+  if (!cur || cur.deleted) return fail(404, "not_found");
   const role = b.role ?? cur.role;
   if (!ROLES.includes(role)) return fail(400, "bad_role");
   if ((role === "superadmin" || cur.role === "superadmin") && user.role !== "superadmin") return fail(403, "not_allowed");
@@ -56,6 +56,21 @@ export async function handleStaffUpdate(ctx: ProductCtx, user: ProductUser, b: U
   await ctx.setClaims(b.uid, active ? buildClaims({ tenantId: tenant, role, sub: mirror }) : {});
   await ctx.setDisabled?.(b.uid, !active);
   if (b.password) await ctx.setPassword?.(b.uid, b.password);
+  return ok();
+}
+
+/** Superadmin deletes a turned-off login: the Auth user goes (email, Google sign-in and username free up),
+ *  the staff doc stays as a tombstone so past records still show the name. */
+export async function handleStaffDelete(ctx: ProductCtx, user: ProductUser, b: { uid?: string }): Promise<Result> {
+  if (user.role !== "superadmin") return fail(403, "not_allowed");
+  if (!b.uid) return fail(400, "missing_uid");
+  if (b.uid === user.uid) return fail(400, "cannot_delete_self");
+  const cur = await ctx.getStaff?.(user.tenant, b.uid);
+  if (!cur || cur.deleted) return fail(404, "not_found");
+  if (cur.role === "coach") return fail(400, "is_coach");
+  if (cur.active) return fail(400, "still_active");
+  await ctx.deleteUser!(b.uid);
+  await ctx.writeStaff(user.tenant, b.uid, { role: cur.role, active: false, deleted: true, deletedBy: user.uid, deletedAt: Date.now() });
   return ok();
 }
 

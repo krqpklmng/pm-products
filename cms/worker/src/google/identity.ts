@@ -23,3 +23,8 @@ export async function setDisabled(sa: ServiceAccount, uid: string, disabled: boo
 export async function setPassword(sa: ServiceAccount, uid: string, password: string): Promise<void> {
   await call(sa, "/accounts:update", { localId: uid, password });
 }
+/** Deletes a user, freeing its email and linked Google identity. A user that is already gone counts as deleted. */
+export async function deleteUser(sa: ServiceAccount, uid: string): Promise<void> {
+  try { await call(sa, "/accounts:delete", { localId: uid }); }
+  catch (e) { if (!String((e as Error).message).includes("USER_NOT_FOUND")) throw e; }
+}
