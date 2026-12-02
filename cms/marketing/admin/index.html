@@ -66,6 +66,14 @@ details ul{list-style:none;max-height:200px;overflow:auto;font-size:14px}
       </table></div>
       <p class="msg" id="note"></p>
     </section>
+    <section class="card" aria-labelledby="leadsTitle">
+      <div class="top" style="margin-bottom:16px"><h1 id="leadsTitle" style="font-size:20px">Demo requests</h1><span id="leadCount" style="color:var(--muted);font-size:14px"></span></div>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Received</th><th scope="col">Name</th><th scope="col">Wants</th><th scope="col">Venue or club</th><th scope="col">Contact</th><th scope="col">Details</th><th scope="col">Status</th></tr></thead>
+        <tbody id="leadRows"></tbody>
+      </table></div>
+      <p class="msg" id="leadNote"></p>
+    </section>
   </main>
 </div>
 
@@ -87,6 +95,7 @@ const $ = id => document.getElementById(id);
 const MAX = 2000;
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let clients = null, sessions = null, stops = [], openRows = new Set();
+const PRODUCT = { cms: 'CMS', atmos: 'ATMOS', both: 'CMS and ATMOS' };
 
 // Rejection sampling keeps every letter equally likely.
 function newCode() {
@@ -145,9 +154,40 @@ function render() {
     : sessions.length >= MAX ? 'Counts cover the latest ' + MAX + ' opens.' : '';
 }
 
+
+function renderLeads(leads) {
+  const body = $('leadRows');
+  body.replaceChildren();
+  leads.forEach(l => {
+    const tr = el('tr', null, l.status === 'contacted' ? 'off' : '');
+    const contact = el('td');
+    if (l.mobile) { const a = el('a', l.mobile); a.href = 'tel:' + l.mobile.replace(/[^+0-9]/g, ''); contact.append(a); }
+    if (l.mobile && l.email) contact.append(el('br'));
+    if (l.email) { const a = el('a', l.email); a.href = 'mailto:' + l.email; contact.append(a); }
+    const bits = [];
+    if (l.city) bits.push(l.city);
+    if (l.courts) bits.push(l.courts + (l.courts === 1 ? ' court' : ' courts'));
+    if (l.now) bits.push('Uses: ' + l.now);
+    if (l.eventDate) bits.push('Event: ' + l.eventDate);
+    if (l.players) bits.push(l.players + ' players');
+    const details = el('td', bits.join(' · '));
+    if (l.message) { details.append(el('br')); details.append(el('span', '\u201C' + l.message + '\u201D')); }
+    const st = el('td');
+    st.append(button(l.status === 'contacted' ? 'Mark as new' : 'Mark as contacted', async () => {
+      try { await updateDoc(doc(db, 'pm-leads', l.id), { status: l.status === 'contacted' ? 'new' : 'contacted' }); }
+      catch { $('leadNote').textContent = 'The status could not be saved. Try again.'; }
+    }));
+    tr.append(el('td', when(l.at)), el('td', l.name || ''), el('td', PRODUCT[l.product] || ''), el('td', l.org || ''), contact, details, st);
+    body.append(tr);
+  });
+  const fresh = leads.filter(l => l.status !== 'contacted').length;
+  $('leadCount').textContent = leads.length ? fresh + ' new of ' + leads.length : '';
+  $('leadNote').textContent = leads.length ? '' : 'No demo requests yet. They appear here when someone sends the form on the website.';
+}
+
 function stop() {
   stops.forEach(f => f()); stops = []; clients = sessions = null;
-  $('rows').replaceChildren(); $('panel').hidden = true; $('login').hidden = false;
+  $('rows').replaceChildren(); $('leadRows').replaceChildren(); $('leadCount').textContent = ''; $('panel').hidden = true; $('login').hidden = false;
 }
 function listen() {
   let denied = false;
@@ -167,7 +207,15 @@ function listen() {
     }, bad),
     onSnapshot(query(collection(db, 'pm-demo-sessions'), orderBy('at', 'desc'), limit(MAX)), s => {
       sessions = s.docs.map(d => d.data()); render();
-    }, bad)
+    }, bad),
+    // Demo requests have their own error message, so a missing pm-leads rule does not lock you out of demo codes.
+    onSnapshot(query(collection(db, 'pm-leads'), orderBy('at', 'desc'), limit(500)), s => {
+      renderLeads(s.docs.map(d => ({ id: d.id, ...d.data() })));
+    }, e => {
+      $('leadNote').textContent = e.code === 'permission-denied'
+        ? 'Demo requests need the pm-leads rule. Publish it from marketing-firestore-rules.txt.'
+        : 'Demo requests could not load. Reload the page.';
+    })
   ];
 }
 

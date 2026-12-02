@@ -1,0 +1,34 @@
+/* Demo request form, shared by picklemanage.app, /cms and /atmos.
+   Light by default; add data-theme="dark" on the [data-intake] element for ATMOS. */
+.ik{--ik-bg:#fff;--ik-fg:#111827;--ik-mu:#5B6472;--ik-line:rgba(17,24,39,.1);--ik-field:#C9CED6;--ik-in:#fff;--ik-acc:#15803D;--ik-acc-dk:#116a32;--ik-on:#fff;--ik-err:#B91C1C;--ik-ring:rgba(21,128,61,.22);
+  width:100%;max-width:560px;box-sizing:border-box;border-radius:24px;padding:32px;background:var(--ik-bg);color:var(--ik-fg);border:1px solid var(--ik-line);font-family:Inter,-apple-system,system-ui,sans-serif}
+.ik[data-theme="dark"]{--ik-bg:#131C17;--ik-fg:#E8EEE9;--ik-mu:#A9B5AD;--ik-line:rgba(255,255,255,.1);--ik-field:rgba(255,255,255,.22);--ik-in:#0D1411;--ik-acc:#6CC144;--ik-acc-dk:#7fd257;--ik-on:#0D1411;--ik-err:#FCA5A5;--ik-ring:rgba(108,193,68,.3)}
+.ik *{box-sizing:border-box}
+.ik form{display:flex;flex-direction:column;gap:16px;margin:0}
+.ik fieldset{border:0;margin:0;padding:0}
+.ik legend,.ik label{display:block;font-size:14px;font-weight:600;margin-bottom:6px;padding:0}
+.ik .ik-opt{font-weight:400;color:var(--ik-mu)}
+.ik .ik-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ik input,.ik select,.ik textarea{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--ik-field);background:var(--ik-in);color:var(--ik-fg);padding:0 14px;font:500 16px Inter,-apple-system,system-ui,sans-serif}
+.ik textarea{min-height:96px;padding:12px 14px;resize:vertical}
+.ik input:focus,.ik select:focus,.ik textarea:focus{outline:none;border-color:var(--ik-acc);box-shadow:0 0 0 4px var(--ik-ring)}
+.ik [aria-invalid="true"]{border-color:var(--ik-err)}
+.ik .ik-err{margin:6px 0 0;font-size:13px;color:var(--ik-err)}
+.ik .ik-err:empty{display:none}
+.ik .ik-note{margin:-6px 0 0;font-size:13px;line-height:1.5;color:var(--ik-mu)}
+.ik .ik-choices{display:flex;gap:8px;flex-wrap:wrap}
+.ik .ik-choice{position:relative}
+.ik .ik-choice input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.ik .ik-choice span{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--ik-field);font-size:15px;font-weight:600;cursor:pointer}
+.ik .ik-choice input:checked+span{background:var(--ik-acc);border-color:var(--ik-acc);color:var(--ik-on)}
+.ik .ik-choice input:focus-visible+span{box-shadow:0 0 0 4px var(--ik-ring)}
+.ik .ik-send{min-height:52px;border:0;border-radius:12px;background:var(--ik-acc);color:var(--ik-on);font:600 16px Inter,-apple-system,system-ui,sans-serif;cursor:pointer}
+.ik .ik-send:hover{background:var(--ik-acc-dk)}
+.ik .ik-send:disabled{opacity:.6;cursor:default}
+.ik .ik-send:focus-visible{outline:3px solid var(--ik-ring);outline-offset:2px}
+.ik .ik-hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.ik .ik-done{display:flex;flex-direction:column;gap:8px;padding:16px 0}
+.ik .ik-done strong{font-size:22px}
+.ik .ik-done p{margin:0;font-size:16px;line-height:1.5;color:var(--ik-mu)}
+.ik [hidden]{display:none !important}
+@media (max-width:560px){.ik{padding:24px 20px}.ik .ik-row{grid-template-columns:1fr}}

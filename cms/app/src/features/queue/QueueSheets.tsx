@@ -2,6 +2,7 @@ import { useState } from "react";
 import { LEVELS, LEVEL_HELP, PLAY_PREFS, type QPlayer, type QSettings } from "@pm/shared";
 import { Button, Field, Segmented, Sheet } from "@pm/ui";
 import { saveQueueSettings, setLevel, setStatus, ungroup, type QAction } from "@/data/queueWrites";
+import { saveRecordResults, useOP } from "@/data/openplay";
 import { Avatar } from "@/features/openplay/Avatar";
 
 const STATUS: Record<string, string> = { available: "Waiting", rest: "Resting", hold: "On hold", left: "Left" };
@@ -53,13 +54,14 @@ export function SettingsSheet({ s, onClose }: { s: QSettings; onClose: () => voi
   const [tm, setTm] = useState(s.TEAM_MODE);
   const [auto, setAuto] = useState(s.AUTO_CALL !== false);
   const [md, setMd] = useState(s.GAME_MODE);
+  const [rec, setRec] = useState(!!useOP.getState().cfg.recordResults);
   const [v, setV] = useState({ cap: String(s.CAP_MIN), depth: s.READY_DEPTH == null ? "" : String(s.READY_DEPTH), r1: String(s.RELAX_1), r2: String(s.RELAX_2), hold: String(s.HOLD_MAX_MIN) });
   const n = (x: string, d: number) => Math.max(1, parseInt(x, 10) || d);
   const put = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value });
   const Help = ({ children }: { children: React.ReactNode }) => <p className="mt-1.5 text-[13px] text-muted">{children}</p>;
   return (
     <Sheet open onClose={onClose} title="Queue settings"
-      footer={<Button className="w-full" onClick={() => { saveQueueSettings({ AUTO_CALL: auto, TEAM_MODE: tm, GAME_MODE: md, CAP_MIN: md === "timed" ? n(v.cap, 15) : s.CAP_MIN, READY_DEPTH: v.depth.trim() ? n(v.depth, 2) : null, RELAX_1: n(v.r1, 15), RELAX_2: n(v.r2, 25), HOLD_MAX_MIN: n(v.hold, 5) }); onClose(); }}>Save queue settings</Button>}>
+      footer={<Button className="w-full" onClick={() => { saveRecordResults(rec); saveQueueSettings({ AUTO_CALL: auto, TEAM_MODE: tm, GAME_MODE: md, CAP_MIN: md === "timed" ? n(v.cap, 15) : s.CAP_MIN, READY_DEPTH: v.depth.trim() ? n(v.depth, 2) : null, RELAX_1: n(v.r1, 15), RELAX_2: n(v.r2, 25), HOLD_MAX_MIN: n(v.hold, 5) }); onClose(); }}>Save queue settings</Button>}>
       <div className="grid gap-5">
         <div><div className="mb-2 text-[13px] font-semibold text-muted">Team assignment</div>
           <Segmented label="Team assignment" value={tm} onChange={setTm} options={[["teams", "Recommend teams"], ["next4", "Just the next 4"]]} />
@@ -67,6 +69,9 @@ export function SettingsSheet({ s, onClose }: { s: QSettings; onClose: () => voi
         <div><div className="mb-2 text-[13px] font-semibold text-muted">Call to a free court</div>
           <Segmented label="Call to a free court" value={auto ? "on" : "off"} onChange={(x) => setAuto(x === "on")} options={[["on", "Automatic"], ["off", "Staff calls"]]} />
           <Help>Automatic calls the next match a few seconds after a court is free. Staff still press Start game. A cancelled call waits for staff.</Help></div>
+        <div><div className="mb-2 text-[13px] font-semibold text-muted">Record results</div>
+          <Segmented label="Record results" value={rec ? "on" : "off"} onChange={(x) => setRec(x === "on")} options={[["off", "Off"], ["on", "On"]]} />
+          <Help>On asks who won at End game, and the TV shows a leaderboard when the session ends. Kept for every session.</Help></div>
         <div><div className="mb-2 text-[13px] font-semibold text-muted">Game timing</div>
           <Segmented label="Game timing" value={md} onChange={setMd} options={[["timed", "Timed"], ["open", "Open"]]} />
           <Help>Timed shows a countdown on each court. Open has no time limit.</Help></div>

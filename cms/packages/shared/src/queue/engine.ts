@@ -17,7 +17,9 @@ export const FREE_GRACE = 8000;
 export const PREF_GAP = { same: 0, near: 1, any: 3 } as const;
 export interface QMatch { id: string; status: "ready" | "called" | "playing" | "done" | "cancelled"; team1: string[]; team2: string[]; tier: number; noTeams?: boolean; court: number | null; formedAt: number; calledAt?: number | null; startedAt?: number | null; endedAt?: number | null; mode?: string; limit?: number; sessionId?: string; noAuto?: boolean;
   /** Level ranks and grouped pairs when the game started, for reports. */
-  lv?: Record<string, number>; grp?: string[] }
+  lv?: Record<string, number>; grp?: string[];
+  /** Keys of the players who won, when Record results is on. Null or missing: no result. */
+  won?: string[] | null }
 
 export const pairKey = (a: string, b: string) => [a, b].sort().join("__");
 export const waitMin = (p: QPlayer, now: number) => ((p.status === "rest" ? 0 : now - p.waitSince) + p.frozen) / 60000;

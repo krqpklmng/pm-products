@@ -27,3 +27,37 @@
       allow read: if pmDemoOwner();
       allow update, delete: if false;
     }
+
+    // ==========================================
+    // PICKLEMANAGE DEMO REQUESTS (website form)
+    // picklemanage.app, /cms and /atmos write here through /intake.js.
+    // Anyone can send a request; only the owner can read it or change its status.
+    // ==========================================
+
+    match /pm-leads/{d} {
+      allow create: if request.resource.data.keys().hasOnly([
+            'product', 'name', 'org', 'mobile', 'email', 'city', 'courts',
+            'now', 'eventDate', 'players', 'message', 'page', 'status', 'at'])
+        && request.resource.data.product in ['cms', 'atmos', 'both']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.org is string && request.resource.data.org.size() <= 120
+        && request.resource.data.mobile is string && request.resource.data.mobile.size() <= 20
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120
+        && (request.resource.data.mobile.size() > 0 || request.resource.data.email.size() > 0)
+        && request.resource.data.city is string && request.resource.data.city.size() <= 80
+        && (request.resource.data.courts == null || (request.resource.data.courts is int && request.resource.data.courts > 0 && request.resource.data.courts < 100))
+        && request.resource.data.now is string && request.resource.data.now.size() <= 40
+        && request.resource.data.eventDate is string && request.resource.data.eventDate.size() <= 10
+        && (request.resource.data.players == null || (request.resource.data.players is int && request.resource.data.players > 0 && request.resource.data.players <= 2000))
+        && request.resource.data.message is string && request.resource.data.message.size() <= 1000
+        && request.resource.data.page is string && request.resource.data.page.size() <= 40
+        && request.resource.data.status == 'new'
+        && request.resource.data.at == request.time;
+
+      allow read: if pmDemoOwner();
+      allow update: if pmDemoOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'contacted'];
+      allow delete: if false;
+    }

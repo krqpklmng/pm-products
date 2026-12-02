@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { displayState, groupColors, tvCols, tvName } from "./display";
+import { displayState, groupColors, leaderboard, tvCols, tvName } from "./display";
 import type { QMatch, QPlayer } from "./engine";
 
 const NOW = 100 * 60000;
 const P = (key: string, name: string, x: Partial<QPlayer> = {}): QPlayer => ({ key, name, lv: 3, level: "Novice", pref: "near", status: "available", waitSince: NOW - 10 * 60000, frozen: 0, holdUntil: 0, games: 0, pairId: null, gs: 0, ...x });
 
 describe("TV display state", () => {
-  it("short names", () => { expect(tvName("Juan dela Cruz")).toBe("Juan C."); expect(tvName("Mia")).toBe("Mia"); });
+  it("names: full up to 20 characters", () => { expect(tvName(" Juan  dela Cruz")).toBe("Juan dela Cruz"); expect(tvName("Katrina Santos-Bautista")).toBe("Katrina Santos-Baut…"); expect(tvName("Mia")).toBe("Mia"); });
+  it("leaderboard: wins, then fewer games, ties share a rank, unrecorded games skipped", () => {
+    const M = (id: string, t1: string[], t2: string[], won: string[] | null): QMatch => ({ id, status: "done", court: 1, team1: t1, team2: t2, tier: 1, formedAt: 1, won });
+    const ms = [M("1", ["a", "b"], ["c", "d"], ["a", "b"]), M("2", ["a", "c"], ["b", "e"], ["a", "c"]), M("3", ["a", "d"], ["b", "c"], null), M("4", ["e", "d"], ["b", "c"], ["b", "c"])];
+    const b = leaderboard("Eve", ms, ["a", "b", "c", "d", "e"].map((k) => ({ key: k, name: k.toUpperCase(), avatar: k === "a" ? "https://x/a.webp" : null })));
+    expect(b.games).toBe(3);
+    expect(b.rows.map((r) => [r.n, r.w, r.g, r.r])).toEqual([["A", 2, 2, 1], ["B", 2, 3, 2], ["C", 2, 3, 2], ["D", 0, 2, 4], ["E", 0, 2, 4]]);
+    expect(b.rows[0]!.a).toBe("https://x/a.webp");
+  });
   it("courts, next matches, counts and levels", () => {
     const players = [P("a", "Ana Lim", { avatar: "https://x/a.webp" }), P("b", "Ben", { avatar: "data:image/png;base64,xx" }), P("c", "Cy"), P("d", "Di"), P("e", "Ed", { waitSince: NOW - 30 * 60000 }), P("f", "Fe"), P("g", "Gi"), P("h", "Ha"),
       P("i", "Ivy", { status: "rest", level: null }), P("j", "Jo", { status: "left" })];
@@ -16,7 +24,7 @@ describe("TV display state", () => {
     ];
     const s = displayState({ label: "Evening 1", venue: "PKL", mode: "timed", cap: 15, confirmed: 12, courts: [{ n: 1, open: true }, { n: 2, open: true }, { n: 3, open: false }], matches, players, now: NOW });
     expect(s.courts.map((c) => [c.n, c.status])).toEqual([[1, "free"], [2, "playing"]]);
-    expect(s.courts[1]).toMatchObject({ t1: [{ n: "Ana L.", l: "Novice", a: "https://x/a.webp" }, { n: "Ben", a: null }], startedAt: 50, limit: 15 });
+    expect(s.courts[1]).toMatchObject({ t1: [{ n: "Ana Lim", l: "Novice", a: "https://x/a.webp" }, { n: "Ben", a: null }], startedAt: 50, limit: 15 });
     expect(s.next[0]!.waitFrom).toBe(NOW - 15 * 60000);
     expect(s.counts).toEqual({ confirmed: 12, checkedIn: 10, playing: 4, waiting: 4, resting: 1, left: 1 });
     expect(s.levels).toEqual({ Novice: 8, none: 1 });
