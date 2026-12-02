@@ -16,7 +16,7 @@ This is where you ring up sales: drinks, food, court rental, packages and member
 2. Tap a category, then tap items to add them to the order. Use the search box to find an item fast.
 3. If an item has options (size, flavor and so on), pick them when asked.
 4. Add the customer if you know who it is. Linking an account unlocks credit and member prices.
-5. Tap pay and choose how the customer pays: cash, GCash/Maya (type the reference number), Card (if your venue turned it on), account credit, or Charge (pay later).
+5. Tap pay and choose how the customer pays. The choices are cash, GCash/Maya (type the reference number), Card (if your venue turned it on), account credit, or Charge (pay later).
 6. For cash, type the amount received. The screen shows the change.
 7. Show or print the receipt.
 8. To change an item's price at the till, ask a manager for today's PIN. Price changes are logged.

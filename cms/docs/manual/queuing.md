@@ -18,7 +18,7 @@ Arranges checked-in players into games on the courts, and keeps the TV display u
 4. Pick who plays together. In balanced-teams mode a pair are always partners.
 5. Close a court or add a court when needed.
 6. Stop matchmaking to let current games finish with no new ones. Resume when ready.
-7. Use the buttons at the top: the courts counter (minus and plus), TV display, TV settings, the game-length button (for example "15 min") and End session.
+7. Use the buttons at the top. They are the courts counter (minus and plus), TV display and TV settings. There is also a game-length button (for example "15 min") and End session.
 
 ## Settings
 | Setting | What it does | Who can change it |
