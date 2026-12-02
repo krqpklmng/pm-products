@@ -43,7 +43,7 @@ function seedMonth() {
         items: [{ name, productId, qty: Math.max(1, Math.round(total / 6000)), lineTotal: total, ...line }], ...x });
     };
     order("c", "Court Rental", "cr", Math.round((7 + rnd() * 5) * wk) * 50000);
-    if (w !== 1) { const q = Math.round(1 + rnd() * 3); order("k", "Private Coaching", "pc", q * 100000, {}, { qty: q, modifiers: [], coach: rnd() < 0.55 ? { id: "dk-migs", name: "Coach Migs", clientRate: 50000, payRate: 35000, hours: 1 } : { id: "dk-ria", name: "Coach Ria", clientRate: 50000, payRate: 35000, hours: 1 } }); }
+    if (w !== 1) { const q = Math.round(1 + rnd() * 3); order("k", "Private Coaching", "pc", q * 100000, {}, { qty: q, modifiers: [], coach: rnd() < 0.55 ? { id: "dk-migs", name: "Coach Migs", fee: 50000, hours: 1 } : { id: "dk-ria", name: "Coach Ria", fee: 50000, hours: 1 } }); }
     if (!k || [2, 4, 6].includes(w)) { const n = Math.round(24 + rnd() * 12); order("o", "Open Play", "op", n * 15000, { openPlay: { key: `${dk}_E1_x` } }); if (k < 60) for (let i = 0; i < n; i++) b.set(C("openPlayPaid", `${dk}_${i}`), { dateKey: dk, session: k ? `E1-${dk}` : "E1", label: w === 6 ? "Saturday Open Play" : w === 2 ? "Tuesday Open Play" : "Thursday Open Play", payMethod: rnd() > 0.95 ? "voucher" : "cash", name: `P${Math.floor(rnd() * 70)}` }); }
     (["w", "it", "gat"] as const).forEach((p, i) => order(p, ["Bottled Water", "Iced Tea", "Gatorade Blue Bolt"][i]!, p, Math.round((6 + rnd() * 10) * wk) * [2500, 6000, 7500][i]!));
     if (k % 11 === 0) order("dc", "Court Rental", "cr", 40000, { subtotal: 50000, discountAmount: 10000, discount: { reason: "Senior/PWD 20%" } });
@@ -129,9 +129,10 @@ function seedCoaches() {
   S("dsa1", "dk-migs", "Weekday mornings", [1, 3, 5], [{ from: 7, to: 10 }, { from: 18, to: 20 }], true, "#15803d", { exceptions: { [isoPlus(mon, 16)]: { ranges: [{ from: 8, to: 10 }], autoAccept: false } } });
   S("dsa2", "dk-migs", "Weekend afternoons", [6, 0], [{ from: 14, to: 18 }], false, "#0f766e", { end: null });
   S("dsa3", "dk-ria", "Evenings", [1, 2, 3, 4, 5], [{ from: 15, to: 21 }], false, "#7c3aed", { exceptions: { [isoPlus(mon, 5)]: { off: true } } });
-  const B = (id: string, coachId: string, d: number, hour: number, hours: number, court: number, clientName: string, product: string, coachStatus: string, payRate: number) =>
-    b.set(C("coachBookings", id), { coachId, date: isoPlus(mon, d), hour, hours, court, slots: [], product, clientName, note: null, coachStatus, answeredBy: null, answeredByName: coachStatus === "accepted" ? "Coach Migs" : null, answeredAt: null, payRate, createdAt: Timestamp.now() });
-  b.set(C("coaches", "dk-migs"), { name: "Coach Migs", uid: "demo", email: "migs@gmail.com", active: true, bookable: true, clientRate: 100000, payRate: 70000, intro: "PPR-certified. Beginners and dinking drills.", color: "#15803d" });
+  const B = (id: string, coachId: string, d: number, hour: number, hours: number, court: number, clientName: string, product: string, coachStatus: string, fee: number) =>
+    b.set(C("coachBookings", id), { coachId, date: isoPlus(mon, d), hour, hours, court, slots: [], product, clientName, note: null, coachStatus, answeredBy: null, answeredByName: coachStatus === "accepted" ? "Coach Migs" : null, answeredAt: null, fee, createdAt: Timestamp.now() });
+  b.set(C("settings", "coaching"), { venueCharge: 10000 });
+  b.set(C("coaches", "dk-migs"), { name: "Coach Migs", uid: "demo", email: "migs@gmail.com", active: true, bookable: true, intro: "PPR-certified. Beginners and dinking drills.", color: "#15803d" });
   B("dcb1", "dk-migs", 0, 7, 1, 2, "Andrea Santos", "Private lesson", "accepted", 70000);
   B("dcb2", "dk-migs", 2, 7, 1, 2, "Andrea Santos", "Private lesson", "accepted", 70000);
   B("dcb3", "dk-migs", 2, 8, 1, 2, "Paolo Cruz", "Private lesson", "pending", 70000);
@@ -165,9 +166,9 @@ export function startDemo() {
   useLive.setState({
     tenant: "pkl",
     coaches: [
-      { id: "dk-migs", name: "Coach Migs", uid: "demo", email: "migs@gmail.com", active: true, bookable: true, clientRate: 100000, payRate: 70000, intro: "PPR-certified. Beginners and dinking drills.", color: "#15803d" },
-      { id: "dk-ria", name: "Coach Ria", uid: null, email: "", active: true, bookable: true, clientRate: 120000, payRate: 80000, intro: "Competitive play and footwork.", color: "#7c3aed" },
-      { id: "dk-paolo", name: "Coach Paolo", uid: null, email: "", active: true, bookable: false, clientRate: 90000, payRate: 60000, intro: "", color: "#0a63f6" },
+      { id: "dk-migs", name: "Coach Migs", uid: "demo", email: "migs@gmail.com", active: true, bookable: true, intro: "PPR-certified. Beginners and dinking drills.", color: "#15803d" },
+      { id: "dk-ria", name: "Coach Ria", uid: null, email: "", active: true, bookable: true, intro: "Competitive play and footwork.", color: "#7c3aed" },
+      { id: "dk-paolo", name: "Coach Paolo", uid: null, email: "", active: true, bookable: false, intro: "", color: "#0a63f6" },
     ],
     categories: [{ id: "drinks", name: "Drinks" }, { id: "beer", name: "Beer" }, { id: "food", name: "Food" }, { id: "snacks", name: "Snacks" }, { id: "court", name: "Court services" }, { id: "merch", name: "Merch" }, { id: "membership", name: "Membership" }, { id: "events", name: "Tournaments", stream: "events" }],
     products: [
@@ -178,7 +179,7 @@ export function startDemo() {
       P("cr", "Court Rental 1 hr", "court", 50000, { favorite: true }), P("tee", "PKL Dri-fit Tee", "merch", 65000, { available: false }),
       P("tourn", "Tournament entry", "events", 80000),
       P("mplan_m", "Monthly membership", "membership", 50000, { membershipPlanId: "m", memLenN: 1, memLenU: "months" }),
-      P("pc", "Private Coaching", "court", 50000, { type: "package", needsCoach: true, components: [{ productId: "cr", name: "Court Rental 1 hr", categoryId: "court", qty: 1, price: 50000, track: false }] }),
+      P("pc", "Private Coaching", "court", 100000, { type: "package", needsCoach: true, coachFee: 50000, components: [{ productId: "cr", name: "Court Rental 1 hr", categoryId: "court", qty: 1, price: 50000, track: false }] }),
     ],
     groups: [
       { id: "sz", name: "Size", selection: "single", required: true, options: [{ id: "r", name: "Regular", priceDelta: 0 }, { id: "l", name: "Large", priceDelta: 2000 }] },

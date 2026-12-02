@@ -93,6 +93,15 @@ export const DEFAULTS: Record<Role, Partial<Record<TabKey, Level>>> = {
   superadmin: { ...all(P, "edit"), ...all(A, "edit") },
 };
 
+/** The Coaches page has four permissions of its own (not nav tabs): what a cashier runs day to day, and what only managers do. */
+export const COACH_KEYS = [["a_coach_avail", "Availability"], ["a_coach_req", "Requests"], ["a_coach_pay", "Payouts"], ["a_coach_prof", "Coach profiles"]] as const;
+export type CoachKey = (typeof COACH_KEYS)[number][0];
+const allC = (v: Level) => Object.fromEntries(COACH_KEYS.map(([k]) => [k, v])) as Record<CoachKey, Level>;
+export const COACH_DEFAULTS: Record<Role, Record<CoachKey, Level>> = {
+  cashier: { a_coach_avail: "edit", a_coach_req: "edit", a_coach_pay: "hide", a_coach_prof: "hide" },
+  stacker: allC("hide"), coach: allC("hide"), admin: allC("edit"), owner: allC("edit"), superadmin: allC("edit"),
+};
+
 /** Permission-matrix level only (no licensing). Superadmin always edit. */
 export function perm(matrix: Matrix | undefined, role: string, key: string): Level {
   if (role === "superadmin") return "edit";
@@ -100,6 +109,15 @@ export function perm(matrix: Matrix | undefined, role: string, key: string): Lev
 }
 
 const RANK: Record<Level, number> = { hide: 0, view: 1, edit: 2 };
+const maxLevel = (a: Level, b: Level): Level => (RANK[b] > RANK[a] ? b : a);
+
+/** A coach permission: its saved value, else the higher of the old Coaches level and the default (no one loses access in the split). */
+export function coachPerm(matrix: Matrix | undefined, role: string, key: CoachKey): Level {
+  if (role === "superadmin") return "edit";
+  const saved = matrix?.[role]?.[key];
+  if (saved) return saved;
+  return maxLevel(matrix?.[role]?.a_coach ?? "hide", COACH_DEFAULTS[role as Role]?.[key] ?? "hide");
+}
 
 /** Final level for a tab = permission level, capped by the module's license state. */
 /** Tabs unlocked by any one of several modules. */
@@ -109,9 +127,18 @@ const ST_RANK: Record<ModSt, number> = { absent: 0, readonly: 1, active: 2 };
 const bestState = (L: readonly string[], f: (m: string) => ModSt): ModSt => L.map(f).reduce<ModSt>((a, b) => (ST_RANK[b] > ST_RANK[a] ? b : a), "absent");
 
 export function access(tab: TabKey, role: string, matrix: Matrix | undefined, license: LicenseMirror | null | undefined, nowMs: number): Level {
+  if (tab === "a_coach") return COACH_KEYS.map(([k]) => coachAccess(k, role, matrix, license, nowMs)).reduce<Level>(maxLevel, "hide");
   const any = TAB_ANY[tab], st = any ? bestState(any, (m) => moduleState(license, m, nowMs)) : moduleState(license, TAB_MODULE[tab], nowMs);
   if (st === "absent") return "hide";
   const p = perm(matrix, role, tab);
+  return st === "readonly" && RANK[p] > RANK.view ? "view" : p;
+}
+
+/** A coach permission capped by the Coaches module's license state. */
+export function coachAccess(key: CoachKey, role: string, matrix: Matrix | undefined, license: LicenseMirror | null | undefined, nowMs: number): Level {
+  const st = moduleState(license, "coaches", nowMs);
+  if (st === "absent") return "hide";
+  const p = coachPerm(matrix, role, key);
   return st === "readonly" && RANK[p] > RANK.view ? "view" : p;
 }
 

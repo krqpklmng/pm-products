@@ -14,7 +14,8 @@ describe("public coach copy writes", () => {
   const P = { id: "m", name: "Coach Migs", uid: "u", email: "m@x.co", active: true, bookable: true, clientRate: 100000, payRate: 70000, intro: "", color: "#000" };
   it("a coach writes only their schedules", () => expect(Object.keys(publicWrite(P, [A], false).data).sort()).toEqual(["series"]));
   it("staff write the whole public profile; a turned-off coach is not bookable", () => {
-    expect(publicWrite(P, [A], true).data).toMatchObject({ name: "Coach Migs", clientRate: 100000, bookable: true });
+    expect(publicWrite(P, [A], true).data).toMatchObject({ name: "Coach Migs", bookable: true });
+    expect("clientRate" in publicWrite(P, [A], true).data).toBe(false);
     expect(publicWrite({ ...P, active: false }, [A], true).data).toMatchObject({ bookable: false });
     expect("payRate" in publicWrite(P, [A], true).data).toBe(false);
   });

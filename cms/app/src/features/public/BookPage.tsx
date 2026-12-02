@@ -46,17 +46,18 @@ export function BookPage() {
   useEffect(() => { if (DEMO) { setPub({ venueName: location.search.includes("shot") ? "Riverside Pickleball" : "PKL Pickleball", courtCount: 3, gcashName: "Sample Venue", gcashNumber: "0917 000 0000", schedule: { once: [{ date: ymd(new Date(Date.now() + 864e5)), from: 16, to: 20, label: "Open Play", courts: [] }] } }); return; }
     return onSnapshot(doc(c("settings"), "public"), (s) => setPub(s.exists() ? (s.data() as Pub) : s.metadata.fromCache ? null : "none"), () => setPub("err")); }, [tenant]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (DEMO) { setPrice(50000); setPkgs([{ id: "pc", name: "Private lesson", price: 50000, hours: 1 }, { id: "sp", name: "Semi-private", price: 100000, hours: 2 }]); return; }
+    if (DEMO) { setPrice(50000); setPkgs([{ id: "pc", name: "Private lesson", price: 100000, hours: 1, coachFee: 50000 }, { id: "sp", name: "Duo lesson", price: 130000, hours: 1, coachFee: 80000 }]); return; }
     void getDocs(c("products")).then((s) => {
       const L = s.docs.map((x) => ({ ...(x.data() as MenuItem), id: x.id })).filter((p) => p.active !== false && p.available !== false);
       setPrice(L.filter((p) => isCourtRentalName(p.name)).sort((a, b) => a.price - b.price)[0]?.price ?? null);
-      setPkgs(L.filter((p) => p.type === "package" && p.needsCoach).map((p) => ({ id: p.id, name: p.name, price: p.price, hours: (p.components ?? []).filter((k) => isCourtRentalName(k.name)).reduce((n, k) => n + (k.qty || 1), 0) })).filter((p) => p.hours > 0 && p.hours <= 4).sort((a, b) => a.price - b.price));
+      // a coaching package without a coach fee isn't bookable yet
+      setPkgs(L.filter((p) => p.type === "package" && p.needsCoach && p.coachFee != null).map((p) => ({ id: p.id, name: p.name, price: p.price, coachFee: p.coachFee ?? 0, hours: (p.components ?? []).filter((k) => isCourtRentalName(k.name)).reduce((n, k) => n + (k.qty || 1), 0) })).filter((p) => p.hours > 0 && p.hours <= 4).sort((a, b) => a.price - b.price));
     }).catch(() => {});
   }, [tenant]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (DEMO) { const S = (days: number[], from: number, to: number, autoAccept: boolean) => ({ id: `${from}`, name: null, days, ranges: [{ from, to }], autoAccept, start: "2026-01-01", end: null, color: "#15803d", exceptions: {} });
-      setCoaches([{ id: "m", name: "Coach Migs", intro: "Beginners and dinking drills", clientRate: 100000, bookable: true, color: "#15803d", series: [S([1, 2, 3, 4, 5], 7, 11, true), S([6, 0], 14, 18, false)] },
-        { id: "r", name: "Coach Ria", intro: "Competitive play and footwork", clientRate: 120000, bookable: true, color: "#7c3aed", series: [S([1, 2, 3, 4, 5, 6], 15, 21, false)] }]); return; }
+      setCoaches([{ id: "m", name: "Coach Migs", intro: "Beginners and dinking drills", bookable: true, color: "#15803d", series: [S([1, 2, 3, 4, 5], 7, 11, true), S([6, 0], 14, 18, false)] },
+        { id: "r", name: "Coach Ria", intro: "Competitive play and footwork", bookable: true, color: "#7c3aed", series: [S([1, 2, 3, 4, 5, 6], 15, 21, false)] }]); return; }
     return onSnapshot(c("coachPublic"), (s) => setCoaches(s.docs.map((x) => ({ ...(x.data() as CoachPublic), id: x.id })).filter((k) => k.bookable && k.series?.length)), () => setCoaches([]));
   }, [tenant]); // eslint-disable-line react-hooks/exhaustive-deps
   const coachingOn = pkgs.length > 0 && coaches.length > 0;
@@ -93,7 +94,7 @@ export function BookPage() {
   const coaching = kind === "coaching" && coachingOn;
   const cPkg = pkgs.find((p) => p.id === cp.pkgId) ?? null, cCoach = coaches.find((k) => k.id === cp.coachId) ?? null;
   const cCourt = coaching && cPkg && cp.hour != null && busy ? coachingCourt(S, busy, d, cp.hour, cPkg.hours, nC) : null;
-  const cTotal = cPkg && cCoach ? cPkg.price + cCoach.clientRate * cPkg.hours : null;
+  const cTotal = cPkg && cCoach ? cPkg.price : null;
   const single = mode === "single", timed = single && pick && pick.hour >= S.open;
   const states = !busy ? C.map((court) => ({ court, state: "taken" as const, label: "" })) : courtStates({ sch: S, taken: busy, date: d, courts: nC, hours: times, pick: timed ? { ...pick, hours: hrs } : null, cells: single ? undefined : chosen });
   const live = !busy ? "Checking free courts…" : timed ? `${short(d)}, ${hourLabel(pick.hour)} to ${hourLabel(pick.hour + hrs)}: ${freeCourts(pick.hour).length} of ${nC} courts free` : `${short(d)}: hours still free on each court`;
@@ -129,7 +130,7 @@ export function BookPage() {
 
   async function sendCoaching() {
     if (!cPkg || !cCoach || cp.hour == null || cCourt == null || cTotal == null) { setErr("That time was just taken. Pick another time."); return setStep("pick"); }
-    const r = onlineCoachingDocs({ date: d, hour: cp.hour, hours: cPkg.hours, court: cCourt, coachId: cCoach.id, coachName: cCoach.name, product: cPkg.name, productId: cPkg.id, price: cTotal, contact: f, gcashRef: online ? f.ref : null, auto: agreedAuto });
+    const r = onlineCoachingDocs({ date: d, hour: cp.hour, hours: cPkg.hours, court: cCourt, coachId: cCoach.id, coachName: cCoach.name, product: cPkg.name, productId: cPkg.id, price: cTotal, coachFee: cPkg.coachFee, contact: f, gcashRef: online ? f.ref : null, auto: agreedAuto });
     setSending(true); setErr(""); setOwn([...r.slots.map((x) => x.id), ...r.coachBusy.map((x) => x.id)]);
     const b = writeBatch(db);
     r.slots.forEach((x) => { b.set(doc(c("courtBookings"), x.id), { ...x.booking, createdAt: serverTimestamp() }); b.set(doc(c("busy"), x.id), x.busy); });

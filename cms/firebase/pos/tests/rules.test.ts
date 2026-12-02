@@ -129,7 +129,7 @@ describe("Coach rules", () => {
   const coach = () => as("coach", MODS);
   const anon = () => env.unauthenticatedContext().firestore() as unknown as Firestore;
   const copy = (over: Record<string, unknown> = {}) => ({ coachId: "m", date: "2026-12-09", hour: 7, hours: 1, court: 2, slots: ["2026-12-09_07_c2"], product: "Private lesson", clientName: "Paolo", note: null,
-    coachStatus: "pending", answeredBy: null, answeredByName: null, answeredAt: null, payRate: 0, createdAt: serverTimestamp(), ...over });
+    coachStatus: "pending", answeredBy: null, answeredByName: null, answeredAt: null, fee: 80000, createdAt: serverTimestamp(), ...over });
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore() as unknown as Firestore;
@@ -144,6 +144,8 @@ describe("Coach rules", () => {
       await setDoc(d(db, "coachBookings/g9"), copy({ coachId: "r" }));
       await setDoc(d(db, "coachBookings/g2"), copy({ coachStatus: "accepted" }));
       await setDoc(d(db, "settings/main"), { venueName: "PKL" });
+      await setDoc(d(db, "settings/coaching"), { venueCharge: 10000 });
+      await setDoc(d(db, "products/pc"), { name: "Duo Coaching", price: 130000, coachFee: 80000, needsCoach: true, type: "package" });
     });
   });
   it("a coach login cannot read orders, customers, payouts or court bookings", async () => {
@@ -187,20 +189,49 @@ describe("Coach rules", () => {
     await assertFails(deleteDoc(d(coach(), "busy/2026-12-09_07_km")));
     await assertFails(deleteDoc(d(coach(), "busy/2026-12-09_07_c2")));
   });
-  it("public creates a coach copy only with the exact keys, pending or accepted, and no pay", async () => {
+  it("public creates a coach copy only with the exact keys, pending or accepted, and the menu's coach fee", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(d(ctx.firestore() as unknown as Firestore, "license/current"), { modules: { publicBooking: { expiresAt: FAR * 1000 } }, status: "active" }); });
     const db = anon(), b = writeBatch(db);
-    b.set(d(db, "courtBookings/2026-12-09_10_c2"), { date: "2026-12-09", hour: 10, court: 2, group: "g3", kind: "coaching", coachId: "m", status: "pending", source: "online", customerName: "Paolo", phone: "0917 123 4567", email: "" });
+    b.set(d(db, "courtBookings/2026-12-09_10_c2"), { date: "2026-12-09", hour: 10, court: 2, group: "g3", kind: "coaching", coachId: "m", productId: "pc", coachFee: 80000, price: 130000, status: "pending", source: "online", customerName: "Paolo", phone: "0917 123 4567", email: "" });
     b.set(d(db, "busy/2026-12-09_10_c2"), { date: "2026-12-09", hour: 10, court: 2 });
     b.set(d(db, "coachBookings/g3"), copy({ hour: 10, slots: ["2026-12-09_10_c2"] }));
     await assertSucceeds(b.commit());
     await assertFails(setDoc(d(anon(), "coachBookings/g7"), copy({ slots: ["2026-12-09_11_c2"] })));
     await assertFails(setDoc(d(anon(), "coachBookings/g4"), { ...copy(), price: 140000 }));
     await assertFails(setDoc(d(anon(), "coachBookings/g5"), copy({ payRate: 70000 })));
+    const b3 = writeBatch(db);
+    b3.set(d(db, "courtBookings/2026-12-09_12_c2"), { date: "2026-12-09", hour: 12, court: 2, group: "g10", kind: "coaching", coachId: "m", productId: "pc", coachFee: 80000, price: 100, status: "pending", source: "online", customerName: "Paolo", phone: "0917", email: "" });
+    b3.set(d(db, "busy/2026-12-09_12_c2"), { date: "2026-12-09", hour: 12, court: 2 });
+    b3.set(d(db, "coachBookings/g10"), copy({ hour: 12, slots: ["2026-12-09_12_c2"] }));
+    await assertFails(b3.commit());
+    const b2 = writeBatch(db);
+    b2.set(d(db, "courtBookings/2026-12-09_11_c2"), { date: "2026-12-09", hour: 11, court: 2, group: "g8", kind: "coaching", coachId: "m", productId: "pc", coachFee: 999, status: "pending", source: "online", customerName: "Paolo", phone: "0917", email: "" });
+    b2.set(d(db, "busy/2026-12-09_11_c2"), { date: "2026-12-09", hour: 11, court: 2 });
+    b2.set(d(db, "coachBookings/g8"), copy({ hour: 11, slots: ["2026-12-09_11_c2"], fee: 999 }));
+    await assertFails(b2.commit());
     await assertFails(setDoc(d(anon(), "coachBookings/g6"), copy({ coachStatus: "declined" })));
   });
   it("the same coach-hour can't be held twice", async () => {
     await assertFails(setDoc(d(anon(), "busy/2026-12-09_07_km"), { date: "2026-12-09", hour: 7, coachId: "m" }));
+  });
+  it("cashier sets coach hours (schedules only) but not profiles or payouts", async () => {
+    const db = as("cashier", MODS), s = { coachId: "r", days: [1], ranges: [{ from: 6, to: 10 }], autoAccept: true, start: "2026-12-07", end: null, exceptions: {} };
+    await assertSucceeds(setDoc(d(db, "coachAvailability/s9"), s));
+    await assertSucceeds(setDoc(d(db, "coachPublic/r"), { series: [], updatedAt: serverTimestamp() }, { merge: true }));
+    await assertFails(setDoc(d(db, "coachPublic/r"), { series: [], bookable: true }, { merge: true }));
+    await assertFails(updateDoc(d(db, "coaches/r"), { intro: "x" }));
+    await assertFails(setDoc(d(db, "coachPayouts/p2"), { coachId: "r" }));
+    await assertFails(setDoc(d(db, "settings/coaching"), { venueCharge: 0 }));
+  });
+  it("Permissions can take coach hours away from a cashier", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(d(ctx.firestore() as unknown as Firestore, "settings/permissions"), { matrix: { cashier: { a_coach_avail: "view" } } }); });
+    await assertFails(setDoc(d(as("cashier", MODS), "coachAvailability/s9"), { coachId: "r", days: [1], ranges: [], autoAccept: true, start: "2026-12-07", end: null, exceptions: {} }));
+  });
+  it("admin manages profiles, payouts and the venue charge; coaches read the venue charge", async () => {
+    await assertSucceeds(updateDoc(d(as("admin", MODS), "coaches/r"), { intro: "Footwork" }));
+    await assertSucceeds(setDoc(d(as("admin", MODS), "coachPayouts/p2"), { coachId: "r" }));
+    await assertSucceeds(setDoc(d(as("admin", MODS), "settings/coaching"), { venueCharge: 5000 }));
+    await assertSucceeds(getDoc(d(coach(), "settings/coaching")));
   });
   it("cashier still works the venue; owner reads coaches", async () => {
     await assertSucceeds(getDoc(d(as("cashier", MODS), "orders/o1")));

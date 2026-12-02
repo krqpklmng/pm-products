@@ -5,7 +5,7 @@ const IC: Record<string, string> = { drink: "local_cafe", beer: "sports_bar", co
 export const catIcon = (c: Pick<Category, "id" | "name" | "icon">) =>
   c.id === "all" ? "apps" : c.id === "fav" ? "star" : /^[a-z_]+$/.test(c.icon ?? "") ? c.icon! : IC[Object.keys(IC).find((k) => c.name.toLowerCase().includes(k)) ?? ""] ?? "category";
 
-const BLOCK = { booking: "Court Bookings isn't in your plan", membership: "Turn on Membership in Settings" };
+const BLOCK = { booking: "Court Bookings isn't in your plan", membership: "Turn on Membership in Settings", coachFee: "Set the coach fee in Menu first" };
 
 export function ProductCard({ p, qty, readOnly, allowPlans, allowBooking, member, onAdd, onMinus }: { p: MenuItem & { id: string }; qty: number; readOnly: boolean; allowPlans?: boolean; allowBooking?: boolean; member?: boolean; onAdd: () => void; onMinus: () => void }) {
   const raw = productBlock(p);

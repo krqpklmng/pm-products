@@ -11,8 +11,10 @@ export interface MenuItem {
   id: string; name: string; categoryId: string; price: number;
   type?: "package"; components?: PackageComponent[];
   modifierGroupIds?: string[];
-  /** coaching package: a coach is picked when booking; the coach's client price is added per hour */
+  /** coaching package: a coach is picked when booking */
   needsCoach?: boolean;
+  /** coaching package: what the coach earns per package; part of the package price. null/missing = not set yet (can't be sold) */
+  coachFee?: number | null;
   trackStock?: boolean; stockQty?: number | null; lowStockThreshold?: number | null;
   available?: boolean; active?: boolean; favorite?: boolean; sortOrder?: number;
   imageUrl?: string; searchKeywords?: string[];
@@ -33,10 +35,11 @@ export interface CartLine extends PricedLine {
   srp?: number; memberId?: string;
   /** court time this line books (V1 shape): slots = court-hour doc ids */
   booking?: LineBooking;
-  /** coach of a coaching line, with both rates at the time of sale */
+  /** coach of a coaching line, with the package's coach fee at the time of sale */
   coach?: LineCoach;
 }
-export interface LineCoach { id: string; name: string; clientRate: number; payRate: number; hours: number }
+/** fee: the package's coach fee per unit at sale. Lines sold before packages had a fee carry the coach's old hourly rates instead. */
+export interface LineCoach { id: string; name: string; hours: number; fee?: number; clientRate?: number; payRate?: number }
 export interface LineBooking { id: string; date: string; hour: number; hours: number; court: number; auto?: boolean; kind: "rental" | "coaching"; coachId?: string | null; coachStatus?: "pending" | "accepted" | "declined"; slots: string[]; packageId?: string }
 
 const rid = () => crypto.randomUUID().replace(/-/g, "").slice(0, 8);
@@ -81,11 +84,15 @@ export const cashChange = (received: number, due: number): { ok: true; change: n
 
 const isCourtRental = (name: string) => /court\s*rental/i.test(name);
 /** Items that need more than a tap: court time opens the booking picker; plans need Membership on. */
-export function productBlock(p: MenuItem): "booking" | "membership" | null {
+export function productBlock(p: MenuItem): "booking" | "membership" | "coachFee" | null {
   if (p.membershipPlanId) return "membership";
+  if (p.needsCoach && p.type === "package" && p.coachFee == null) return "coachFee";
   if (isCourtRental(p.name) || (p.type === "package" && (p.components ?? []).some((c) => isCourtRental(c.name)))) return "booking";
   return null;
 }
+
+/** A package's price: its items' prices plus the coach fee (coaching packages). */
+export const packagePrice = (components: { price: number }[], coachFee: number | null | undefined) => components.reduce((s, c) => s + (c.price || 0), 0) + (coachFee ?? 0);
 
 export const groupsOf = (ids: string[] | undefined, groups: ModifierGroup[]) =>
   (ids ?? []).map((id) => groups.find((g) => g.id === id)).filter((g): g is ModifierGroup => !!g && g.active !== false);

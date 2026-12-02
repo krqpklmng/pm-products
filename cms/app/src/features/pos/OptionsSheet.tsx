@@ -22,7 +22,7 @@ export function OptionsSheet({ product, groups, onClose, onAdd, hours = 0, cartS
   const multi = hours === 1 && !pkgC; // plain Court Rental: several hours may be tapped, one order line per hour
   const k = (pid: string, gid: string) => `${pid}:${gid}`;
   const chosen: ChosenModifier[] = parts.flatMap((x) => x.groups.flatMap((g) => g.options.filter((o) => sel[k(x.pid, g.id)]?.includes(o.id)).map((o) => ({ groupId: g.id, optionId: o.id, name: o.name, priceDelta: o.priceDelta, forProduct: x.pid }))));
-  // coaching package: the coach comes from coach profiles (their hours and client price), not from options
+  // coaching package: the coach comes from coach profiles (their hours), not from options; the fee is the package's
   const needsCoach = !!product?.needsCoach && pkgC;
   const [coachSel, setCoachSel] = useState<string | null>(null);
   const coaches = useLive((s) => s.coaches), series = useCoachSeries(needsCoach ? null : "-");
@@ -55,7 +55,7 @@ export function OptionsSheet({ product, groups, onClose, onAdd, hours = 0, cartS
     if (bl && !window.confirm(`${bl} is scheduled at this time. Book anyway?`)) return;
     const when = `${new Date(`${bk.date}T00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}, ${hourLabel(bk.hour)}${hours > 1 ? `–${hourLabel(bk.hour + hours)}` : ""}`;
     const booking: LineBooking = { id: crypto.randomUUID().slice(0, 12), date: bk.date, hour: bk.hour, hours, court, auto: !bk.court, kind: pkgC ? "coaching" : "rental", coachId, ...(coachId ? { coachStatus: "accepted" as const } : {}), slots: slotIds(bk.date, bk.hour, court, hours) };
-    const c = pickedCoach?.coach, lineCoach: LineCoach | undefined = c ? { id: c.id, name: c.name, clientRate: c.clientRate, payRate: c.payRate, hours } : undefined;
+    const c = pickedCoach?.coach, lineCoach: LineCoach | undefined = c ? { id: c.id, name: c.name, hours, fee: product?.coachFee ?? 0 } : undefined;
     onAdd(chosen, [`Court ${court}, ${when}`, c ? c.name : "", note.trim()].filter(Boolean).join(". "), booking, lineCoach);
     close();
   }
@@ -79,7 +79,7 @@ export function OptionsSheet({ product, groups, onClose, onAdd, hours = 0, cartS
     });
     close();
   }
-  const price = (product?.price ?? 0) + chosen.reduce((s, m) => s + m.priceDelta, 0) + (pickedCoach ? pickedCoach.coach.clientRate * hours : 0);
+  const price = (product?.price ?? 0) + chosen.reduce((s, m) => s + m.priceDelta, 0);
   const count = multi ? Math.max(1, bk.picked?.length ?? 0) : 1;
   return (
     <Sheet open={!!product} onClose={close} title={product?.name ?? ""} footer={<><Button variant="plain" onClick={close}>Cancel</Button><Button onClick={() => void add()}>Add to order, {peso(price * count)}</Button></>}>

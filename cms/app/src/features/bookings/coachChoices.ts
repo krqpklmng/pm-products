@@ -1,6 +1,6 @@
 import { coachKey, isCoachOpen, nextOpen, type AvailSeries, type CoachProfile } from "@pm/shared";
 
-export type CoachChoice = { coach: Pick<CoachProfile, "id" | "name" | "clientRate" | "payRate" | "intro" | "color" | "active" | "bookable">; state: "free" | "busy" | "off"; next: { date: string; hour: number } | null; pickable: boolean };
+export type CoachChoice = { coach: Pick<CoachProfile, "id" | "name" | "intro" | "color" | "active" | "bookable">; state: "free" | "busy" | "off"; next: { date: string; hour: number } | null; pickable: boolean };
 const ORDER = { free: 0, busy: 1, off: 2 } as const;
 
 /** Coaches for one booking time: free (in their hours, not booked), busy (booked then: never), off (outside their hours: managers only). */

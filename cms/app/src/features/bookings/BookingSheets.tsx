@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { BLOCK_REASONS, blockedFor, CANCEL_REASONS, guessReason, canNoShow, canUndoNoShow, daysIn, expandOnce, groupOnce, hourLabel, isCourtRentalName, isFree, isWholeDay, MAX_BLOCK_DAYS, isCoachOpen, autoAcceptAt, coachLinePrice, nextDates, payStage, peso, reusedBy, runsOf, searchAccounts, todayISO, waitText, type Block, type BlockReason, type CartLine, type OnceRange, type Schedule } from "@pm/shared";
+import { BLOCK_REASONS, blockedFor, CANCEL_REASONS, guessReason, canNoShow, canUndoNoShow, daysIn, expandOnce, groupOnce, hourLabel, isCourtRentalName, isFree, isWholeDay, MAX_BLOCK_DAYS, isCoachOpen, autoAcceptAt, nextDates, payStage, peso, reusedBy, runsOf, searchAccounts, todayISO, waitText, type Block, type BlockReason, type CartLine, type OnceRange, type Schedule } from "@pm/shared";
 import { Banner, Button, Field, Icon, Segmented, Select, Sheet, toast } from "@pm/ui";
 import { useLive } from "@/data/live";
 import { approve, drop, findPayRef, isMgr, loadDay, logTurnedAway, markNoShow, move, undoNoShow, nCourts, requestOf, reserve, saveSchedule, takenSets, useBK, verifyPayment, type Slot } from "@/data/bookings";
 import { useTabLevel } from "@/lib/useTab";
 import { coachSeriesOf } from "@/data/coachAvail";
+import { coachingCharge } from "@/data/coachBookingsPure";
 import { useCart } from "@/features/pos/cartStore";
 import { CourtPicker, type Pick } from "./CourtPicker";
 
@@ -54,8 +55,9 @@ export function BookingSheet({ L, edit, onClose }: { L: Slot[]; edit: boolean; o
     if (y.kind === "coaching") {
       const p = products.find((q) => q.id === (y.packageId ?? y.productId));
       if (!p) { toast("This booking's coaching package is no longer on the menu. Add the items in the POS yourself.", "error"); return null; }
-      const c = useLive.getState().coaches.find((k) => k.id === y.coachId), coach = c ? { id: c.id, name: c.name, clientRate: c.clientRate, payRate: c.payRate, hours: g.length } : undefined;
-      return [{ lineId: rid(), productId: p.id, name: p.name, categoryId: p.categoryId, unitPrice: coach ? coachLinePrice(p.price, coach) : p.price, qty: 1, modifiers: [], track: false, ...(coach ? { coach } : {}), pkg: (p.components ?? []).map(({ productId, name, categoryId, qty, price, track }) => ({ productId, name, categoryId, qty, price, track })),
+      const c = useLive.getState().coaches.find((k) => k.id === y.coachId), ch = coachingCharge(y, p, c, g.length);
+      const coach = c ? { id: c.id, name: c.name, hours: g.length, fee: ch.fee } : undefined;
+      return [{ lineId: rid(), productId: p.id, name: p.name, categoryId: p.categoryId, unitPrice: ch.unitPrice, qty: 1, modifiers: [], track: false, ...(coach ? { coach } : {}), pkg: (p.components ?? []).map(({ productId, name, categoryId, qty, price, track }) => ({ productId, name, categoryId, qty, price, track })),
         note: `Court ${y.court}, ${dt}, ${hourLabel(y.hour)}–${hourLabel(g.at(-1)!.hour + 1)} (reserved)`, booking: { id: y.group ?? y.id, date: y.date, hour: y.hour, hours: g.length, court: y.court, kind: "coaching", coachId: y.coachId ?? null, coachStatus: y.coachStatus, slots: ids } }];
     }
     const p = products.find((q) => q.id === y.productId && isCourtRentalName(q.name)) ?? products.filter((q) => isCourtRentalName(q.name)).sort((a, b) => a.price - b.price)[0];

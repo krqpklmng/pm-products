@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { access, perm, TAB_MODULE, POS_TABS, ADMIN_TABS, POS_MODULES, AN_MODULES, anViews } from "./permissions";
+import { access, coachAccess, coachPerm, COACH_KEYS, perm, TAB_MODULE, POS_TABS, ADMIN_TABS, POS_MODULES, AN_MODULES, anViews } from "./permissions";
 import type { LicenseMirror } from "./licensing";
 
 const NOW = Date.UTC(2026, 10, 23);
@@ -70,5 +70,32 @@ describe("permissions", () => {
   });
   it("coach role sees no POS or admin tab (coach view replaces them)", () => {
     for (const [k] of [...POS_TABS, ...ADMIN_TABS]) expect(perm(undefined, "coach", k)).toBe("hide");
+  });
+});
+
+describe("coach permissions (split)", () => {
+  const L = lic({ coaches: NOW + 864e5 });
+  it("defaults: cashier runs the schedule and requests; admins and owners do everything", () => {
+    expect(COACH_KEYS.map(([k]) => coachPerm(undefined, "cashier", k))).toEqual(["edit", "edit", "hide", "hide"]);
+    expect(COACH_KEYS.map(([k]) => coachPerm(undefined, "admin", k))).toEqual(["edit", "edit", "edit", "edit"]);
+    expect(COACH_KEYS.map(([k]) => coachPerm(undefined, "owner", k))).toEqual(["edit", "edit", "edit", "edit"]);
+    expect(COACH_KEYS.map(([k]) => coachPerm(undefined, "stacker", k))).toEqual(["hide", "hide", "hide", "hide"]);
+    expect(COACH_KEYS.map(([k]) => coachPerm(undefined, "coach", k))).toEqual(["hide", "hide", "hide", "hide"]);
+  });
+  it("an old saved Coaches level never lowers the new defaults", () => {
+    expect(coachPerm({ admin: { a_coach: "view" } }, "admin", "a_coach_pay")).toBe("edit");
+    expect(coachPerm({ cashier: { a_coach: "hide" } }, "cashier", "a_coach_avail")).toBe("edit");
+    expect(coachPerm({ cashier: { a_coach: "edit" } }, "cashier", "a_coach_pay")).toBe("edit");
+  });
+  it("a saved value for the new key wins", () => {
+    expect(coachPerm({ admin: { a_coach_pay: "view" } }, "admin", "a_coach_pay")).toBe("view");
+    expect(coachPerm({ cashier: { a_coach_req: "hide" } }, "cashier", "a_coach_req")).toBe("hide");
+    expect(coachPerm({ superadmin: { a_coach_pay: "hide" } }, "superadmin", "a_coach_pay")).toBe("edit");
+  });
+  it("the Coaches tab shows when any of the four is visible, at the highest level", () => {
+    expect(access("a_coach", "cashier", undefined, L, NOW)).toBe("edit");
+    expect(access("a_coach", "stacker", undefined, L, NOW)).toBe("hide");
+    expect(access("a_coach", "cashier", { cashier: { a_coach_avail: "view", a_coach_req: "hide" } }, L, NOW)).toBe("view");
+    expect(coachAccess("a_coach_avail", "cashier", undefined, null, NOW)).toBe("hide");
   });
 });

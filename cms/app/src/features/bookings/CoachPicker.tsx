@@ -1,4 +1,4 @@
-import { hourLabel, peso } from "@pm/shared";
+import { hourLabel } from "@pm/shared";
 import type { CoachChoice } from "./coachChoices";
 
 const nextText = (n: { date: string; hour: number } | null, date: string) => !n ? "No open hours in the next 30 days" : `Next: ${n.date === date ? "" : `${new Date(`${n.date}T00:00`).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric" })} `}${hourLabel(n.hour)}`;
@@ -18,7 +18,6 @@ export function CoachPicker({ choices, value, onChange, hours, date, hour, dark 
               <span className="grid size-10 shrink-0 place-items-center rounded-full font-semibold text-white" style={{ background: c.color }}>{c.name.replace(/^coach\s+/i, "").slice(0, 1).toUpperCase()}</span>
               <span className="min-w-0 flex-1"><b className="block truncate font-medium">{c.name}</b>
                 <span className={`block truncate text-[13px] ${state === "free" ? "text-muted" : "text-warn"}`}>{state === "free" ? c.intro || "Free at this time" : state === "busy" ? `Booked at ${hourLabel(hour)}. ${nextText(next, date)}` : `Not in their hours. ${nextText(next, date)}`}</span></span>
-              <span className="text-right"><b className="num block">{peso(c.clientRate * hours)}</b><span className="text-[12px] text-muted">{hours > 1 ? `${hours} hrs` : "per hour"}</span></span>
             </button>);
         })}
       </div>

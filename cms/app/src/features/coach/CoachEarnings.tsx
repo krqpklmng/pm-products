@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { addDays, hourLabel, mondayOf, peso, todayISO, type CoachProfile } from "@pm/shared";
+import { addDays, copyFee, hourLabel, mondayOf, peso, todayISO, weekOutlook, type CoachProfile } from "@pm/shared";
+import { useVenueCharge } from "@/data/coachSettings";
 import { Icon } from "@pm/ui";
 import { useCoachBookings } from "@/data/coachBookings";
 import { useCoachEarnings } from "@/data/coachEarnings";
@@ -7,16 +8,17 @@ import { useCoachEarnings } from "@/data/coachEarnings";
 const wk = (a: string) => `${new Date(`${a}T00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric" })} – ${new Date(`${addDays(a, 6)}T00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}`;
 const when = (d: string, h: number | null) => `${new Date(`${d}T00:00`).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric" })}${h != null ? `, ${hourLabel(h)}` : ""}`;
 
-/** The coach's earnings for a week: sessions at their pay rate, what was paid, what is still coming. Read-only. */
+/** The coach's earnings for a week: sessions at the package coach fee, the venue charge, what was paid, what is still coming. Read-only. */
 export function CoachEarnings({ coach }: { coach: CoachProfile }) {
   const [ws, setWs] = useState(mondayOf(todayISO()));
   const bk = useCoachBookings(coach.id, ws, addDays(ws, 6));
   const pays = useCoachEarnings(coach.id);
   const done = bk.rows.filter((b) => b.coachStatus === "accepted").sort((a, b) => (a.date + a.hour).localeCompare(b.date + b.hour));
-  const fee = (b: { payRate: number; hours: number }) => (b.payRate || coach.payRate) * b.hours;
+  const fee = (b: { fee?: number; payRate?: number; hours: number }) => copyFee(b, coach.payRate);
+  const { rate } = useVenueCharge(), wkO = weekOutlook(bk.rows, ws, rate, coach.payRate);
   const final = pays.rows.filter((p) => p.status === "final");
   const inPayout = (d: string, h: number) => final.some((p) => p.sessions.some((s) => s.date === d && s.hour === h));
-  const earned = done.reduce((n, b) => n + fee(b), 0);
+  const earned = wkO.net;
   const week = final.filter((p) => p.weekStart === ws), paid = week.reduce((n, p) => n + p.paid, 0), owed = week.reduce((n, p) => n + p.total, 0);
   const toCome = Math.max(0, earned - paid);
   return (
@@ -28,7 +30,7 @@ export function CoachEarnings({ coach }: { coach: CoachProfile }) {
       </div>
       <div className="mb-1 grid grid-cols-2 gap-2">
         <Kpi label="Sessions" value={String(done.length)} sub={`${done.reduce((n, b) => n + b.hours, 0)} hours`} />
-        <Kpi label="You earned" value={peso(earned)} sub="At your pay rate" />
+        <Kpi label="You earned" value={peso(earned)} sub={wkO.charge ? `${peso(wkO.fees)} fees − ${peso(wkO.charge)} venue charge` : "Coach fees"} />
         <Kpi label="Paid to you" value={peso(paid)} sub={week.length ? (paid >= owed ? "Payout paid" : `Payout ${peso(owed)}`) : "No payout yet"} />
         <Kpi label="Still to receive" value={peso(toCome)} warn={toCome > 0} sub={toCome ? "Paid in a later payout" : "All paid"} />
       </div>

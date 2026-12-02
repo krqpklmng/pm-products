@@ -41,6 +41,17 @@ describe("POST /coach/create", () => {
     expect((await handleCoachCreate(ctx(), { ...owner, role: "cashier" }, body)).status).toBe(403);
     expect((await handleCoachCreate(ctx(), { ...owner, role: "admin" }, body)).status).toBe(200);
   });
+  it("follows Permissions: a cashier given Coach profiles: Edit may; an admin lowered to View may not; a coach never", async () => {
+    expect((await handleCoachCreate(ctx({ getMatrix: vi.fn(async () => ({ cashier: { a_coach_prof: "edit" as const } })) }), { ...owner, role: "cashier" }, body)).status).toBe(200);
+    expect((await handleCoachCreate(ctx({ getMatrix: vi.fn(async () => ({ admin: { a_coach_prof: "view" as const } })) }), { ...owner, role: "admin" }, body)).status).toBe(403);
+    expect((await handleCoachCreate(ctx({ getMatrix: vi.fn(async () => ({ coach: { a_coach_prof: "edit" as const } })) }), { ...owner, role: "coach" }, body)).status).toBe(403);
+  });
+  it("creates without rates (the fee is on the coaching package)", async () => {
+    const c = ctx();
+    expect((await handleCoachCreate(c, owner, { name: "Coach Lark" })).status).toBe(200);
+    const data = (c.writeCoach as ReturnType<typeof vi.fn>).mock.calls[0]![2] as Record<string, unknown>;
+    expect("clientRate" in data || "payRate" in data).toBe(false);
+  });
   it("400 for bad rates", async () => {
     expect((await handleCoachCreate(ctx(), owner, { ...body, payRate: -1 })).status).toBe(400);
     expect((await handleCoachCreate(ctx(), owner, { ...body, name: " " })).status).toBe(400);

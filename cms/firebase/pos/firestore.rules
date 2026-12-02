@@ -138,38 +138,51 @@ service cloud.firestore {
       match /expensePayments/{id}   { allow read: if R(c, 'expenses') || R(c, 'core'); allow create, update: if isAdmin(c) && live(c, 'expenses'); allow delete: if isSuper(c); }
       match /recurringExpenses/{id} { allow read: if isAdmin(c) && has(c, 'expenses'); allow write: if isAdmin(c) && live(c, 'expenses'); }
       // ---- coaches: profiles, availability, public copy, coach-safe booking and earning copies ----
+      // Permissions › Coaches has four levels of its own (app: coachPerm). A saved level wins; with none saved, the higher of the
+      // old Coaches level and the default: cashier edits Availability and Requests, admin/owner/superadmin everything.
+      function coachEdit(c, key) {
+        let m = permMatrix(c).get(role(c), {});
+        let saved = m.get(key, null);
+        return isCrew(c) && live(c, 'coaches') && (role(c) == 'superadmin' || saved == 'edit'
+          || (saved == null && (m.get('a_coach', 'hide') == 'edit' || role(c) in ['admin', 'owner']
+              || (role(c) == 'cashier' && key in ['a_coach_avail', 'a_coach_req']))));
+      }
       match /coaches/{id} {
         allow read: if R(c, 'coaches') || (signedIn() && resource.data.uid == request.auth.uid);
         allow create, delete: if false;   // the Worker creates coaches (coach limit)
-        allow update: if isAdmin(c) && live(c, 'coaches') && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'email', 'active']);
+        allow update: if coachEdit(c, 'a_coach_prof') && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'email', 'active']);
       }
       match /coachAvailability/{id} {
         allow read: if R(c, 'coaches') || myCoach(c, resource.data.coachId);
-        allow create: if (isAdmin(c) && live(c, 'coaches')) || myCoach(c, request.resource.data.coachId);
-        allow update: if (isAdmin(c) && live(c, 'coaches')) || (myCoach(c, resource.data.coachId) && request.resource.data.coachId == resource.data.coachId);
-        allow delete: if (isAdmin(c) && live(c, 'coaches')) || myCoach(c, resource.data.coachId);
+        allow create: if coachEdit(c, 'a_coach_avail') || myCoach(c, request.resource.data.coachId);
+        allow update: if coachEdit(c, 'a_coach_avail') || (myCoach(c, resource.data.coachId) && request.resource.data.coachId == resource.data.coachId);
+        allow delete: if coachEdit(c, 'a_coach_avail') || myCoach(c, resource.data.coachId);
       }
       match /coachPublic/{id} {
         allow read: if true;
-        allow write: if isAdmin(c) && live(c, 'coaches');
-        // a coach only keeps their schedules in step; name, price and bookable are the venue's
-        allow create: if myCoach(c, id) && request.resource.data.keys().hasOnly(['series', 'updatedAt']);
-        allow update: if myCoach(c, id) && only(['series', 'updatedAt']);
+        allow write: if coachEdit(c, 'a_coach_prof');
+        // the coach, or staff who set coach hours, only keep the schedules in step; name, intro and bookable are the venue's
+        allow create: if (myCoach(c, id) || coachEdit(c, 'a_coach_avail')) && request.resource.data.keys().hasOnly(['series', 'updatedAt']);
+        allow update: if (myCoach(c, id) || coachEdit(c, 'a_coach_avail')) && only(['series', 'updatedAt']);
       }
-      function coachCopyKeys() { return ['coachId', 'date', 'hour', 'hours', 'court', 'slots', 'product', 'clientName', 'note', 'coachStatus', 'answeredBy', 'answeredByName', 'answeredAt', 'declineReason', 'payRate', 'createdAt']; }
+      // what a venue charges coaches per coaching hour: coaches see it (their Home and Earnings)
+      match /settings/coaching { allow read: if isStaff(c); allow write: if coachEdit(c, 'a_coach_prof'); }
+      function coachCopyKeys() { return ['coachId', 'date', 'hour', 'hours', 'court', 'slots', 'product', 'clientName', 'note', 'coachStatus', 'answeredBy', 'answeredByName', 'answeredAt', 'declineReason', 'fee', 'createdAt']; }
       match /coachBookings/{id} {
         allow read: if R(c, 'bookings') || myCoach(c, resource.data.coachId);
         allow create: if W(c, 'bookings') || (
           publicBookingOn(c)
           && request.resource.data.keys().hasOnly(coachCopyKeys())
           && request.resource.data.coachStatus in ['pending', 'accepted']
-          && request.resource.data.payRate == 0
           && request.resource.data.coachId is string
           // tied to a real request in the same batch
           && request.resource.data.slots is list && request.resource.data.slots.size() > 0
           && existsAfter(/databases/$(database)/documents/companies/$(c)/courtBookings/$(request.resource.data.slots[0]))
           && getAfter(/databases/$(database)/documents/companies/$(c)/courtBookings/$(request.resource.data.slots[0])).data.get('coachId', null) == request.resource.data.coachId
           && getAfter(/databases/$(database)/documents/companies/$(c)/courtBookings/$(request.resource.data.slots[0])).data.get('group', null) == id
+          // the fee is the coaching package's, as on the menu
+          && request.resource.data.fee is int
+          && request.resource.data.fee == get(/databases/$(database)/documents/companies/$(c)/products/$(getAfter(/databases/$(database)/documents/companies/$(c)/courtBookings/$(request.resource.data.slots[0])).data.get('productId', '-'))).data.get('coachFee', -1)
         );
         allow update: if W(c, 'bookings') || (
           myCoach(c, resource.data.coachId)
@@ -180,10 +193,10 @@ service cloud.firestore {
         allow delete: if W(c, 'bookings');
       }
       match /coachEarnings/{id} {
-        allow read: if (isAdmin(c) && has(c, 'coaches')) || myCoach(c, resource.data.coachId);
-        allow write: if isAdmin(c) && live(c, 'coaches');
+        allow read: if (isAdmin(c) && has(c, 'coaches')) || coachEdit(c, 'a_coach_pay') || myCoach(c, resource.data.coachId);
+        allow write: if coachEdit(c, 'a_coach_pay');
       }
-      match /coachPayouts/{id}      { allow read: if isAdmin(c) && has(c, 'coaches'); allow create, update: if isAdmin(c) && live(c, 'coaches'); allow delete: if isSuper(c); }
+      match /coachPayouts/{id}      { allow read: if (isAdmin(c) && has(c, 'coaches')) || coachEdit(c, 'a_coach_pay'); allow create, update: if coachEdit(c, 'a_coach_pay'); allow delete: if isSuper(c); }
 
       // ---- investor module (owner enters; admins read costs; owners-only data behind seesOwners) ----
       match /assets/{id}    { allow read: if isAdmin(c) && anyAn(c); allow create, update: if isOwner(c) && live(c, 'investor'); allow delete: if isOwner(c); }
@@ -264,6 +277,10 @@ service cloud.firestore {
           && request.resource.data.phone is string && request.resource.data.phone.size() < 20
           && request.resource.data.email is string && request.resource.data.email.size() < 120
           && existsAfter(/databases/$(database)/documents/companies/$(c)/busy/$(id))
+          // a coaching request carries the menu's package price and coach fee, nothing else
+          && (request.resource.data.get('kind', 'rental') != 'coaching'
+              || (request.resource.data.get('price', -1) == get(/databases/$(database)/documents/companies/$(c)/products/$(request.resource.data.get('productId', '-'))).data.price
+                  && request.resource.data.get('coachFee', -1) == get(/databases/$(database)/documents/companies/$(c)/products/$(request.resource.data.get('productId', '-'))).data.get('coachFee', -2)))
         );
       }
       // cancelled, declined and turned-away court time (Analytics); never edited

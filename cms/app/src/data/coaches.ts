@@ -1,6 +1,6 @@
 import { sendPasswordResetEmail } from "firebase/auth";
 import { serverTimestamp, writeBatch, type WriteBatch } from "firebase/firestore";
-import type { AvailSeries, CoachProfile } from "@pm/shared";
+import { coachAccess, type AvailSeries, type CoachProfile } from "@pm/shared";
 import { useSession } from "@/stores/session";
 import { publicWrite } from "./coachAvailPure";
 import { auth, db } from "@/firebase/init";
@@ -18,8 +18,8 @@ export async function inviteCoach(coachId: string, email: string): Promise<void>
   await sendCoachSetPassword(email.trim().toLowerCase());
 }
 
-export async function createCoach(i: { name: string; email: string; clientRate: number; payRate: number; intro: string; color: string }): Promise<string> {
-  const { coachId } = await api<{ coachId: string }>("/coach/create", { name: i.name, clientRate: i.clientRate, payRate: i.payRate, intro: i.intro, color: i.color });
+export async function createCoach(i: { name: string; email: string; intro: string; color: string }): Promise<string> {
+  const { coachId } = await api<{ coachId: string }>("/coach/create", { name: i.name, intro: i.intro, color: i.color });
   if (i.email.trim()) await inviteCoach(coachId, i.email);
   return coachId;
 }
@@ -33,14 +33,15 @@ export async function setCoachActive(p: CoachProfile, active: boolean, series: A
   await b.commit();
 }
 
-const isStaffAdmin = () => ["admin", "owner", "superadmin"].includes(useSession.getState().claims?.r ?? "");
-/** Keeps coachPublic/{id} (what the booking page reads) in step. A coach's own edits write only their schedules (rules). */
+/** Whoever may edit coach profiles writes the whole public profile; others (a coach, a cashier setting hours) only the schedules. */
+const canEditProfiles = () => { const { claims, matrix, license, now } = useSession.getState(); return !!claims && coachAccess("a_coach_prof", claims.r, matrix, license, now) === "edit"; };
+/** Keeps coachPublic/{id} (what the booking page reads) in step. Schedule-only edits write only the series (rules). */
 export function syncCoachPublic(b: WriteBatch, p: CoachProfile, series: AvailSeries[]): void {
-  const w = publicWrite(p, series, isStaffAdmin());
+  const w = publicWrite(p, series, canEditProfiles());
   b.set(ref(T(), "coachPublic", p.id), { ...w.data, updatedAt: serverTimestamp() }, { merge: w.merge });
 }
 
-export async function saveCoach(p: CoachProfile, patch: Partial<Pick<CoachProfile, "name" | "bookable" | "clientRate" | "payRate" | "intro" | "color">>, series: AvailSeries[]): Promise<void> {
+export async function saveCoach(p: CoachProfile, patch: Partial<Pick<CoachProfile, "name" | "bookable" | "intro" | "color">>, series: AvailSeries[]): Promise<void> {
   const b = writeBatch(db), next = { ...p, ...patch };
   b.update(ref(T(), "coaches", p.id), { ...patch, updatedAt: serverTimestamp() });
   syncCoachPublic(b, next, series);

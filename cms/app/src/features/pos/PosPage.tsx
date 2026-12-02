@@ -47,7 +47,7 @@ export function PosPage() {
 
   const add = (p: MenuItem & { id: string }) => {
     const b = productBlock(p);
-    if (p.available === false || (b && !((b === "membership" && memOn) || (b === "booking" && bookOn)))) return;
+    if (p.available === false || b === "coachFee" || (b && !((b === "membership" && memOn) || (b === "booking" && bookOn)))) return;
     if (b === "booking" || needsOptions(p, groups)) setOpts(p); else cart.add(p);
   };
   const pay = () => { if (!shift) setSheet("open"); else setSheet("pay"); };

@@ -1,17 +1,16 @@
-/** Coach profiles: two rates per coach, the public copy for the booking page, and the coach login limit. */
+/** Coach profiles, the public copy for the booking page, and the coach login limit. The fee is on the coaching package, not the coach. */
 import type { AvailSeries } from "./coachAvail";
 import type { Limits } from "./licensing";
 
-export interface CoachProfile { id: string; name: string; uid: string | null; email: string; active: boolean; bookable: boolean; clientRate: number; payRate: number; intro: string; color: string }
-export interface CoachPublic { name: string; intro: string; clientRate: number; bookable: boolean; color: string; series: Omit<AvailSeries, "coachId">[] }
+export interface CoachProfile { id: string; name: string; uid: string | null; email: string; active: boolean; bookable: boolean; intro: string; color: string; /** old hourly rates, kept for sessions sold before packages had a coach fee */ clientRate?: number; payRate?: number }
+export interface CoachPublic { name: string; intro: string; bookable: boolean; color: string; series: Omit<AvailSeries, "coachId">[] }
 export type CoachStatus = "pending" | "accepted" | "declined";
 
-/** What book.html may read: no pay rate, email or login. */
+/** What book.html may read: no rates, email or login. */
 export function toCoachPublic(p: CoachProfile, series: AvailSeries[]): CoachPublic {
-  return { name: p.name, intro: p.intro, clientRate: p.clientRate, bookable: p.bookable && p.active, color: p.color, series: series.map(({ coachId: _c, ...s }) => s) };
+  return { name: p.name, intro: p.intro, bookable: p.bookable && p.active, color: p.color, series: series.map(({ coachId: _c, ...s }) => s) };
 }
 
-export const coachLinePrice = (base: number, c: { clientRate: number; hours: number }) => base + c.clientRate * c.hours;
 
 export const DEFAULT_COACH_LIMIT = 3;
 export const coachLimit = (l: Partial<Limits> | null | undefined) => l?.coaches ?? DEFAULT_COACH_LIMIT;

@@ -1,23 +1,26 @@
 import { useMemo, useState } from "react";
 import { doc, query, serverTimestamp, where, writeBatch } from "firebase/firestore";
-import { coachSessions, expBalance, hourLabel, isoPlus, mondayOf, peso, todayISO, type CoachSession } from "@pm/shared";
+import { bookedOnly, coachSessions, copyFee, expBalance, hourLabel, isoPlus, mondayOf, peso, todayISO, venueChargeLine, type CoachSession } from "@pm/shared";
 import { Banner, Button, Icon, Sheet, toast } from "@pm/ui";
 import { db, auth } from "@/firebase/init";
 import { col, ref, useLive } from "@/data/live";
 import { audit } from "@/data/writes";
 import { earningsCopy } from "@/data/coachEarningsPure";
 import { useLiveQuery } from "@/data/useQuery";
-import { useTabLevel } from "@/lib/useTab";
+import { useCoachLevel } from "@/lib/useTab";
+import { useVenueCharge } from "@/data/coachSettings";
+import type { CoachBookingDoc } from "./AvailabilityGrid";
 import { fromCentavos, toSignedCentavos } from "@/lib/money";
 
-interface Payout { id: string; coachId: string; coachName: string; weekStart: string; weekEnd: string; sessions: CoachSession[]; adjustments: { label: string; amount: number }[]; sessionsTotal: number; total: number; status: "draft" | "final" | "void"; expenseId?: string; finalizedByName?: string | null }
+interface Payout { id: string; coachId: string; coachName: string; weekStart: string; weekEnd: string; sessions: CoachSession[]; adjustments: Adj[]; venueRate?: number; sessionsTotal: number; total: number; status: "draft" | "final" | "void"; expenseId?: string; finalizedByName?: string | null }
+type Adj = { label: string; amount: number; kind?: "venue" };
 interface Exp { id: string; amount: number; paid: number; status: string }
 const wk = (a: string, b: string) => `${new Date(`${a}T00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric" })} – ${new Date(`${b}T00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}`;
 const when = (s: CoachSession) => `${new Date(`${s.date}T00:00`).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric" })}${s.hour != null ? `, ${hourLabel(s.hour)}${s.hours > 1 ? `–${hourLabel(s.hour + s.hours)}` : ""}` : ""}`;
 
-/** Coaches › Payouts: sessions coached this week, fees earned, payouts. */
+/** Coaches › Payouts: sessions coached this week, fees earned, payouts. Booked sessions without an order show greyed and can't be paid yet. */
 export function PayoutsView() {
-  const edit = useTabLevel("a_coach") === "edit";
+  const edit = useCoachLevel("a_coach_pay") === "edit";
   const { tenant, coaches } = useLive();
   const [ws, setWs] = useState(mondayOf(todayISO())), we = isoPlus(ws, 6);
   const [coach, setCoach] = useState("all");
@@ -27,6 +30,9 @@ export function PayoutsView() {
   const pays = useLiveQuery<Omit<Payout, "id">>(tenant ? col(tenant, "coachPayouts") : null, [tenant]);
   const exps = useLiveQuery<Omit<Exp, "id">>(tenant ? query(col(tenant, "expenses"), where("source", "==", "coach_payout")) : null, [tenant]);
   const all = useMemo(() => coachSessions(orders.rows).filter((s) => s.date >= ws && s.date <= we), [orders.rows, ws, we]);
+  const copies = useLiveQuery<CoachBookingDoc>(tenant ? query(col(tenant, "coachBookings"), where("date", ">=", ws), where("date", "<=", we)) : null, [tenant, ws]);
+  const payOf = (id: string) => coaches.find((c) => c.id === id)?.payRate ?? 0;
+  const booked = useMemo(() => bookedOnly(copies.rows, coachSessions(orders.rows)), [copies.rows, orders.rows]);
   const live = pays.rows.filter((p) => p.status !== "void");
   const inPay = (except?: string) => Object.fromEntries(live.filter((p) => p.id !== except).flatMap((p) => p.sessions.map((s) => [s.key, p])));
   const list = useMemo(() => {
@@ -36,12 +42,14 @@ export function PayoutsView() {
     return [...M].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   }, [coaches, live, all]);
   const S = all.filter((s) => coach === "all" || s.coachId === coach).sort((a, b) => a.date.localeCompare(b.date) || (a.hour ?? 99) - (b.hour ?? 99));
+  const BK = booked.filter((b) => coach === "all" || b.coachId === coach).sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+  const bkFees = BK.reduce((n, b) => n + copyFee(b, payOf(b.coachId)), 0);
   const ip = inPay(), POw = live.filter((p) => p.weekStart === ws && (coach === "all" || p.coachId === coach));
   const expOf = (p: Payout) => exps.rows.find((e) => e.id === p.expenseId);
   const fin = POw.filter((p) => p.status === "final");
   const paidOut = fin.reduce((s, p) => s + p.total - (expOf(p) ? expBalance(expOf(p)!) : 0), 0);
   const owe = fin.reduce((s, p) => s + (expOf(p) ? expBalance(expOf(p)!) : 0), 0) + POw.filter((p) => p.status === "draft").reduce((s, p) => s + p.total, 0) + S.filter((s) => !ip[s.key]).reduce((a, s) => a + s.fee, 0);
-  const ids = [...new Set([...S.map((s) => s.coachId), ...POw.map((p) => p.coachId)])], nm = (id: string) => list.find((c) => c.id === id)?.name ?? "Coach";
+  const ids = [...new Set([...S.map((s) => s.coachId), ...BK.map((b) => b.coachId), ...POw.map((p) => p.coachId)])], nm = (id: string) => list.find((c) => c.id === id)?.name ?? "Coach";
   const thisWk = ws === mondayOf(todayISO());
 
   const status = (id: string) => {
@@ -64,14 +72,14 @@ export function PayoutsView() {
       </div>
       {!list.length ? <Banner icon="sports">No coaches yet. Add one in the Coaches view.</Banner> : null}
       <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[["Sessions", String(S.length), `${S.reduce((a, s) => a + s.hours * s.qty, 0)} hours`], ["Coach fees earned", peso(S.reduce((a, s) => a + s.fee, 0)), coach === "all" ? `${new Set(S.map((s) => s.coachId)).size} coaches` : "This week"], ["Paid out", peso(paidOut), `${fin.length} finalized`], ["Still to pay", peso(owe), "fees not paid yet"]].map(([k, v, s]) => (
+        {[["Sessions", String(S.length + BK.length), BK.length ? `${S.length} with an order` : `${S.reduce((a, s) => a + s.hours * s.qty, 0)} hours`], ["Coach fees earned", peso(S.reduce((a, s) => a + s.fee, 0)), bkFees ? `${peso(bkFees)} more booked` : coach === "all" ? `${new Set(S.map((s) => s.coachId)).size} coaches` : "This week"], ["Paid out", peso(paidOut), `${fin.length} finalized`], ["Still to pay", peso(owe), "fees not paid yet"]].map(([k, v, s]) => (
           <div key={k} className="rounded-[var(--radius-card)] bg-bg px-3.5 py-3"><div className="text-[13px] text-muted">{k}</div><div className={`num text-[22px] font-semibold ${k === "Still to pay" && owe ? "text-warn" : ""}`}>{v}</div><div className="text-[12px] text-muted">{s}</div></div>))}
       </div>
       {coach === "all" && ids.length ? <>
         <h2 className="mb-2 px-1 text-[15px] font-semibold">Coaches this week</h2>
         <ul className="mb-5 divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-border">
-          {ids.map((id) => { const L = S.filter((s) => s.coachId === id); return (
-            <li key={id} className="flex min-h-16 flex-wrap items-center gap-3 px-4 py-2"><b className="min-w-0 flex-1 font-medium">{nm(id)}</b><span className="text-[14px] text-muted">{L.length} sessions, {L.reduce((a, s) => a + s.hours * s.qty, 0)} hrs</span><b className="num w-28 text-right">{peso(L.reduce((a, s) => a + s.fee, 0))}</b>{status(id)}</li>); })}
+          {ids.map((id) => { const L = S.filter((s) => s.coachId === id), K = BK.filter((b) => b.coachId === id); return (
+            <li key={id} className="flex min-h-16 flex-wrap items-center gap-3 px-4 py-2"><b className="min-w-0 flex-1 font-medium">{nm(id)}</b><span className="text-[14px] text-muted">{L.length + K.length} sessions, {L.reduce((a, s) => a + s.hours * s.qty, 0) + K.reduce((a, b) => a + b.hours, 0)} hrs{K.length ? `, ${K.length} booked, no order yet` : ""}</span><b className="num w-28 text-right">{peso(L.reduce((a, s) => a + s.fee, 0))}</b>{status(id)}</li>); })}
         </ul></> : coach !== "all" ? <div className="mb-4">{status(coach)}</div> : null}
       <h2 className="mb-2 px-1 text-[15px] font-semibold">Sessions</h2>
       <ul className="mb-5 divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-border">
@@ -82,7 +90,13 @@ export function PayoutsView() {
               {s.flag ? <span className="block text-[13px] text-warn">{s.flag}</span> : null}</span>
             <span className="text-right"><b className="num block">{peso(s.fee)}</b><span className="text-[12px] text-muted">{ip[s.key] ? (ip[s.key]!.status === "draft" ? "In a draft" : "In a payout") : "Not yet"}</span></span>
           </li>))}
-        {!S.length ? <li className="p-8 text-center text-muted">{orders.loading ? "Loading sessions…" : "No coaching sessions this week."}</li> : null}
+        {BK.map((b) => (
+          <li key={b.id} className="flex min-h-16 items-center gap-3 bg-bg/60 px-4 py-2 text-muted">
+            <span className="min-w-0 flex-1"><b className="block truncate font-medium">{b.clientName}<span className="font-normal">, {b.product}</span></b>
+              <span className="block truncate text-[13px]">{when({ date: b.date, hour: b.hour, hours: b.hours } as CoachSession)}{coach === "all" ? `, ${nm(b.coachId)}` : ""}</span></span>
+            <span className="text-right"><b className="num block">{peso(copyFee(b, payOf(b.coachId)))}</b><span className="text-[12px]">Booked, no order yet</span></span>
+          </li>))}
+        {!S.length && !BK.length ? <li className="p-8 text-center text-muted">{orders.loading ? "Loading sessions…" : "No coaching sessions this week."}</li> : null}
       </ul>
       <h2 className="mb-2 px-1 text-[15px] font-semibold">Recent payouts</h2>
       <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-border">
@@ -100,18 +114,22 @@ export function PayoutsView() {
 }
 
 function PayoutSheet({ ex, cid, ws, we, pool, name, onClose }: { ex: Payout | null; cid: string; ws: string; we: string; pool: CoachSession[]; name: string; onClose: () => void }) {
+  const venue = useVenueCharge(), rate = ex?.venueRate ?? venue.rate;
+  // the venue charge line follows the picked sessions; it can be removed for this payout
+  const [venueOn, setVenueOn] = useState(() => !ex || ex.adjustments.some((a) => a.kind === "venue"));
   const L = useMemo(() => [...(ex?.sessions ?? []).filter((s) => !pool.some((n) => n.key === s.key)), ...pool].sort((a, b) => a.date.localeCompare(b.date)), [ex, pool]);
   const [pick, setPick] = useState(() => new Set(L.map((s) => s.key)));
-  const [adj, setAdj] = useState(() => (ex?.adjustments ?? []).map((a) => ({ label: a.label, c: fromCentavos(a.amount) })));
+  const [adj, setAdj] = useState(() => (ex?.adjustments ?? []).filter((a) => a.kind !== "venue").map((a) => ({ label: a.label, c: fromCentavos(a.amount) })));
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
-  const sel = L.filter((s) => pick.has(s.key)), A = adj.map((a) => ({ label: a.label.trim() || "Adjustment", amount: toSignedCentavos(a.c) || 0 })).filter((a) => a.amount);
+  const sel = L.filter((s) => pick.has(s.key)), vLine = venueOn ? venueChargeLine(sel.reduce((n, s) => n + s.hours * s.qty, 0), rate) : null;
+  const A: Adj[] = [...(vLine ? [vLine] : []), ...adj.map((a) => ({ label: a.label.trim() || "Adjustment", amount: toSignedCentavos(a.c) || 0 })).filter((a) => a.amount)];
   const st = sel.reduce((a, s) => a + s.fee, 0), total = st + A.reduce((a, x) => a + x.amount, 0);
   async function save(fin: boolean) {
     if (!sel.length && !A.length) return setErr("Pick at least one session.");
     if (fin && total <= 0) return setErr("The payout must be above ₱0.");
     setBusy(true);
     const t = useLive.getState().tenant!, b = writeBatch(db), r = ex ? ref(t, "coachPayouts", ex.id) : doc(col(t, "coachPayouts")), me = auth.currentUser?.uid ?? "demo", meName = useLive.getState().staffName || null;
-    const d: Record<string, unknown> = { coachId: cid, coachName: name, weekStart: ws, weekEnd: we, weekKey: ws.replaceAll("-", ""), sessions: sel, adjustments: A, sessionsTotal: st, total, status: fin ? "final" : "draft", updatedAt: serverTimestamp() };
+    const d: Record<string, unknown> = { coachId: cid, coachName: name, weekStart: ws, weekEnd: we, weekKey: ws.replaceAll("-", ""), sessions: sel, adjustments: A, venueRate: rate, sessionsTotal: st, total, status: fin ? "final" : "draft", updatedAt: serverTimestamp() };
     if (fin) {
       const er = doc(col(t, "expenses")), today = todayISO();
       Object.assign(d, { expenseId: er.id, finalizedAt: serverTimestamp(), finalizedBy: me, finalizedByName: meName });
@@ -143,6 +161,10 @@ function PayoutSheet({ ex, cid, ws, we, pool, name, onClose }: { ex: Payout | nu
           <b className="num">{peso(s.fee)}</b></label>)}
         {!L.length ? <p className="p-4 text-muted">No unpaid sessions for this coach this week.</p> : null}
       </div>
+      {rate ? <div className="mt-4 flex min-h-11 items-center justify-between gap-3 rounded-[var(--radius-field)] bg-bg px-3.5 py-2 text-[15px]">
+        {venueOn ? <><span>{vLine?.label ?? "Venue charge, no sessions picked"}</span><span className="flex items-center gap-1"><b className="num">{peso(vLine?.amount ?? 0)}</b><button aria-label="Remove venue charge from this payout" onClick={() => setVenueOn(false)} className="grid size-11 place-items-center rounded-full text-muted hover:bg-fill"><Icon name="close" /></button></span></>
+          : <><span className="text-muted">No venue charge on this payout</span><Button variant="plain" onClick={() => setVenueOn(true)}>Add venue charge</Button></>}
+      </div> : null}
       <h3 className="mb-2 mt-4 text-[13px] font-semibold text-muted">Bonus or deduction</h3>
       {adj.map((a, k) => <div key={k} className="mb-2 grid grid-cols-[1fr_120px_auto] gap-2">
         <input aria-label="What for" value={a.label} placeholder="Cash advance" onChange={(e) => setAdj(adj.map((x, j) => (j === k ? { ...x, label: e.target.value } : x)))} className={inp} />

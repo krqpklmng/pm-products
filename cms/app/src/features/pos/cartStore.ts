@@ -1,9 +1,9 @@
 import { create } from "zustand";
-import { addLine, coachLinePrice, mkLine, overridePrice, setQty, type CartLine, type ChosenModifier, type LineBooking, type LineCoach, type MenuItem } from "@pm/shared";
+import { addLine, mkLine, overridePrice, setQty, type CartLine, type ChosenModifier, type LineBooking, type LineCoach, type MenuItem } from "@pm/shared";
 
 /** What an online booking customer says they already sent. Staff check it before marking the order paid. */
-/** A coaching line carries its coach; the coach's client price per hour is added to the package price. */
-const withCoach = (l: CartLine, coach?: LineCoach): CartLine => (coach ? { ...l, coach, unitPrice: coachLinePrice(l.unitPrice, coach) } : l);
+/** A coaching line carries its coach and the package's coach fee (already part of the package price). */
+const withCoach = (l: CartLine, coach?: LineCoach): CartLine => (coach ? { ...l, coach } : l);
 export interface OnlinePay { ref: string; total: number | null; verified?: boolean }
 interface Draft { pay: OnlinePay | null; items: CartLine[]; disc: string; cust: string; cid: string | null }
 interface Cart extends Draft {

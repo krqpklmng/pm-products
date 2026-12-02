@@ -7,7 +7,7 @@ import { useLiveDoc, useLiveQuery } from "@/data/useQuery";
 import { bookedConflicts, useCoachSeries } from "@/data/coachAvail";
 import { AvailabilityCalendar } from "./AvailabilityCalendar";
 
-export interface CoachBookingDoc { coachId: string; date: string; hour: number; hours: number; court: number; slots: string[]; product: string; clientName: string; note: string | null; coachStatus: "pending" | "accepted" | "declined"; answeredByName?: string | null; payRate: number }
+export interface CoachBookingDoc { coachId: string; date: string; hour: number; hours: number; court: number; slots: string[]; product: string; clientName: string; note: string | null; coachStatus: "pending" | "accepted" | "declined"; answeredByName?: string | null; fee?: number; payRate?: number }
 const label = (h: number) => (h === 24 ? "12 AM" : hourLabel(h));
 const wk = (a: string) => `${new Date(`${a}T00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric" })} – ${new Date(`${addDays(a, 6)}T00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}`;
 

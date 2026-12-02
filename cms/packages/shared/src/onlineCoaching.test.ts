@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { onlineCoachingDocs } from "./onlineCoaching";
 import { coachKey, slotIds } from "./bookings";
 
-const COPY_KEYS = ["coachId", "date", "hour", "hours", "court", "slots", "product", "clientName", "note", "coachStatus", "answeredBy", "answeredByName", "answeredAt", "declineReason", "payRate"];
-const req = (auto: boolean) => ({ date: "2026-12-09", hour: 7, hours: 2, court: 2, coachId: "m", coachName: "Coach Migs", product: "Private lesson", productId: "pc", price: 240000, contact: { name: " Paolo Cruz ", phone: "0917 123 4567", email: "p@x.co", note: "First time" }, gcashRef: null, auto });
+const COPY_KEYS = ["coachId", "date", "hour", "hours", "court", "slots", "product", "clientName", "note", "coachStatus", "answeredBy", "answeredByName", "answeredAt", "declineReason", "fee"];
+const req = (auto: boolean) => ({ date: "2026-12-09", hour: 7, hours: 2, court: 2, coachId: "m", coachName: "Coach Migs", product: "Private lesson", productId: "pc", price: 230000, coachFee: 130000, contact: { name: " Paolo Cruz ", phone: "0917 123 4567", email: "p@x.co", note: "First time" }, gcashRef: null, auto });
 
 describe("online coaching request", () => {
   it("auto-accept hours confirm for the coach", () => {
@@ -23,10 +23,11 @@ describe("online coaching request", () => {
     expect(r.coachBusy.map((b) => b.id)).toEqual([coachKey("2026-12-09", 7, "m"), coachKey("2026-12-09", 8, "m")]);
     expect(r.coachBusy[0]!.data).toEqual({ date: "2026-12-09", hour: 7, coachId: "m" });
     expect(r.slots.every((s) => s.booking.group === r.group)).toBe(true);
+    expect(r.slots.every((s) => s.booking.coachFee === 130000 && s.booking.price === 230000)).toBe(true);
   });
-  it("the coach copy has exactly the rules' keys, no pay and no contact details", () => {
+  it("the coach copy has exactly the rules' keys and the package coach fee, no price or contact details", () => {
     const c = onlineCoachingDocs(req(false)).coachCopy;
     expect(Object.keys(c).sort()).toEqual([...COPY_KEYS].sort());
-    expect(c).toMatchObject({ payRate: 0, clientName: "Paolo Cruz", slots: slotIds("2026-12-09", 7, 2, 2), hours: 2, note: "First time" });
+    expect(c).toMatchObject({ fee: 130000, clientName: "Paolo Cruz", slots: slotIds("2026-12-09", 7, 2, 2), hours: 2, note: "First time" });
   });
 });

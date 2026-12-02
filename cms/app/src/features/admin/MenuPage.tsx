@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { doc, query, serverTimestamp, where, writeBatch } from "firebase/firestore";
-import { peso, priceChanged, type Category, type MenuItem, type ModifierGroup, type PackageComponent } from "@pm/shared";
-import { Button, Card, Field, Icon, Segmented, Select, Sheet, toast } from "@pm/ui";
+import { packagePrice, peso, priceChanged, productBlock, type Category, type MenuItem, type ModifierGroup, type PackageComponent } from "@pm/shared";
+import { Banner, Button, Card, Field, Icon, Segmented, Select, Sheet, toast } from "@pm/ui";
 import { db } from "@/firebase/init";
 import { col, ref, useLive } from "@/data/live";
 import { audit } from "@/data/writes";
@@ -51,6 +51,7 @@ function Items({ ro, tenant, items, cats, groups }: { ro: boolean; tenant: strin
         {ro ? null : <Button onClick={() => setEdit("new")} disabled={!cats.length}><Icon name="add" />New item</Button>}
       </div>
       {!cats.length ? <p className="text-muted">Add a category first, then add items to it.</p> : null}
+      {(() => { const L = items.filter((p) => productBlock(p) === "coachFee"); return L.length ? <Banner kind="warn" icon="sports">{L.length} coaching package{L.length > 1 ? "s need a" : " needs a"} coach fee: {L.map((p) => p.name).join(", ")}. {L.length > 1 ? "They" : "It"} can't be booked until the fee is set.</Banner> : null; })()}
       {[...byCat, ...(orphans.length ? [{ c: { id: "", name: "No category" } as Category & { id: string }, rows: orphans }] : [])].map(({ c, rows }) => (
         <section key={c.id}>
           <h2 className="mb-2 text-sm text-muted">{c.name}</h2>
@@ -77,16 +78,17 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
   const [v, setV] = useState({
     name: item?.name ?? "", categoryId: item?.categoryId ?? cats[0]?.id ?? "", price: item ? fromCentavos(item.price) : "",
     favorite: !!item?.favorite, available: item?.available !== false, trackStock: !!item?.trackStock, stock: String(item?.stockQty ?? 0), low: String(item?.lowStockThreshold ?? 5),
-    groups: item?.modifierGroupIds ?? [], sortOrder: String(item?.sortOrder ?? ""), isPkg: item?.type === "package", needsCoach: !!item?.needsCoach,
+    groups: item?.modifierGroupIds ?? [], sortOrder: String(item?.sortOrder ?? ""), isPkg: item?.type === "package", needsCoach: !!item?.needsCoach, coachFee: item?.coachFee != null ? fromCentavos(item.coachFee) : "",
     memberPrice: item?.memberPrice != null ? fromCentavos(item.memberPrice) : "",
   });
   const memOn = useMembershipOn();
   const [comps, setComps] = useState<{ productId: string; qty: string; price: string }[]>((item?.components ?? []).map((c) => ({ productId: c.productId, qty: String(c.qty), price: fromCentavos(c.price) })));
   const [busy, setBusy] = useState(false);
-  const pkgTotal = comps.reduce((s, c) => s + (toCentavos(c.price) || 0), 0);
+  const fee = v.isPkg && v.needsCoach && v.coachFee.trim() !== "" ? toCentavos(v.coachFee) : null, feeOk = !v.isPkg || !v.needsCoach || (fee != null && Number.isFinite(fee) && fee >= 0);
+  const pkgTotal = packagePrice(comps.map((c) => ({ price: toCentavos(c.price) || 0 })), feeOk ? fee : null);
   const singles = useMemo(() => items.filter((p) => p.type !== "package" && p.id !== item?.id).sort((a, b) => a.name.localeCompare(b.name)), [items, item]);
   const price = v.isPkg ? pkgTotal : toCentavos(v.price);
-  const valid = v.name.trim() && v.categoryId && price >= 0 && (!v.isPkg || (comps.length && comps.every((c) => c.productId && Number(c.qty) > 0)));
+  const valid = v.name.trim() && v.categoryId && price >= 0 && (!v.isPkg || (comps.length && comps.every((c) => c.productId && Number(c.qty) > 0))) && feeOk;
 
   async function submit() {
     setBusy(true);
@@ -101,7 +103,7 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
         modifierGroupIds: v.isPkg ? [] : v.groups, sortOrder: v.sortOrder.trim() === "" ? null : Number(v.sortOrder),
         searchKeywords: name.toLowerCase().split(/\s+/).filter(Boolean),
         ...(memOn && !item?.membershipPlanId ? { memberPrice: v.memberPrice.trim() === "" ? null : Math.max(0, toCentavos(v.memberPrice) || 0) } : {}),
-        ...(v.isPkg ? { type: "package", components, trackStock: false, stockQty: null, needsCoach: v.needsCoach } : { type: null, components: null, needsCoach: null, trackStock: v.trackStock, lowStockThreshold: v.trackStock ? Number(v.low) || 0 : null }),
+        ...(v.isPkg ? { type: "package", components, trackStock: false, stockQty: null, needsCoach: v.needsCoach, coachFee: v.needsCoach ? fee : null } : { type: null, components: null, needsCoach: null, coachFee: null, trackStock: v.trackStock, lowStockThreshold: v.trackStock ? Number(v.low) || 0 : null }),
         ...(!item ? { stockQty: !v.isPkg && v.trackStock ? Number(v.stock) || 0 : null, sold: false, imageUrl: "" } : {}),
       };
       const id = await save("products", item?.id ?? null, data, `${item ? "item edited" : "item created"}: ${name}`, tenant);
@@ -148,9 +150,14 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
               <Button variant="tinted" onClick={() => setComps([...comps, { productId: "", qty: "1", price: "" }])}><Icon name="add" />Add an item</Button>
               <p className="text-sm text-muted">Each item's price is its share of the package for sales reports. Stock is taken from each item. Options come from each item.</p>
               <label className="flex min-h-11 items-start justify-between gap-3 pt-2">
-                <span>Needs a coach<span className="block text-sm text-muted">A coach is picked when booking. Their client price per hour is added to this price, so leave the coach's fee out of the package. Needs a Court Rental item for the hours.</span></span>
+                <span>Needs a coach<span className="block text-sm text-muted">A coach is picked when booking. The coach fee goes to the coach. Needs a Court Rental item for the hours.</span></span>
                 <input type="checkbox" role="switch" checked={v.needsCoach} onChange={(e) => setV({ ...v, needsCoach: e.target.checked })} className="mt-1 size-6 shrink-0 accent-[var(--color-accent)]" />
               </label>
+              {v.needsCoach ? <>
+                <Field label="Coach fee (₱)" inputMode="decimal" value={v.coachFee} onChange={(e) => setV({ ...v, coachFee: e.target.value })} placeholder="800"
+                  hint={feeOk ? "Same for every coach. Coaching can't be booked until this is set." : "Enter the coach fee as a peso amount (0 is allowed)."} />
+                {feeOk ? <p className="num rounded-[var(--radius-field)] bg-bg px-3.5 py-2.5 text-sm">{[...comps.filter((c) => c.productId).map((c) => `${items.find((p) => p.id === c.productId)?.name ?? "Item"} ${peso(toCentavos(c.price) || 0)}`), `Coach fee ${peso(fee ?? 0)}`].join(" + ")} = <b>{peso(pkgTotal)}</b></p> : null}
+              </> : null}
             </div>
           </fieldset>
         ) : (

@@ -1,7 +1,7 @@
 import { flagStale } from "./reports";
 import { create } from "zustand";
 import { collection, doc, getDocs, onSnapshot, query, serverTimestamp, where, writeBatch, type Unsubscribe, type WriteBatch } from "firebase/firestore";
-import { cleanRef, coachKey, courtCount, hourLabel, isCourtRentalName, isManager, leadOf, lostDocs, noShowPatch, sameRequest, SCHEDULE0, slotIds, type CartLine, type CoachStatus, type LostDoc, type Schedule } from "@pm/shared";
+import { cleanRef, coachKey, courtCount, lineCoachFee, hourLabel, isCourtRentalName, isManager, leadOf, lostDocs, noShowPatch, sameRequest, SCHEDULE0, slotIds, type CartLine, type CoachStatus, type LostDoc, type Schedule } from "@pm/shared";
 import { coachCopy, moveResetsCoach } from "./coachBookingsPure";
 import type { AvailSeries } from "@pm/shared";
 import { toast } from "@pm/ui";
@@ -17,6 +17,8 @@ export interface Slot {
   note?: string | null; orderId?: string | null; orderNo?: string | null; customerName?: string | null; customerId?: string | null; phone?: string; email?: string; source?: string; payPref?: string | null; payRef?: string | null; payTotal?: number | null; payVerifiedAt?: unknown; payVerifiedByName?: string | null; createdAt?: unknown; byName?: string | null;
   noShow?: { at: unknown; by: string; byName: string | null } | null;
   coachStatus?: CoachStatus; coachAnsweredBy?: string | null; coachAnsweredByName?: string | null;
+  /** coaching: the agreed total (online) and the package's coach fee at booking */
+  price?: number | null; coachFee?: number | null;
 }
 interface BK { schedule: Schedule; pub: Record<string, unknown>; days: Record<string, Record<string, Slot>>; pending: Slot[][]; demo?: boolean; /** Demo only: bookingLost docs kept in memory. */ lost?: LostDoc[];
   /** The first settings/public snapshot (or its error) has arrived, so `schedule` is the venue's, not the default. */ pubReady?: boolean }
@@ -87,10 +89,11 @@ export function bkDel(b: WriteBatch, id: string, x: Pick<Slot, "date" | "hour" |
 
 /** coachBookings/{group}: the coach-safe copy of one booking. */
 const copyRef = (group: string) => ref(T(), "coachBookings", group);
-export function putCoachCopy(b: WriteBatch, slots: Parameters<typeof coachCopy>[0], payRate: number, group: string) {
-  const c = coachCopy(slots, payRate); if (c) b.set(copyRef(group), { ...c, createdAt: serverTimestamp() });
+export function putCoachCopy(b: WriteBatch, slots: Parameters<typeof coachCopy>[0], fallbackFee: number, group: string) {
+  const c = coachCopy(slots, fallbackFee); if (c) b.set(copyRef(group), { ...c, createdAt: serverTimestamp() });
 }
-const payRateOf = (coachId: string | null | undefined) => useLive.getState().coaches.find((c) => c.id === coachId)?.payRate ?? 0;
+/** Fee for a booking saved before bookings carried coachFee: the coach's old pay per hour × hours. */
+const legacyFee = (coachId: string | null | undefined, hours: number) => (useLive.getState().coaches.find((c) => c.id === coachId)?.payRate ?? 0) * hours;
 
 /** Sale: each booked court-hour of the order (V1 commit). */
 export function bookingWrites(b: WriteBatch, items: CartLine[], o: { orderId: string; orderNo: string; charged: boolean; customerName: string | null; customerId: string | null }) {
@@ -101,9 +104,10 @@ export function bookingWrites(b: WriteBatch, items: CartLine[], o: { orderId: st
       group: k.id, kind: k.kind, status: (o.charged ? "charged" : "paid") as Slot["status"], product: l.name, coach: co?.name ?? (l.modifiers.map((m) => m.name).join(", ") || null), note: l.note ?? null,
       ...(coachId ? { coachStatus: "accepted" as const, coachAnsweredBy: "staff", coachAnsweredByName: meName() } : {}),
       orderId: o.orderId, orderNo: o.orderNo, customerName: o.customerName, customerId: o.customerId, by: me(), byName: meName(), createdAt: serverTimestamp(),
+      ...(co ? { coachFee: lineCoachFee(co) } : {}),
     }));
     rows.forEach(({ id, ...x }) => bkPut(b, id, x, true));
-    if (coachId) putCoachCopy(b, rows, co?.payRate ?? payRateOf(coachId), k.id);
+    if (coachId) putCoachCopy(b, rows, co ? lineCoachFee(co) : legacyFee(coachId, k.hours), k.id);
   });
 }
 /** Void: free the order's court-hours, including any moved since (V1 orderUndo). */
@@ -130,7 +134,7 @@ export function move(L: Slot[], r: { date: string; hour: number; court: number }
   const cs = x.coachId ? (x.coachStatus === "pending" ? "pending" : moveResetsCoach({ date: x.date, hour: x.hour, coachId: x.coachId }, { date: r.date, hour: r.hour, coachId: x.coachId }, L.length, coachSeries, false)) : undefined;
   const moved = slotIds(r.date, r.hour, r.court, L.length).map((id, i) => { const { id: _id, ...rest } = L[i] ?? x; return { ...rest, id, date: r.date, hour: r.hour + i, start: r.hour, court: r.court, ...(cs ? { coachStatus: cs, ...(cs !== x.coachStatus ? { coachAnsweredBy: null, coachAnsweredByName: null } : {}) } : {}) }; });
   moved.forEach(({ id, ...m }) => bkPut(b, id, { ...m, movedAt: serverTimestamp(), movedBy: me() }));
-  if (x.coachId) putCoachCopy(b, moved, payRateOf(x.coachId), x.group ?? x.id);
+  if (x.coachId) putCoachCopy(b, moved, legacyFee(x.coachId, L.length), x.group ?? x.id);
   audit(b, `booking moved: Court ${x.court} ${x.date} ${hourLabel(x.hour)} → Court ${r.court} ${r.date} ${hourLabel(r.hour)} (${x.customerName ?? "walk-in"})`, null, "booking", "booking", x.group ?? x.id);
   send(b, "Move");
 }

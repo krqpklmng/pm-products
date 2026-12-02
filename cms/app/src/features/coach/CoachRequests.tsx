@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { query, where } from "firebase/firestore";
-import { hourLabel, isoPlus, peso, todayISO, type CoachProfile } from "@pm/shared";
+import { copyFee, hourLabel, isoPlus, peso, todayISO, type CoachProfile } from "@pm/shared";
 import { Button, Field, Icon, Sheet, toast } from "@pm/ui";
 import { col, useLive } from "@/data/live";
 import { useLiveQuery } from "@/data/useQuery";
@@ -40,7 +40,7 @@ export function CoachRequests({ coach }: { coach: CoachProfile }) {
             <dt className="text-muted">Lesson</dt><dd>{b.product}, {b.hours} hr{b.hours > 1 ? "s" : ""}</dd>
             <dt className="text-muted">Court</dt><dd>Court {b.court}</dd>
             {b.note ? <><dt className="text-muted">Note</dt><dd>{b.note}</dd></> : null}
-            <dt className="text-muted">You earn</dt><dd className="num font-semibold">{peso((b.payRate || coach.payRate) * b.hours)}</dd>
+            <dt className="text-muted">You earn</dt><dd className="num font-semibold">{peso(copyFee(b, coach.payRate))}</dd>
           </dl>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="plain" className="!bg-[#fdecec] !text-danger" disabled={!!busy} onClick={() => setDecline(b)}>Decline</Button>
@@ -62,7 +62,7 @@ export function CoachRequests({ coach }: { coach: CoachProfile }) {
   );
 }
 
-function DeclineSheet({ b, coach, onClose }: { b: CoachBooking; coach: CoachProfile; onClose: () => void }) {
+export function DeclineSheet({ b, coach, onClose }: { b: CoachBooking; coach: CoachProfile; onClose: () => void }) {
   const [reason, setReason] = useState(""), [busy, setBusy] = useState(false);
   async function go() {
     setBusy(true);

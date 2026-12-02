@@ -1,4 +1,4 @@
-import type { Claims, LicenseMirror } from "@pm/shared";
+import type { Claims, LicenseMirror, Matrix } from "@pm/shared";
 import { customToken, parseServiceAccount, type ServiceAccount } from "./google/serviceAccount";
 import { Firestore } from "./google/firestore";
 import { createUser, setClaims, setDisabled, setPassword } from "./google/identity";
@@ -40,6 +40,8 @@ export interface ProductCtx {
   getCoach?(tenant: string, id: string): Promise<CoachDoc | null>;
   writeCoach?(tenant: string, id: string, data: Record<string, unknown>): Promise<void>;
   newId?(): string;
+  /** settings/permissions matrix (Coaches permissions) */
+  getMatrix?(tenant: string): Promise<Matrix | undefined>;
 }
 
 export interface ProductConfig { projectId: string; saSecret: string }
@@ -75,6 +77,7 @@ export function makeProductCtx(env: Env, productId: string): ProductCtx {
     listCoaches: async (t) => (await fs.list<Omit<CoachDoc, "id">>(`companies/${t}/coaches`)).map((d) => ({ ...d, uid: d.uid ?? null, email: d.email ?? "" })),
     getCoach: async (t, id) => { const d = await fs.get<Omit<CoachDoc, "id">>(`companies/${t}/coaches/${id}`); return d ? { ...d, id, uid: d.uid ?? null, email: d.email ?? "" } : null; },
     writeCoach: (t, id, data) => fs.set(`companies/${t}/coaches/${id}`, data, Object.keys(data)),
+    getMatrix: async (t) => (await fs.get<{ matrix?: Matrix }>(`companies/${t}/settings/permissions`))?.matrix,
     newId: () => crypto.randomUUID().replace(/-/g, "").slice(0, 20),
     listSessions: async (t) => (await rtdb.get<Record<string, SessionNode>>(sess(t))) ?? {},
     putSession: (t, d, node) => rtdb.put(`${sess(t)}/${d}`, node),

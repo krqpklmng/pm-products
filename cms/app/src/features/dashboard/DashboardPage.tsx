@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { getDocs, query, where } from "firebase/firestore";
-import { blockAt, expBalance, hourLabel, hoursOf, isoPlus, memStatus, peso, stockStatus, todayISO } from "@pm/shared";
+import { blockAt, expBalance, hourLabel, hoursOf, isoPlus, memStatus, peso, productBlock, stockStatus, todayISO } from "@pm/shared";
 import { Icon } from "@pm/ui";
 import { col, useLive } from "@/data/live";
 import { nCourts, startBookings, useBK } from "@/data/bookings";
@@ -38,6 +38,7 @@ export default function DashboardPage() {
   const coachBk = useLiveQuery<{ coachId: string; date: string; hour: number; hours: number; coachStatus: string }>(tenant ? query(col(tenant, "coachBookings"), where("date", ">=", T), where("date", "<=", isoPlus(T, 14))) : null, [tenant, T]);
   const coachSeries = useCoachSeries(null), coaches = useLive((s) => s.coaches);
   const coachOff = coaches.map((c) => ({ c, n: bookedConflicts(coachSeries.rows.filter((x) => x.coachId === c.id), coachBk.rows.filter((b) => b.coachId === c.id && b.coachStatus !== "declined")).length })).filter((x) => x.n && !coachSeries.loading);
+  const noFee = products.filter((p) => productBlock(p) === "coachFee");
   const coachWait = coachBk.rows.filter((b) => b.coachStatus === "pending").length;
   const drafts = useLiveQuery<{ status: string }>(tenant ? query(col(tenant, "coachPayouts"), where("status", "==", "draft")) : null, [tenant]);
 
@@ -62,6 +63,7 @@ export default function DashboardPage() {
     ...(od.length ? [[true, "event_busy", `${peso(od.reduce((s, e) => s + expBalance(e), 0))} in overdue bills`, od.slice(0, 3).map((e) => e.payee ?? e.category).join(", "), "/admin/a_exp"] as [boolean, string, string, string, string]] : []),
     ...(sn.length ? [[false, "event_upcoming", `${sn.length} bill${sn.length > 1 ? "s" : ""} due in ${lead} days, ${peso(sn.reduce((s, e) => s + expBalance(e), 0))}`, sn.slice(0, 3).map((e) => e.payee ?? e.category).join(", "), "/admin/a_exp"] as [boolean, string, string, string, string]] : []),
     ...coachOff.map(({ c, n }) => [false, "event_busy", `${c.name} is off but has ${n} session${n > 1 ? "s" : ""}`, "Move the sessions or ask the coach to open those hours.", "/admin/a_coach"] as [boolean, string, string, string, string]),
+    ...(noFee.length ? [[false, "sports", `${noFee.length} coaching package${noFee.length > 1 ? "s need a" : " needs a"} coach fee`, "They can't be booked until the fee is set in Settings › Menu.", "/admin/a_menu"] as [boolean, string, string, string, string]] : []),
     ...(coachWait ? [[false, "sports", `${coachWait} coaching request${coachWait > 1 ? "s" : ""} waiting for a coach`, "Coaches accept their own requests. You can approve for them in Coaches › Requests.", "/admin/a_coach"] as [boolean, string, string, string, string]] : []),
     ...(drafts.rows.length ? [[false, "sports", `${drafts.rows.length} coach payout draft${drafts.rows.length > 1 ? "s" : ""} to finalize`, "Finalize them in Coaches so they count as expenses.", "/admin/a_coach"] as [boolean, string, string, string, string]] : []),
     ...(memSoon.length ? [[false, "card_membership", `${memSoon.length} membership${memSoon.length > 1 ? "s" : ""} expiring soon`, memSoon.slice(0, 3).map((c) => c.name).join(", "), "/pos/acct"] as [boolean, string, string, string, string]] : []),

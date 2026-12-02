@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addLine, cashChange, lineSig, mkLine, needsOptions, overridePrice, productBlock, setQty, stockUnits, type ModifierGroup, type MenuItem } from "./cart";
+import { addLine, cashChange, packagePrice, lineSig, mkLine, needsOptions, overridePrice, productBlock, setQty, stockUnits, type ModifierGroup, type MenuItem } from "./cart";
 
 const water: MenuItem = { id: "w", name: "Water", categoryId: "d", price: 2500, trackStock: true, stockQty: 10, available: true, active: true };
 const coachPkg: MenuItem = {
@@ -66,6 +66,18 @@ describe("cart lines (V1-compatible)", () => {
     expect(productBlock({ ...coachPkg, components: [...coachPkg.components!, { productId: "cr", name: "Court Rental", categoryId: "c", qty: 1, price: 50000, track: false }] })).toBe("booking");
     expect(productBlock({ ...water, membershipPlanId: "m1" })).toBe("membership");
     expect(productBlock(water)).toBeNull();
+  });
+  it("a coaching package can't be sold until its coach fee is set (0 counts as set)", () => {
+    const court = { productId: "cr", name: "Court Rental", categoryId: "c", qty: 1, price: 50000, track: false };
+    expect(productBlock({ ...coachPkg, needsCoach: true, components: [court] })).toBe("coachFee");
+    expect(productBlock({ ...coachPkg, needsCoach: true, coachFee: null, components: [court] })).toBe("coachFee");
+    expect(productBlock({ ...coachPkg, needsCoach: true, coachFee: 0, components: [court] })).toBe("booking");
+    expect(productBlock({ ...coachPkg, needsCoach: true, coachFee: 80000, components: [court] })).toBe("booking");
+  });
+  it("package price = item prices + coach fee", () => {
+    expect(packagePrice([{ price: 50000 }], 80000)).toBe(130000);
+    expect(packagePrice([{ price: 50000 }, { price: 50000 }], 130000)).toBe(230000);
+    expect(packagePrice([{ price: 50000 }], null)).toBe(50000);
   });
   it("needsOptions when the product or a package component has modifier groups", () => {
     expect(needsOptions(water, groups)).toBe(false);
