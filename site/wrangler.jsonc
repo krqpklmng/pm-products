@@ -4,6 +4,7 @@
 {
   "name": "pm-site",
   "compatibility_date": "2026-11-01",
+  "previews": {},
   "assets": {
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
