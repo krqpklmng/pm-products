@@ -107,7 +107,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line px-5">
-          <h1 className="min-w-0 truncate text-[22px] font-semibold tracking-[-0.02em] sm:text-[length:var(--text-title)]">{curSetting ? `Settings › ${curSetting.label}` : current?.label ?? ""}</h1>
+          <h1 className="min-w-0 truncate text-[22px] font-semibold tracking-[-0.02em] sm:text-[length:var(--text-title)]">{curSetting ? <><span className="hidden sm:inline">Settings › </span>{curSetting.label}</> : current?.label ?? ""}</h1>
           <div className="flex shrink-0 items-center gap-2">
             {helpHref ? <a href={helpHref} target="_blank" rel="noopener noreferrer" aria-label="Help for this page" title="Help for this page" className="grid size-11 place-items-center rounded-full text-muted hover:bg-fill"><Icon name="help" /></a> : null}
             {items.some((i) => i.key === "pos" && i.level === "edit") ? <ShiftPill canOpen /> : null}
