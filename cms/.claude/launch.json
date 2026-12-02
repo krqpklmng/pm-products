@@ -1,56 +1,99 @@
 {
-    "version":  "0.0.1",
-    "configurations":  [
-                           {
-                               "name":  "app-demo",
-                               "runtimeExecutable":  "npm",
-                               "runtimeArgs":  [
-                                                   "run",
-                                                   "dev",
-                                                   "-w",
-                                                   "app",
-                                                   "--",
-                                                   "--mode",
-                                                   "demo",
-                                                   "--port",
-                                                   "5199"
-                                               ],
-                               "port":  5199
-                           },
-                           {
-                               "name":  "console-demo",
-                               "runtimeExecutable":  "npm",
-                               "runtimeArgs":  ["run", "dev", "-w", "console", "--", "--mode", "demo", "--port", "5198"],
-                               "port":  5198
-                           },
-                           {
-                               "name":  "app-preview",
-                               "runtimeExecutable":  "npm",
-                               "runtimeArgs":  ["run", "preview", "-w", "app", "--", "--port", "4173", "--strictPort"],
-                               "port":  4173
-                           },
-                           {
-                               "name":  "tphrc",
-                               "runtimeExecutable":  "npx",
-                               "runtimeArgs":  ["vite", "tphrc", "--port", "5196", "--strictPort"],
-                               "port":  5196
-                           },
-                           {
-                               "name":  "pool-mockup",
-                               "runtimeExecutable":  "python",
-                               "runtimeArgs":  ["-m", "http.server", "5195", "--directory", "C:\\Users\\Khris\\AppData\\Local\\Temp\\claude\\05fc46fece505610\\528a20a9-b0fd-4e02-a975-b0ab02b77fe2\\scratchpad"],
-                               "port":  5195
-                           },
-                           {
-                               "name":  "marketing",
-                               "runtimeExecutable":  "npx",
-                               "runtimeArgs":  [
-                                                   "vite",
-                                                   "marketing",
-                                                   "--port",
-                                                   "5197"
-                                               ],
-                               "port":  5197
-                           }
-                       ]
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "app-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "app",
+        "--",
+        "--mode",
+        "demo",
+        "--port",
+        "5199"
+      ],
+      "port": 5199
+    },
+    {
+      "name": "console-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "console",
+        "--",
+        "--mode",
+        "demo",
+        "--port",
+        "5198"
+      ],
+      "port": 5198
+    },
+    {
+      "name": "app-preview",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "-w",
+        "app",
+        "--",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
+    },
+    {
+      "name": "tphrc",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "tphrc",
+        "--port",
+        "5196",
+        "--strictPort"
+      ],
+      "port": 5196
+    },
+    {
+      "name": "pool-mockup",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5195",
+        "--directory",
+        "C:\\Users\\Khris\\AppData\\Local\\Temp\\claude\\05fc46fece505610\\528a20a9-b0fd-4e02-a975-b0ab02b77fe2\\scratchpad"
+      ],
+      "port": 5195
+    },
+    {
+      "name": "marketing",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "marketing",
+        "--port",
+        "5197"
+      ],
+      "port": 5197
+    },
+    {
+      "name": "site-dist",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "../site/dist",
+        "--port",
+        "5194",
+        "--strictPort"
+      ],
+      "port": 5194
+    }
+  ]
 }

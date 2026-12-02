@@ -33,7 +33,7 @@ export async function payExpense(e: Expense, amt: number, from: PayFrom, refNo: 
   const bal = e.amount - e.paid, shift = useLive.getState().shift;
   if (!(amt > 0)) throw new Error("Enter the amount paid.");
   if (amt > bal) throw new Error(`That's more than the balance of ${peso(bal)}.`);
-  if (src === "drawer" && !shift) throw new Error("No shift open. Open a shift in the Point of Sale first, or pick another source.");
+  if (src === "drawer" && !shift) throw new Error("No shift open. Open a shift in Sales Record first, or pick another source.");
   const paid = e.paid + amt, st = expStatus(e.amount, paid), b = writeBatch(db);
   b.set(doc(col(T(), "expensePayments")), { expenseId: e.id, payoutId: e.payoutId ?? null, amount: amt, source: src, accountId, accountName, label: e.reimburseTo ? `${e.description}, to ${e.reimburseTo}` : `${e.payee || e.category}, ${e.description}`, category: e.category, reimburseTo: e.reimburseTo ?? null, refNo: src === "gcash" || src === "bank" ? refNo.trim() || null : null, date, dateKey: dk(date), shiftId: src === "drawer" ? shift!.id : null, status: "active", paidBy: me(), paidByName: meName(), createdAt: serverTimestamp() });
   b.update(ref(T(), "expenses", e.id), { paid, status: st, updatedAt: serverTimestamp() });
