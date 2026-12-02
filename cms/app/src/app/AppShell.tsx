@@ -7,6 +7,7 @@ import { Banner, Sheet } from "@pm/ui";
 import { navItems, SETTINGS_GROUPS, settingsNav, type NavItem, type SettingsItem } from "./nav";
 import { startLive, useLive } from "@/data/live";
 import { liveReady } from "./guardState";
+import { helpUrl } from "@/lib/help";
 import { ShiftPill } from "@/features/shift/ShiftSheets";
 import { GoogleLinkSheet } from "@/features/auth/GoogleLinkSheet";
 import { EndSessionSheet } from "@/features/queue/EndSessionSheet";
@@ -71,6 +72,7 @@ export function AppShell() {
     ...(settingsItems[0] ? [{ ...settingsItems[0], key: settingsItems[0].key, label: "Settings", icon: "settings", group: "settings" as const }] : []),
   ];
   const inSettings = !!curSetting;
+  const helpHref = helpUrl((curSetting ?? current)?.key);
   const groups: [NavItem["group"], string | null][] = [["pos", null], ["admin", "Admin"], ["settings", null]];
 
   return (
@@ -106,7 +108,10 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line px-5">
           <h1 className="min-w-0 truncate text-[22px] font-semibold tracking-[-0.02em] sm:text-[length:var(--text-title)]">{curSetting ? `Settings › ${curSetting.label}` : current?.label ?? ""}</h1>
-          {items.some((i) => i.key === "pos" && i.level === "edit") ? <ShiftPill canOpen /> : null}
+          <div className="flex shrink-0 items-center gap-2">
+            {helpHref ? <a href={helpHref} target="_blank" rel="noopener noreferrer" aria-label="Help for this page" title="Help for this page" className="grid size-11 place-items-center rounded-full text-muted hover:bg-fill"><Icon name="help" /></a> : null}
+            {items.some((i) => i.key === "pos" && i.level === "edit") ? <ShiftPill canOpen /> : null}
+          </div>
         </header>
         <div className="no-print space-y-2 px-5 pt-3 empty:hidden">
           {license?.status === "suspended" ? <Banner kind="danger" icon="block">Your subscription is suspended. You can view and export data, but not add or change anything. Contact PickleManage to reactivate.</Banner> : null}
