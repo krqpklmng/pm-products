@@ -50,3 +50,22 @@ export function monthCells(ym: string): (string | null)[] {
   const first = `${ym}-01`, n = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
   return [...Array<null>(dow(first)).fill(null), ...Array.from({ length: n }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`)];
 }
+
+/** Lane (0, 1, …) for each shift of one day, in input order: overlapping shifts of a row stack in separate lanes. */
+export function lanesOf(shifts: { from: number; to: number }[]): number[] {
+  const ends: number[] = [], out: number[] = Array(shifts.length).fill(0);
+  [...shifts.keys()].sort((a, b) => shifts[a]!.from - shifts[b]!.from).forEach((i) => {
+    let l = ends.findIndex((e) => e <= shifts[i]!.from);
+    if (l < 0) l = ends.length;
+    ends[l] = shifts[i]!.to; out[i] = l;
+  });
+  return out;
+}
+
+/** People on duty in each half hour from `open` to `close` (hours). A person with two overlapping shifts counts once. */
+export function coverageOf(shifts: Pick<RosterShift, "personId" | "from" | "to">[], open: number, close: number): number[] {
+  return Array.from({ length: (close - open) * 2 }, (_, i) => {
+    const m = open * 60 + i * 30;
+    return new Set(shifts.filter((s) => s.from <= m && m < s.to).map((s) => s.personId)).size;
+  });
+}

@@ -1,4 +1,4 @@
-import { minLabel, monthCells, overlapsOf, weekDates, type DutyRole, type RosterShift } from "@pm/shared";
+import { coverageOf, lanesOf, minLabel, monthCells, overlapsOf, weekDates, type DutyRole, type RosterShift } from "@pm/shared";
 import { Icon } from "@pm/ui";
 
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -63,6 +63,47 @@ export function MonthGrid({ month, shifts, roles, today, onDay }: { month: strin
           </button>
         );
       })}
+    </div>
+  );
+}
+
+const hourTag = (h: number) => `${h % 12 || 12}${h % 24 < 12 ? "a" : "p"}`;
+
+/** One day as a timeline: a coverage strip (people on duty per half hour, red = nobody) and a row per person; overlapping shifts of one person stack in lanes. */
+export function DayGrid({ date, shifts, roles, me, hours, edit, onAdd, onOpen }: { date: string; shifts: RosterShift[]; roles: DutyRole[]; me: string | undefined; hours: { open: number; close: number }; edit: boolean; onAdd: (date: string, personId: string) => void; onOpen: (s: RosterShift) => void }) {
+  const { open, close } = hours, span = (close - open) * 60, pct = (m: number) => `${((m - open * 60) / span) * 100}%`;
+  const people = [...new Map(shifts.map((s) => [s.personId, s.personName])).entries()].sort((a, b) => Number(b[0] === me) - Number(a[0] === me) || a[1].localeCompare(b[1]));
+  if (!people.length) return <p className="py-10 text-center text-muted">No shifts on this day.{edit ? " Tap Add shift to start." : ""}</p>;
+  const cov = coverageOf(shifts, open, close);
+  const clashes = people.filter(([pid]) => shifts.some((s) => s.personId === pid && overlapsOf(shifts, s).length)).map(([, n]) => n);
+  return (
+    <div className="overflow-x-auto">
+      <div className="grid min-w-[720px] text-[12px]" style={{ gridTemplateColumns: "120px 1fr" }}>
+        <div />
+        <div className="relative h-6 text-muted">{Array.from({ length: close - open + 1 }, (_, i) => i).filter((i) => i % 2 === 0).map((i) => <span key={i} className="absolute -translate-x-1/2" style={{ left: `${(i / (close - open)) * 100}%` }}>{hourTag(open + i)}</span>)}</div>
+        <div className="py-1.5 font-semibold text-muted">On duty</div>
+        <div className="flex h-7 gap-px" role="img" aria-label={`People on duty: ${cov.join(", ")}`}>
+          {cov.map((n, i) => <div key={i} title={`${minLabel(open * 60 + i * 30)}: ${n} on duty`} className={`grid flex-1 place-items-center rounded-sm text-[11px] font-semibold ${n ? "text-accent" : "bg-danger/10 text-danger"}`} style={n ? { background: `rgb(21 128 61 / ${Math.min(0.12 + n * 0.14, 0.7)})` } : undefined}>{n}</div>)}
+        </div>
+        {people.map(([pid, name]) => {
+          const mine = shifts.filter((s) => s.personId === pid).sort((a, b) => a.from - b.from), lane = lanesOf(mine), lanes = Math.max(...lane) + 1;
+          return (
+            <div key={pid} className="contents">
+              <div className="border-t border-line p-2 font-semibold">{name}{pid === me ? <span className="ml-1 text-[12px] font-normal text-accent">You</span> : null}</div>
+              <div className="relative border-t border-line" style={{ height: lanes * 44 + 8 }} onClick={edit ? () => onAdd(date, pid) : undefined}>
+                {mine.map((s, i) => {
+                  const r = roleOf(roles, s.roleId), c = r?.color ?? NO_ROLE, clash = overlapsOf(shifts, s).length > 0;
+                  const style = { top: 4 + lane[i]! * 44, height: 38, left: pct(s.from), width: `calc(${pct(s.to)} - ${pct(s.from)})`, borderLeft: `4px ${r ? "solid" : "dashed"} ${c}`, background: r ? `${c}1a` : "#f2f3f5", boxShadow: clash ? "0 0 0 2px var(--color-warn)" : undefined };
+                  const body = <><b className="block truncate text-[12px] leading-tight">{minLabel(s.from)} – {minLabel(s.to)}</b><span className="block truncate text-[11.5px] text-muted">{r?.name ?? "No role"}{clash ? <b className="text-warn"> · Overlaps</b> : null}</span></>;
+                  return edit
+                    ? <button key={s.id} onClick={(e) => { e.stopPropagation(); onOpen(s); }} style={style} className="absolute overflow-hidden rounded-lg px-1.5 text-left">{body}</button>
+                    : <div key={s.id} style={style} className="absolute overflow-hidden rounded-lg px-1.5">{body}</div>;
+                })}
+              </div>
+            </div>);
+        })}
+      </div>
+      <p className="border-t border-line px-2 py-3 text-[13px] text-muted">{clashes.length ? <span className="text-warn">Overlapping shifts: {clashes.join(", ")}. </span> : null}Red cells: nobody on duty.</p>
     </div>
   );
 }

@@ -111,6 +111,7 @@ h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
   <button aria-pressed="false" data-s="c">C · Add / edit shift</button>
   <button aria-pressed="false" data-s="d">D · Duty roles</button>
   <button aria-pressed="false" data-s="e">E · Phone (everyone)</button>
+  <button aria-pressed="false" data-s="f">F · Day (timeline)</button>
 </div>
 
 <div class="stage">
@@ -259,8 +260,46 @@ h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
   </div>
 </section>
 
+<!-- F DAY -->
+<section class="screen" id="f">
+  <div class="note"><h2>F · Day timeline</h2>
+    <p>Third toggle on the Schedule page: Day · Week · Month.</p>
+    <ul><li>Hours run left to right (operating hours), one row per person. Tap a bar to edit, tap an empty spot to add a shift at that time.</li>
+    <li><b>Same person overlapping</b> (Mark): the row grows a second lane and both bars get an amber outline plus an "Overlaps" tag.</li>
+    <li><b>Coverage strip</b> on top: how many people are on duty each half hour. Zero shows red ("nobody on"), so gaps stand out too.</li>
+    <li>Tapping a bar in the coverage strip is not needed; hover/tap the strip shows who is on at that time.</li>
+    <li>Same read-only rules: staff see it, managers edit.</li></ul></div>
+  <div class="win">
+    <div class="win-h"><h1>Schedule</h1>
+      <div class="seg"><button aria-pressed="true">Day</button><button aria-pressed="false">Week</button><button aria-pressed="false">Month</button></div>
+      <button class="btn pl"><span class="ms">chevron_left</span></button><b>Wed, Dec 9, 2026</b><button class="btn pl"><span class="ms">chevron_right</span></button>
+      <button class="btn pri"><span class="ms">add</span>Add shift</button></div>
+    <div class="legend"><span class="rl c1"><i></i>Frontdesk</span><span class="rl c2"><i></i>Queueing</span><span class="rl c3"><i></i>Supervise</span><span class="rl c0"><i></i>No role</span><span class="muted" style="margin-left:auto">Shows: everyone ▾</span></div>
+    <div id="day" style="padding:8px 18px 14px"></div>
+    <div class="foot"><span><span class="ms" style="color:var(--warn)">warning</span> Mark has 2 overlapping shifts, 6:00 – 9:30 PM.</span><span><span class="ms" style="color:var(--danger)">error</span> Red cells = nobody on duty inside operating hours.</span></div>
+  </div>
+</section>
+
 </div>
 <script>
+// day timeline
+(function(){
+ const O=6,C=22,N=(C-O)*2,pct=m=>((m-O*60)/((C-O)*60)*100);
+ const lab=m=>{const h=Math.floor(m/60),mm=m%60;return (h%12||12)+(mm?':30':'')+(h<12?'a':'p')};
+ const rows=[['Liza','Cashier',[[360,840,'c1','Frontdesk']]],['Jun','Stacker',[[840,1320,'c2','Queueing']]],['Ana','Admin',[[480,1020,'c3','Supervise']]],
+  ['Mark','Cashier',[[840,1320,'c1','Frontdesk'],[1080,1290,'c2','Queueing']]],['Coach Migs','Coach',[[420,900,'c0','No role']]]];
+ const cov=Array(N).fill(0);rows.forEach(r=>{const seen=Array(N).fill(false);r[2].forEach(s=>{for(let m=s[0];m<s[1];m+=30)seen[(m-O*60)/30]=true});seen.forEach((x,i)=>{if(x)cov[i]++})});
+ let h='<div style="display:grid;grid-template-columns:130px 1fr;font-size:12px">';
+ h+='<div></div><div style="position:relative;height:22px">'+Array.from({length:C-O+1},(_,i)=>`<span style="position:absolute;left:${i/(C-O)*100}%;transform:translateX(-50%);color:var(--muted)">${lab((O+i)*60)}</span>`).join('')+'</div>';
+ h+='<div class="muted" style="padding:6px 0;font-weight:600">On duty</div><div style="display:flex;height:26px;gap:1px">'+cov.map((n,i)=>`<div title="${lab(O*60+i*30)}: ${n} on" style="flex:1;border-radius:3px;display:grid;place-items:center;font-weight:600;font-size:11px;background:${n?`rgba(21,128,61,${.12+n*.16})`:'#fdecec'};color:${n?'#0f5b2c':'#dc2626'}">${n}</div>`).join('')+'</div>';
+ rows.forEach(r=>{const lanes=[];r[2].forEach(s=>{let l=lanes.findIndex(L=>L.every(t=>t[1]<=s[0]||s[1]<=t[0]));if(l<0){lanes.push([]);l=lanes.length-1}lanes[l].push(s);s.lane=l});
+  const ov=lanes.length>1,H=lanes.length*44+8;
+  h+=`<div class="who" style="padding:8px 0;align-items:flex-start"><span class="av">${r[0].slice(0,2).toUpperCase()}</span><span>${r[0]}<small>${r[1]}</small></span></div>`;
+  h+=`<div style="position:relative;height:${H}px;border-top:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/${C-O} - 1px),#eef0f3 calc(100%/${C-O} - 1px),#eef0f3 calc(100%/${C-O}))">`+
+   r[2].map(s=>`<div class="${s[2]}" style="position:absolute;top:${4+s.lane*44}px;height:38px;left:${pct(s[0])}%;width:${pct(s[1])-pct(s[0])}%;border-radius:8px;background:var(--s);border-left:4px solid var(--c);padding:3px 7px;overflow:hidden;${ov?'box-shadow:0 0 0 2px var(--warn);':''}"><b style="display:block;font-size:12px">${lab(s[0])} – ${lab(s[1])}</b><span style="color:#374151">${s[3]}${ov?' · <b style=color:#a15c04>Overlaps</b>':''}</span></div>`).join('')+'</div>';
+ });
+ h+='</div>';document.getElementById('day').innerHTML=h;
+})();
 // month grid
 const mo=document.getElementById('mo');let h='';
 ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>h+=`<div class="hd">${d}</div>`);

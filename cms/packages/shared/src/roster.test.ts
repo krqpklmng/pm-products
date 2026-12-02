@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { minLabel, monthCells, overlapsOf, repeatDates, timeError, timeOptions, weekDates, type RosterShift } from "./roster";
+import { coverageOf, lanesOf, minLabel, monthCells, overlapsOf, repeatDates, timeError, timeOptions, weekDates, type RosterShift } from "./roster";
 
 const S = (o: Partial<RosterShift>): RosterShift => ({ id: "a", personId: "p1", personName: "P", personKind: "staff", date: "2026-12-09", from: 840, to: 1320, roleId: null, groupId: null, note: null, ...o });
 
@@ -34,5 +34,16 @@ describe("roster helpers", () => {
     expect(w[0]).toBe("2026-12-07"); expect(w[6]).toBe("2026-12-13");
     const m = monthCells("2026-12");
     expect(m.filter((x) => x === null)).toHaveLength(2); expect(m.filter(Boolean)).toHaveLength(31);
+  });
+  it("lanesOf stacks overlapping shifts and reuses a lane after one ends", () => {
+    expect(lanesOf([{ from: 840, to: 1320 }, { from: 1080, to: 1290 }])).toEqual([0, 1]);
+    expect(lanesOf([{ from: 360, to: 480 }, { from: 480, to: 600 }])).toEqual([0, 0]);
+    expect(lanesOf([{ from: 1080, to: 1290 }, { from: 840, to: 1320 }])).toEqual([1, 0]);
+    expect(lanesOf([])).toEqual([]);
+  });
+  it("coverageOf counts distinct people per half hour; zero is a gap", () => {
+    const c = coverageOf([{ personId: "a", from: 360, to: 420 }, { personId: "b", from: 390, to: 450 }, { personId: "b", from: 390, to: 420 }], 6, 8);
+    expect(c).toEqual([1, 2, 1, 0]);
+    expect(coverageOf([], 6, 7)).toEqual([0, 0]);
   });
 });
