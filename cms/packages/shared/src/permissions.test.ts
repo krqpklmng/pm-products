@@ -68,6 +68,13 @@ describe("permissions", () => {
   it("suspended→ view at most", () => {
     expect(access("pos", "cashier", undefined, lic({ core: NOW + 1000 }, "suspended"), NOW)).toBe("view");
   });
+  it("schedule: staff view it, managers edit it, coach role does not see it", () => {
+    const L = lic({ core: NOW + 1000 });
+    expect(access("sched", "cashier", undefined, L, NOW)).toBe("view");
+    expect(perm(undefined, "stacker", "sched")).toBe("view");
+    for (const r of ["admin", "owner", "superadmin"]) expect(perm(undefined, r, "sched")).toBe("edit");
+    expect(perm(undefined, "coach", "sched")).toBe("hide");
+  });
   it("coach role sees no POS or admin tab (coach view replaces them)", () => {
     for (const [k] of [...POS_TABS, ...ADMIN_TABS]) expect(perm(undefined, "coach", k)).toBe("hide");
   });

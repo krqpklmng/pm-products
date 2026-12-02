@@ -239,3 +239,16 @@ describe("Coach rules", () => {
     await assertFails(getDoc(d(as("cashier", MODS), "coachPayouts/p1")));
   });
 });
+
+describe("Staff schedule rules", () => {
+  const P = ["roster/r1", "dutyRoles/d1"];
+  it("every crew role reads the schedule", async () => {
+    for (const r of ["cashier", "stacker", "admin", "owner"]) for (const p of P) await assertSucceeds(getDoc(d(as(r), p)));
+  });
+  it("coach-role login cannot read it", async () => {
+    for (const p of P) await assertFails(getDoc(d(as("coach"), p)));
+  });
+  it("admin writes shifts and roles; cashier cannot", async () => {
+    for (const p of P) { await assertSucceeds(setDoc(d(as("admin"), p), { x: 1 })); await assertFails(setDoc(d(as("cashier"), p), { x: 1 })); }
+  });
+});

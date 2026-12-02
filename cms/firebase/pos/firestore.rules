@@ -107,6 +107,9 @@ service cloud.firestore {
                                    allow update: if W(c, 'core') && (isOwner(c) || !('creditLimit' in request.resource.data.diff(resource.data).affectedKeys()));
                                    allow delete: if isAdmin(c) && live(c, 'core'); }
       match /shifts/{id}         { allow read: if R(c, 'core'); allow create: if W(c, 'core'); allow update: if W(c, 'core') && resource.data.status == 'open'; allow delete: if isSuper(c); }
+      // staff schedule: everyone on the crew reads, admins and up write
+      match /dutyRoles/{id}      { allow read: if R(c, 'core'); allow create, update, delete: if isAdmin(c) && live(c, 'core'); }
+      match /roster/{id}         { allow read: if R(c, 'core'); allow create, update, delete: if isAdmin(c) && live(c, 'core'); }
       match /stockMovements/{id} { allow read: if R(c, 'core'); allow create: if W(c, 'core'); allow update: if false; allow delete: if isSuper(c); }
       match /auditLog/{id}       { allow read: if isAdmin(c); allow create: if isStaff(c); allow update: if false; allow delete: if isSuper(c); }
       match /secrets/{id}        { allow read, write: if isAdmin(c); }

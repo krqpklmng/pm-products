@@ -21,6 +21,7 @@ export const POS_TABS = [
   ["ord", "Orders", "receipt_long"],
   ["vc", "Vouchers", "confirmation_number"],
   ["inv", "Inventory", "inventory_2"],
+  ["sched", "Schedule", "calendar_month"],
 ] as const;
 export const ADMIN_TABS = [
   ["a_dash", "Dashboard", "space_dashboard"],
@@ -50,7 +51,7 @@ export const SETTINGS_TABS: AdminTab[] = ["a_set", "a_menu", "a_op", "a_mem", "a
 
 /** Which licensed module each tab belongs to. */
 export const TAB_MODULE: Record<TabKey, string> = {
-  pos: "core", op: "openPlay", qu: "queuing", bk: "bookings", acct: "accounts", ord: "core", vc: "vouchers", inv: "inventory",
+  pos: "core", op: "openPlay", qu: "queuing", bk: "bookings", acct: "accounts", ord: "core", vc: "vouchers", inv: "inventory", sched: "core",
   a_dash: "core", a_an: "analytics", a_ord: "core", a_acct: "accounts", a_shift: "core", a_inv: "inventory",
   a_coach: "coaches", a_exp: "expenses", a_led: "ledger", a_invr: "investor", a_set: "core", a_menu: "core", a_op: "openPlay", a_mem: "membership", a_loy: "loyalty",
   a_staff: "core", a_perm: "core", a_audit: "core", a_data: "core",
@@ -85,8 +86,8 @@ const all = <K extends string>(keys: readonly K[], v: Level) => Object.fromEntri
 const P = POS_TABS.map((t) => t[0]);
 const A = ADMIN_TABS.map((t) => t[0]);
 export const DEFAULTS: Record<Role, Partial<Record<TabKey, Level>>> = {
-  cashier: { ...all(P, "edit"), vc: "view", ...all(A, "hide") },
-  stacker: { ...all(P, "hide"), op: "edit", qu: "edit", ...all(A, "hide") },
+  cashier: { ...all(P, "edit"), vc: "view", sched: "view", ...all(A, "hide") },
+  stacker: { ...all(P, "hide"), op: "edit", qu: "edit", sched: "view", ...all(A, "hide") },
   coach: { ...all(P, "hide"), ...all(A, "hide") },
   admin: { ...all(P, "edit"), ...all(A, "hide"), a_dash: "edit", a_inv: "edit", a_menu: "edit", a_ord: "edit", a_acct: "edit", a_shift: "edit", a_audit: "view", a_coach: "view", a_op: "edit", a_led: "view", a_invr: "view" },
   owner: { ...all(P, "edit"), ...all(A, "edit"), a_staff: "hide", a_perm: "hide", a_data: "hide" },
