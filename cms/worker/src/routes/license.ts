@@ -16,6 +16,7 @@ export async function handleLicenseApply(lic: Firestore, ctx: ProductCtx, b: { c
   const staff = await ctx.listStaff(client.slug);
   let updated = 0;
   for (const s of staff) {
+    if (s.deleted) continue; // its Auth user is gone; setting claims would fail
     await ctx.setClaims(s.uid, s.active ? buildClaims({ tenantId: client.slug, role: s.role, sub: mirror }) : {});
     updated++;
   }

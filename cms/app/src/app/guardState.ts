@@ -8,3 +8,8 @@ export function guardState(s: { loading: boolean; user: { uid: string } | null; 
   if (s.claims?.t) return "ready";
   return s.platformOwner ? "owner" : "no-claims";
 }
+
+/** Pages read `companies/{tenant}/...` on their first render, so the shell shows them only once live data runs for this venue. */
+export function liveReady(claimsTenant: string, liveTenant: string | null, demo: boolean): boolean {
+  return demo || liveTenant === claimsTenant;
+}

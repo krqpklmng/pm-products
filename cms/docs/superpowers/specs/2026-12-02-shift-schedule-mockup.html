@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shift schedule mockups</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0">
+<style>
+:root{--accent:#15803d;--accent-soft:#eaf6ee;--fill:#f2f3f5;--bg:#f5f6f7;--ink:#111827;--muted:#6b7280;--line:rgb(17 24 39/.07);--border:rgb(17 24 39/.1);--danger:#dc2626;--warn:#d97706;--warn-soft:#fdf3e4;
+--r-field:12px;--r-btn:14px;--r-card:16px}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{font:15px/1.45 Inter,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#e9ebee;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ms{font-family:"Material Symbols Rounded";font-weight:400;font-size:20px;line-height:1;display:inline-block;width:1em;overflow:hidden;white-space:nowrap;font-feature-settings:"liga";vertical-align:middle}
+.muted{color:var(--muted)}.num{font-variant-numeric:tabular-nums}
+/* mockup chrome */
+.bar{background:#111827;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:sticky;top:0;z-index:5}
+.bar b{font-size:14px;margin-right:10px}
+.bar button{min-height:36px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:500;color:#e5e7eb}
+.bar button[aria-pressed=true]{background:#fff;color:#111827;font-weight:600}
+.stage{padding:24px 16px;display:flex;justify-content:center;gap:36px;align-items:flex-start;flex-wrap:wrap}
+.note{max-width:290px;font-size:14px;color:#374151}.note h2{font-size:17px;margin-bottom:8px}.note p{margin-bottom:10px}.note li{margin:0 0 8px 18px;list-style:disc}
+.screen{display:none}.screen.on{display:contents}
+/* admin frame */
+.win{width:980px;max-width:100%;background:#fff;border-radius:18px;box-shadow:0 10px 40px rgb(0 0 0/.15);overflow:hidden}
+.win-h{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.win-h h1{font-size:20px;letter-spacing:-.01em;margin-right:auto}
+.btn{min-height:40px;padding:0 14px;border-radius:var(--r-btn);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.pri{background:var(--accent);color:#fff}.btn.tin{background:var(--accent-soft);color:var(--accent)}.btn.pl{background:var(--fill)}.btn.dan{background:#fdecec;color:var(--danger)}
+.seg{display:inline-flex;background:var(--fill);border-radius:12px;padding:3px}
+.seg button{min-height:34px;padding:0 14px;border-radius:9px;font-size:14px;font-weight:500}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.12);font-weight:600}
+.legend{display:flex;gap:8px;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line);font-size:13px}
+.rl{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500}
+.rl i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.c1{--c:#0a63f6;--s:#e8f0fe}.c2{--c:#7c3aed;--s:#f1ebfd}.c3{--c:#15803d;--s:#eaf6ee}.c4{--c:#d97706;--s:#fdf3e4}.c0{--c:#6b7280;--s:#eceef1}
+.rl i{background:var(--c)}
+/* week grid */
+.wk{display:grid;grid-template-columns:150px repeat(7,1fr);font-size:13px}
+.wk>div{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:6px;min-height:64px}
+.wk>div:nth-child(8n+1){border-left:0}
+.wk .hd{min-height:0;font-weight:600;color:var(--muted);text-align:center;border-top:0;padding:8px 4px}
+.wk .hd.today{color:var(--accent)}.wk .hd b{display:block;font-size:16px;color:var(--ink)}.wk .hd.today b{color:var(--accent)}
+.who{display:flex;align-items:center;gap:8px;font-weight:600}
+.who small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.av{flex:none;width:30px;height:30px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:12px;font-weight:700}
+.sh{display:block;width:100%;text-align:left;border-radius:8px;padding:4px 7px;margin-bottom:4px;background:var(--s);border-left:4px solid var(--c);font-size:12px;line-height:1.3}
+.sh b{display:block;font-size:12.5px}.sh span{color:#374151}
+.sh.nr{background:#fff;border:1px dashed #b6bcc6;border-left:4px solid #b6bcc6}
+.sh.ov{box-shadow:0 0 0 2px var(--warn)}
+.add{color:#9aa1ad;font-size:12px;opacity:.0}.wk>div:hover .add{opacity:1}
+.off{color:#b3b8c2;font-size:12px}
+.cov{grid-column:1/-1;display:none}
+.foot{padding:10px 18px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);display:flex;gap:16px;flex-wrap:wrap}
+/* month */
+.mo{display:grid;grid-template-columns:repeat(7,1fr);gap:0}
+.mo>div{border-top:1px solid var(--line);border-left:1px solid var(--line);min-height:92px;padding:6px;font-size:12px}
+.mo>div:nth-child(7n+1){border-left:0}
+.mo .hd{min-height:0;border-top:0;text-align:center;color:var(--muted);font-weight:600;padding:8px}
+.mo .d{font-weight:600;font-size:13px;margin-bottom:4px}.mo .d.today{background:var(--accent);color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+.mo .pill{display:flex;gap:4px;align-items:center;margin-bottom:3px;color:#374151}
+.mo .pill i{width:8px;height:8px;border-radius:2px;background:var(--c);flex:none}
+.mo .more{color:var(--muted)}
+.mo .out{background:#fafafa;color:#c3c7cf}
+/* sheet */
+.sheetwrap{width:460px;max-width:100%;background:#fff;border-radius:22px;box-shadow:0 10px 40px rgb(0 0 0/.18);padding:20px}
+.sheetwrap h2{font-size:20px;margin-bottom:14px}
+.f{margin-bottom:14px}.f>label,.f>.l{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.in{width:100%;min-height:46px;border-radius:var(--r-field);background:var(--fill);border:0;padding:0 14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:0 13px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.chip.role[aria-pressed=true]{background:var(--c);color:#fff}
+.chip.role i{width:9px;height:9px;border-radius:3px;background:var(--c);display:inline-block}.chip.role[aria-pressed=true] i{background:#fff}
+.warn{background:var(--warn-soft);color:#7a4503;border-radius:12px;padding:10px 12px;font-size:13.5px;display:flex;gap:8px;margin-bottom:14px}
+.sum{background:var(--accent-soft);color:#0f5b2c;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:14px}
+.act{display:flex;gap:8px}.act .btn{flex:1;min-height:46px}
+/* roles settings */
+.rowi{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line)}
+.rowi:first-child{border-top:0}
+.sw{width:28px;height:28px;border-radius:8px;background:var(--c)}
+.rowi .n{flex:1;font-weight:600}.rowi .n small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+/* phone */
+.phone{width:390px;height:780px;background:#fff;border-radius:40px;box-shadow:0 0 0 10px #1f2937,0 20px 50px rgb(0 0 0/.25);overflow:hidden;display:flex;flex-direction:column}
+.status{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:600}
+.ph-h{padding:4px 20px 8px}.ph-h h1{font-size:28px;letter-spacing:-.02em}
+.ph-b{flex:1;overflow:auto;padding:0 16px 16px}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0 14px}
+.wd button{display:flex;flex-direction:column;align-items:center;padding:6px 0 8px;border-radius:14px;font-size:12px;color:var(--muted)}
+.wd b{font-size:17px;color:var(--ink)}.wd button[aria-pressed=true]{background:var(--ink);color:#d1d5db}.wd button[aria-pressed=true] b{color:#fff}
+.sec{font-size:13px;font-weight:600;color:var(--muted);margin:16px 4px 8px}
+.card{border:1px solid var(--border);border-radius:var(--r-card);background:#fff}
+.li{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}.li:first-child{border-top:0}
+.li .t{width:84px;font-size:13px;font-weight:600}.li .t small{display:block;font-weight:400;color:var(--muted)}
+.li .nm{flex:1;font-weight:600}.li .nm small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.me{background:var(--accent-soft)}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--s);color:var(--c)}
+.tb{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding:6px 4px 22px}
+.tb button{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted);min-height:48px}.tb button[aria-current=page]{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="bar" role="toolbar" aria-label="Mockup screens">
+  <b>Shift schedule</b>
+  <button aria-pressed="true" data-s="a">A · Week (manager)</button>
+  <button aria-pressed="false" data-s="b">B · Month</button>
+  <button aria-pressed="false" data-s="c">C · Add / edit shift</button>
+  <button aria-pressed="false" data-s="d">D · Duty roles</button>
+  <button aria-pressed="false" data-s="e">E · Phone (everyone)</button>
+  <button aria-pressed="false" data-s="f">F · Day (timeline)</button>
+</div>
+
+<div class="stage">
+
+<!-- A WEEK -->
+<section class="screen on" id="a">
+  <div class="note"><h2>A · Week roster</h2>
+    <p>Admin › <b>Schedule</b> (new tab; the old "Shifts" tab stays the cash drawer).</p>
+    <ul><li>Rows are people, columns are days. Tap a cell to add a shift, tap a shift to edit.</li>
+    <li>Two shifts in one cell = overlap. Allowed; outlined in amber so it is noticed, never blocked.</li>
+    <li>Dashed grey shift = no duty role (role is optional).</li>
+    <li>Role colour bar and legend. Filter chips to show one role.</li>
+    <li>Bottom line shows how many are on duty per day.</li></ul></div>
+  <div class="win">
+    <div class="win-h"><h1>Schedule</h1>
+      <div class="seg"><button aria-pressed="true">Week</button><button aria-pressed="false">Month</button></div>
+      <button class="btn pl"><span class="ms">chevron_left</span></button><b>Dec 7 – 13, 2026</b><button class="btn pl"><span class="ms">chevron_right</span></button>
+      <button class="btn pri"><span class="ms">add</span>Add shift</button></div>
+    <div class="legend"><span class="rl c1"><i></i>Frontdesk</span><span class="rl c2"><i></i>Queueing</span><span class="rl c3"><i></i>Supervise</span><span class="rl c0"><i></i>No role</span><span class="muted" style="margin-left:auto">Shows: everyone ▾</span></div>
+    <div class="wk">
+      <div class="hd"></div>
+      <div class="hd">Mon<b>7</b></div><div class="hd">Tue<b>8</b></div><div class="hd today">Wed<b>9</b></div><div class="hd">Thu<b>10</b></div><div class="hd">Fri<b>11</b></div><div class="hd">Sat<b>12</b></div><div class="hd">Sun<b>13</b></div>
+
+      <div><div class="who"><span class="av">LC</span><span>Liza<small>Cashier</small></span></div></div>
+      <div><button class="sh c1"><b>6:00 – 2:00 PM</b><span>Frontdesk</span></button></div>
+      <div><button class="sh c1"><b>6:00 – 2:00 PM</b><span>Frontdesk</span></button></div>
+      <div><button class="sh c1"><b>6:00 – 2:00 PM</b><span>Frontdesk</span></button></div>
+      <div><button class="sh c1"><b>6:00 – 2:00 PM</b><span>Frontdesk</span></button></div>
+      <div><button class="sh c1"><b>6:00 – 2:00 PM</b><span>Frontdesk</span></button></div>
+      <div><span class="off">Off</span></div><div><span class="off">Off</span></div>
+
+      <div><div class="who"><span class="av">JR</span><span>Jun<small>Stacker</small></span></div></div>
+      <div><span class="off">Off</span></div>
+      <div><button class="sh c2"><b>2:00 – 10:00 PM</b><span>Queueing</span></button></div>
+      <div><button class="sh c2"><b>2:00 – 10:00 PM</b><span>Queueing</span></button></div>
+      <div><button class="sh c2"><b>2:00 – 10:00 PM</b><span>Queueing</span></button></div>
+      <div><button class="sh c2"><b>2:00 – 10:00 PM</b><span>Queueing</span></button></div>
+      <div><button class="sh c2"><b>8:00 AM – 6:00 PM</b><span>Queueing</span></button></div>
+      <div><button class="sh c2"><b>8:00 AM – 6:00 PM</b><span>Queueing</span></button></div>
+
+      <div><div class="who"><span class="av">AM</span><span>Ana<small>Admin</small></span></div></div>
+      <div><button class="sh c3"><b>8:00 – 5:00 PM</b><span>Supervise</span></button></div>
+      <div><button class="sh c3"><b>8:00 – 5:00 PM</b><span>Supervise</span></button></div>
+      <div><button class="sh c3"><b>8:00 – 5:00 PM</b><span>Supervise</span></button></div>
+      <div><span class="off">Off</span></div><div><span class="off">Off</span></div>
+      <div><button class="sh c3"><b>10:00 – 6:00 PM</b><span>Supervise</span></button></div>
+      <div><span class="off">Off</span></div>
+
+      <div><div class="who"><span class="av">MK</span><span>Mark<small>Cashier</small></span></div></div>
+      <div><button class="sh c1"><b>2:00 – 10:00 PM</b><span>Frontdesk</span></button></div>
+      <div><button class="sh c1"><b>2:00 – 10:00 PM</b><span>Frontdesk</span></button></div>
+      <div><button class="sh c1 ov"><b>2:00 – 10:00 PM</b><span>Frontdesk</span></button><button class="sh c2 ov"><b>6:00 – 9:30 PM</b><span>Queueing</span></button></div>
+      <div><button class="sh c1"><b>2:00 – 10:00 PM</b><span>Frontdesk</span></button></div>
+      <div><span class="off">Off</span></div>
+      <div><button class="sh nr"><b>8:00 AM – 2:00 PM</b><span>No role</span></button></div>
+      <div><span class="off">Off</span></div>
+
+      <div><div class="who"><span class="av">MG</span><span>Coach Migs<small>Coach</small></span></div></div>
+      <div><span class="off">Not on roster</span></div><div></div><div></div><div></div><div></div><div></div><div></div>
+    </div>
+    <div class="foot"><span><span class="ms" style="color:var(--warn)">warning</span> Wed: Mark has 2 overlapping shifts (6:00 – 10:00 PM).</span><span>On duty each day: 2 · 3 · 4 · 3 · 2 · 3 · 1</span></div>
+  </div>
+</section>
+
+<!-- B MONTH -->
+<section class="screen" id="b">
+  <div class="note"><h2>B · Month</h2>
+    <ul><li>Same page, Month toggle. Each day lists who is on, coloured by role.</li>
+    <li>"+3 more" opens that day's list. Tapping a day jumps to its week.</li>
+    <li>Overlaps are not hidden: a person with two shifts shows twice.</li></ul></div>
+  <div class="win">
+    <div class="win-h"><h1>Schedule</h1><div class="seg"><button aria-pressed="false">Week</button><button aria-pressed="true">Month</button></div>
+      <button class="btn pl"><span class="ms">chevron_left</span></button><b>December 2026</b><button class="btn pl"><span class="ms">chevron_right</span></button><button class="btn pri"><span class="ms">add</span>Add shift</button></div>
+    <div class="mo" id="mo"></div>
+  </div>
+</section>
+
+<!-- C SHEET -->
+<section class="screen" id="c">
+  <div class="note"><h2>C · Add / edit shift</h2>
+    <ul><li>Times in half-hour steps, limited to the venue's operating hours (6 AM – 10 PM here). No shifts past midnight.</li>
+    <li>Duty role is optional ("No role" is the default).</li>
+    <li>Repeat = pick weekdays and for how many weeks. Creates one separate shift per day, all linked.</li>
+    <li>Overlap shows a warning, not a block.</li>
+    <li>Editing a repeated shift asks: this shift only · this and following · whole group.</li></ul></div>
+  <div class="sheetwrap">
+    <h2>Add shift</h2>
+    <div class="f"><label>Who</label><select class="in"><option>Mark (Cashier)</option></select></div>
+    <div class="f"><label>Date</label><input class="in" value="Wed, Dec 9, 2026"></div>
+    <div class="two f"><div><label>Starts</label><select class="in"><option>6:00 PM</option></select></div><div><label>Ends</label><select class="in"><option>9:30 PM</option></select></div></div>
+    <div class="f"><span class="l">Duty role <span style="font-weight:400">(optional)</span></span>
+      <div class="chips"><button class="chip" aria-pressed="false">No role</button><button class="chip role c1" aria-pressed="false"><i></i>Frontdesk</button><button class="chip role c2" aria-pressed="true"><i></i>Queueing</button><button class="chip role c3" aria-pressed="false"><i></i>Supervise</button></div></div>
+    <div class="warn"><span class="ms">warning</span><span>Mark already has Frontdesk 2:00 – 10:00 PM that day. You can still save; they will overlap.</span></div>
+    <div class="f"><span class="l">Repeat</span>
+      <div class="chips" style="margin-bottom:8px"><button class="chip" aria-pressed="false">S</button><button class="chip" aria-pressed="true">M</button><button class="chip" aria-pressed="true">T</button><button class="chip" aria-pressed="true">W</button><button class="chip" aria-pressed="true">T</button><button class="chip" aria-pressed="false">F</button><button class="chip" aria-pressed="false">S</button></div>
+      <div class="two"><select class="in"><option>For 4 weeks</option></select><span></span></div></div>
+    <div class="sum">Mon, Tue, Wed and Thu, 6:00 – 9:30 PM, Queueing, from Dec 9 to Jan 4. That is 15 shifts.</div>
+    <div class="act"><button class="btn pl">Cancel</button><button class="btn pri">Save 15 shifts</button></div>
+  </div>
+</section>
+
+<!-- D ROLES -->
+<section class="screen" id="d">
+  <div class="note"><h2>D · Duty roles</h2>
+    <ul><li>Settings › <b>Duty roles</b>. The manager adds whatever fits the venue: frontdesk, queueing, supervise, cleaning, pro shop...</li>
+    <li>Separate from login roles (cashier, admin...), which control permissions. Duty roles are only labels.</li>
+    <li>Each gets a colour (auto-picked, changeable).</li>
+    <li>Deleting a role in use: shifts keep working and become "No role". It asks first.</li></ul></div>
+  <div class="win" style="width:560px">
+    <div class="win-h"><h1>Duty roles</h1><button class="btn pri"><span class="ms">add</span>Add role</button></div>
+    <div class="rowi c1"><span class="sw"></span><span class="n">Frontdesk<small>14 shifts this month</small></span><span class="ms muted">edit</span></div>
+    <div class="rowi c2"><span class="sw"></span><span class="n">Queueing<small>18 shifts this month</small></span><span class="ms muted">edit</span></div>
+    <div class="rowi c3"><span class="sw"></span><span class="n">Supervise<small>9 shifts this month</small></span><span class="ms muted">edit</span></div>
+    <div class="rowi c4"><span class="sw"></span><span class="n">Cleaning<small>Not used yet</small></span><span class="ms muted">edit</span></div>
+    <div class="foot">Shifts do not need a role. Untagged shifts show with a dashed outline.</div>
+  </div>
+</section>
+
+<!-- E PHONE -->
+<section class="screen" id="e">
+  <div class="note"><h2>E · Phone, everyone</h2>
+    <ul><li>Any logged-in staff sees the whole schedule, read-only (for coaches too, if on the roster).</li>
+    <li>Default view is the day: who is on, when, and which role. Your own shifts are highlighted and listed first.</li>
+    <li>Week strip shows a dot on days you work.</li>
+    <li>Managers get the edit view (A–C) instead.</li></ul></div>
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>●●●</span></div>
+    <div class="ph-h"><h1>Schedule</h1><p class="muted">Wednesday, Dec 9</p></div>
+    <div class="ph-b">
+      <div class="wd"><button aria-pressed="false">M<b>7</b></button><button aria-pressed="false">T<b>8</b></button><button aria-pressed="true">W<b>9</b></button><button aria-pressed="false">T<b>10</b></button><button aria-pressed="false">F<b>11</b></button><button aria-pressed="false">S<b>12</b></button><button aria-pressed="false">S<b>13</b></button></div>
+      <p class="sec" style="margin-top:0">You</p>
+      <div class="card me"><div class="li"><span class="t">6:00 PM<small>to 9:30 PM</small></span><span class="nm">Queueing<small>You</small></span><span class="tag c2">Queueing</span></div>
+        <div class="li"><span class="t">2:00 PM<small>to 10:00 PM</small></span><span class="nm">Frontdesk<small>You</small></span><span class="tag c1">Frontdesk</span></div></div>
+      <p class="sec">On duty today · 4 people</p>
+      <div class="card">
+        <div class="li"><span class="t">6:00 AM<small>to 2:00 PM</small></span><span class="nm">Liza<small>Cashier</small></span><span class="tag c1">Frontdesk</span></div>
+        <div class="li"><span class="t">8:00 AM<small>to 5:00 PM</small></span><span class="nm">Ana<small>Admin</small></span><span class="tag c3">Supervise</span></div>
+        <div class="li"><span class="t">2:00 PM<small>to 10:00 PM</small></span><span class="nm">Jun<small>Stacker</small></span><span class="tag c2">Queueing</span></div>
+        <div class="li"><span class="t">8:00 AM<small>to 2:00 PM</small></span><span class="nm">Coach Migs<small>Coach</small></span><span class="tag c0">No role</span></div>
+      </div>
+      <p class="sec">Next 7 days</p>
+      <div class="card"><div class="li"><span class="t">Thu 10<small>2:00 – 10 PM</small></span><span class="nm">Frontdesk</span><span class="tag c1">You</span></div>
+        <div class="li"><span class="t">Fri 11<small>Off</small></span><span class="nm muted">No shift</span></div></div>
+    </div>
+    <div class="tb"><button><span class="ms">point_of_sale</span>Sell</button><button><span class="ms">calendar_month</span>Bookings</button><button aria-current="page"><span class="ms">schedule</span>Schedule</button><button><span class="ms">menu</span>More</button></div>
+  </div>
+</section>
+
+<!-- F DAY -->
+<section class="screen" id="f">
+  <div class="note"><h2>F · Day timeline</h2>
+    <p>Third toggle on the Schedule page: Day · Week · Month.</p>
+    <ul><li>Hours run left to right (operating hours), one row per person. Tap a bar to edit, tap an empty spot to add a shift at that time.</li>
+    <li><b>Same person overlapping</b> (Mark): the row grows a second lane and both bars get an amber outline plus an "Overlaps" tag.</li>
+    <li><b>Coverage strip</b> on top: how many people are on duty each half hour. Zero shows red ("nobody on"), so gaps stand out too.</li>
+    <li>Tapping a bar in the coverage strip is not needed; hover/tap the strip shows who is on at that time.</li>
+    <li>Same read-only rules: staff see it, managers edit.</li></ul></div>
+  <div class="win">
+    <div class="win-h"><h1>Schedule</h1>
+      <div class="seg"><button aria-pressed="true">Day</button><button aria-pressed="false">Week</button><button aria-pressed="false">Month</button></div>
+      <button class="btn pl"><span class="ms">chevron_left</span></button><b>Wed, Dec 9, 2026</b><button class="btn pl"><span class="ms">chevron_right</span></button>
+      <button class="btn pri"><span class="ms">add</span>Add shift</button></div>
+    <div class="legend"><span class="rl c1"><i></i>Frontdesk</span><span class="rl c2"><i></i>Queueing</span><span class="rl c3"><i></i>Supervise</span><span class="rl c0"><i></i>No role</span><span class="muted" style="margin-left:auto">Shows: everyone ▾</span></div>
+    <div id="day" style="padding:8px 18px 14px"></div>
+    <div class="foot"><span><span class="ms" style="color:var(--warn)">warning</span> Mark has 2 overlapping shifts, 6:00 – 9:30 PM.</span><span><span class="ms" style="color:var(--danger)">error</span> Red cells = nobody on duty inside operating hours.</span></div>
+  </div>
+</section>
+
+</div>
+<script>
+// day timeline
+(function(){
+ const O=6,C=22,N=(C-O)*2,pct=m=>((m-O*60)/((C-O)*60)*100);
+ const lab=m=>{const h=Math.floor(m/60),mm=m%60;return (h%12||12)+(mm?':30':'')+(h<12?'a':'p')};
+ const rows=[['Liza','Cashier',[[360,840,'c1','Frontdesk']]],['Jun','Stacker',[[840,1320,'c2','Queueing']]],['Ana','Admin',[[480,1020,'c3','Supervise']]],
+  ['Mark','Cashier',[[840,1320,'c1','Frontdesk'],[1080,1290,'c2','Queueing']]],['Coach Migs','Coach',[[420,900,'c0','No role']]]];
+ const cov=Array(N).fill(0);rows.forEach(r=>{const seen=Array(N).fill(false);r[2].forEach(s=>{for(let m=s[0];m<s[1];m+=30)seen[(m-O*60)/30]=true});seen.forEach((x,i)=>{if(x)cov[i]++})});
+ let h='<div style="display:grid;grid-template-columns:130px 1fr;font-size:12px">';
+ h+='<div></div><div style="position:relative;height:22px">'+Array.from({length:C-O+1},(_,i)=>`<span style="position:absolute;left:${i/(C-O)*100}%;transform:translateX(-50%);color:var(--muted)">${lab((O+i)*60)}</span>`).join('')+'</div>';
+ h+='<div class="muted" style="padding:6px 0;font-weight:600">On duty</div><div style="display:flex;height:26px;gap:1px">'+cov.map((n,i)=>`<div title="${lab(O*60+i*30)}: ${n} on" style="flex:1;border-radius:3px;display:grid;place-items:center;font-weight:600;font-size:11px;background:${n?`rgba(21,128,61,${.12+n*.16})`:'#fdecec'};color:${n?'#0f5b2c':'#dc2626'}">${n}</div>`).join('')+'</div>';
+ rows.forEach(r=>{const lanes=[];r[2].forEach(s=>{let l=lanes.findIndex(L=>L.every(t=>t[1]<=s[0]||s[1]<=t[0]));if(l<0){lanes.push([]);l=lanes.length-1}lanes[l].push(s);s.lane=l});
+  const ov=lanes.length>1,H=lanes.length*44+8;
+  h+=`<div class="who" style="padding:8px 0;align-items:flex-start"><span class="av">${r[0].slice(0,2).toUpperCase()}</span><span>${r[0]}<small>${r[1]}</small></span></div>`;
+  h+=`<div style="position:relative;height:${H}px;border-top:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/${C-O} - 1px),#eef0f3 calc(100%/${C-O} - 1px),#eef0f3 calc(100%/${C-O}))">`+
+   r[2].map(s=>`<div class="${s[2]}" style="position:absolute;top:${4+s.lane*44}px;height:38px;left:${pct(s[0])}%;width:${pct(s[1])-pct(s[0])}%;border-radius:8px;background:var(--s);border-left:4px solid var(--c);padding:3px 7px;overflow:hidden;${ov?'box-shadow:0 0 0 2px var(--warn);':''}"><b style="display:block;font-size:12px">${lab(s[0])} – ${lab(s[1])}</b><span style="color:#374151">${s[3]}${ov?' · <b style=color:#a15c04>Overlaps</b>':''}</span></div>`).join('')+'</div>';
+ });
+ h+='</div>';document.getElementById('day').innerHTML=h;
+})();
+// month grid
+const mo=document.getElementById('mo');let h='';
+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>h+=`<div class="hd">${d}</div>`);
+const roles=[['c1','Liza'],['c3','Ana'],['c2','Jun'],['c1','Mark']];
+for(let i=0;i<2;i++)h+='<div class="out"></div>';
+for(let d=1;d<=31;d++){const dow=(d+1)%7,off=dow===0||dow===6;const n=off?2:4;
+ let p='';roles.slice(0,Math.min(n,3)).forEach(r=>p+=`<div class="pill ${r[0]}"><i></i>${r[1]}</div>`);
+ if(n>3)p+=`<div class="more">+${n-3} more</div>`;
+ h+=`<div><div class="d ${d===9?'today':''}">${d}</div>${p}</div>`}
+mo.innerHTML=h;
+// tab switching + chip toggles
+const bar=document.querySelectorAll('.bar button');
+bar.forEach(b=>b.onclick=()=>{bar.forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===b.dataset.s))});
+document.querySelectorAll('.chips .chip').forEach(c=>c.onclick=()=>{
+ const g=c.parentElement,role=c.classList.contains('role')||c.textContent==='No role';
+ if(role){g.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===c))}
+ else c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true')});
+</script>
+</body>
+</html>

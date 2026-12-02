@@ -1,7 +1,7 @@
 import type { Claims, LicenseMirror, Matrix } from "@pm/shared";
 import { customToken, parseServiceAccount, type ServiceAccount } from "./google/serviceAccount";
 import { Firestore } from "./google/firestore";
-import { createUser, setClaims, setDisabled, setPassword } from "./google/identity";
+import { createUser, deleteUser, setClaims, setDisabled, setPassword } from "./google/identity";
 import { Rtdb } from "./google/rtdb";
 
 export interface Env {
@@ -12,8 +12,11 @@ export interface Env {
   [secret: string]: unknown;
 }
 
-export interface StaffDoc { uid: string; role: string; active: boolean; name?: string; username?: string; email?: string; coachId?: string }
+export interface StaffDoc { uid: string; role: string; active: boolean; name?: string; username?: string; email?: string; coachId?: string; pushTokens?: string[]; deleted?: boolean }
 export interface CoachDoc { id: string; name: string; active: boolean; uid: string | null; email: string }
+/** coachBookings/{group}: only what the notifier needs. */
+export interface CoachCopyDoc { coachId: string; coachStatus: string; clientName: string; date: string; notifiedAt?: number }
+export interface PushMessage { to: string; title: string; body: string; data?: Record<string, unknown>; channelId?: string; sound?: string }
 export interface SessionNode { uid: string; userName?: string; deviceLabel: string; startedAt: number }
 
 /** A signed-in user of a product app; tenant/role come ONLY from the verified token. */
@@ -33,6 +36,8 @@ export interface ProductCtx {
   mintDeviceToken(tenant: string, deviceId: string): Promise<string>;
   setDisabled?(uid: string, disabled: boolean): Promise<void>;
   setPassword?(uid: string, password: string): Promise<void>;
+  /** removes the Firebase Auth user; already-gone users count as deleted */
+  deleteUser?(uid: string): Promise<void>;
   getStaff?(tenant: string, uid: string): Promise<StaffDoc | null>;
   writeMirror?(tenant: string, mirror: LicenseMirror): Promise<void>;
   seed?(tenant: string, name: string): Promise<void>;
@@ -40,6 +45,9 @@ export interface ProductCtx {
   getCoach?(tenant: string, id: string): Promise<CoachDoc | null>;
   writeCoach?(tenant: string, id: string, data: Record<string, unknown>): Promise<void>;
   newId?(): string;
+  getCoachCopy?(tenant: string, group: string): Promise<CoachCopyDoc | null>;
+  writeCoachCopy?(tenant: string, group: string, data: Record<string, unknown>): Promise<void>;
+  sendPush?(messages: PushMessage[]): Promise<void>;
   /** settings/permissions matrix (Coaches permissions) */
   getMatrix?(tenant: string): Promise<Matrix | undefined>;
 }
@@ -68,6 +76,7 @@ export function makeProductCtx(env: Env, productId: string): ProductCtx {
     setClaims: (uid, c) => setClaims(sa, uid, c as Record<string, unknown> | null),
     setDisabled: (uid, d) => setDisabled(sa, uid, d),
     setPassword: (uid, p) => setPassword(sa, uid, p),
+    deleteUser: (uid) => deleteUser(sa, uid),
     writeStaff: (t, uid, data) => fs.set(`companies/${t}/staff/${uid}`, data, Object.keys(data)),
     writeMirror: (t, m) => fs.set(`companies/${t}/license/current`, { ...m, updatedAt: Date.now() }),
     seed: async (t, name) => {
@@ -78,6 +87,12 @@ export function makeProductCtx(env: Env, productId: string): ProductCtx {
     getCoach: async (t, id) => { const d = await fs.get<Omit<CoachDoc, "id">>(`companies/${t}/coaches/${id}`); return d ? { ...d, id, uid: d.uid ?? null, email: d.email ?? "" } : null; },
     writeCoach: (t, id, data) => fs.set(`companies/${t}/coaches/${id}`, data, Object.keys(data)),
     getMatrix: async (t) => (await fs.get<{ matrix?: Matrix }>(`companies/${t}/settings/permissions`))?.matrix,
+    getCoachCopy: (t, g) => fs.get<CoachCopyDoc>(`companies/${t}/coachBookings/${g}`),
+    writeCoachCopy: (t, g, data) => fs.set(`companies/${t}/coachBookings/${g}`, data, Object.keys(data)),
+    sendPush: async (messages) => {
+      const r = await fetch("https://exp.host/--/api/v2/push/send", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(messages) });
+      if (!r.ok) throw new Error(`Expo push: ${r.status}`);
+    },
     newId: () => crypto.randomUUID().replace(/-/g, "").slice(0, 20),
     listSessions: async (t) => (await rtdb.get<Record<string, SessionNode>>(sess(t))) ?? {},
     putSession: (t, d, node) => rtdb.put(`${sess(t)}/${d}`, node),

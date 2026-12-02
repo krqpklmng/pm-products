@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<link rel="icon" type="image/svg+xml" href="/atmos-icon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ATMOS · Sign in</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -72,7 +73,7 @@
   .help{margin:0;text-align:center;font-size:13px;color:var(--muted);}
   .help strong{color:var(--text);}
   .by{margin-top:8px;padding-top:22px;border-top:1px solid #E2E5DF;display:flex;align-items:center;justify-content:center;gap:10px;font-size:12.5px;color:var(--muted);}
-  .by img{width:26px;height:26px;border-radius:6px;object-fit:contain;background:#fff;}
+  .by img{width:26px;height:26px;display:block;}
   .by strong{color:var(--text-2);}
   .spin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .7s linear infinite;display:none;}
   .btn.loading .spin{display:inline-block;}
@@ -84,7 +85,7 @@
     .brand{padding:26px 24px 28px;gap:14px;}
     .orbit{width:360px;right:-150px;top:-120px;}
     .mark span{font-size:21px;}
-    .mark svg{width:32px;height:32px;}
+    .mark img{width:32px;height:32px;}
     .hero{gap:12px;}
     .hero h1{font-size:32px;}
     .hero p,.live,.brand footer,.hide-sm{display:none;}
@@ -106,7 +107,7 @@
     <circle cx="620" cy="400" r="9" fill="#6CC144"/>
   </svg>
   <div class="mark">
-    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="19" stroke="#6CC144" stroke-width="2.5"/><circle cx="22" cy="22" r="11" stroke="#6CC144" stroke-opacity=".55" stroke-width="2"/><circle cx="38" cy="14" r="4" fill="#6CC144"/></svg>
+    <img src="/atmos-mark.svg" width="44" height="44" alt="">
     <span>ATMOS</span>
   </div>
   <div class="hero">
@@ -155,7 +156,7 @@
 
     <p class="help">Forgot your password? <strong>Contact your administrator.</strong></p>
 
-    <div class="by"><img src="/logo.png" alt="PickleManage logo"><span>A <strong>PickleManage</strong> product</span></div>
+    <div class="by"><img src="/pm-icon.svg" alt="PickleManage logo"><span>A <strong>PickleManage</strong> product</span></div>
   </div>
 </section>
 

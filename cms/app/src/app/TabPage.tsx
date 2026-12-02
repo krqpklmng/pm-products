@@ -13,6 +13,7 @@ import { useTabLevel } from "@/lib/useTab";
 import type { TabKey } from "@pm/shared";
 
 // Admin screens are split out so cashiers never download them.
+const SchedulePage = lazy(() => import("@/features/schedule/SchedulePage"));
 const ShiftsPage = lazy(() => import("@/features/admin/ShiftsPage"));
 const GeneralPage = lazy(() => import("@/features/admin/GeneralPage"));
 const MenuPage = lazy(() => import("@/features/admin/MenuPage"));
@@ -34,6 +35,7 @@ const PAGES: Partial<Record<TabKey, () => React.ReactNode>> = {
   pos: () => <PosPage />,
   ord: () => <OrdersPage />,
   a_ord: () => <OrdersPage admin />,
+  sched: () => <SchedulePage />,
   a_shift: () => <ShiftsPage />,
   a_set: () => <GeneralPage />,
   a_menu: () => <MenuPage />,

@@ -18,6 +18,7 @@ export * from "./coaches";
 export * from "./coachAvail";
 export * from "./coachProfile";
 export * from "./coachOutlook";
+export * from "./roster";
 export * from "./analytics";
 export * from "./today";
 export * from "./ledger";

@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "587735042183",
+    "project_id": "picklepos-1da7b",
+    "storage_bucket": "picklepos-1da7b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:587735042183:android:f3f6674bd0eb12a8275022",
+        "android_client_info": {
+          "package_name": "com.picklemanage.coach"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "587735042183-eookm3ecqt1lq19aldm17shpndi74i87.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCN53oSlHZ-PqamsKfZIpVXl1YRELlP3Z0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "587735042183-eookm3ecqt1lq19aldm17shpndi74i87.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

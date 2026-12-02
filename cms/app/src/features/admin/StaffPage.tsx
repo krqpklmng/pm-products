@@ -8,12 +8,14 @@ import { useSession } from "@/stores/session";
 import { useTabLevel } from "@/lib/useTab";
 import { AdminPage } from "./AdminPage";
 
-interface Staff { name?: string; username?: string; role: string; active: boolean }
+interface Staff { name?: string; username?: string; role: string; active: boolean; deleted?: boolean }
 const ERR: Record<string, string> = {
   staff_limit: "Your plan's staff limit is reached. Turn someone off or ask PickleManage for more logins.",
   username_taken: "That username is already used at this venue.", bad_username: "Use lowercase letters, numbers, dots or dashes.",
   weak_password: "Use at least 6 characters.", not_allowed: "Only the owner or superadmin can manage staff.",
   license_inactive: "Your subscription isn't active.", cannot_deactivate_self: "You can't turn off your own login.",
+  still_active: "Turn off the login first.", cannot_delete_self: "You can't delete your own login.", is_coach: "Delete coach logins from Coaches.",
+  not_found: "This login no longer exists.",
 };
 const msg = (e: unknown) => (e instanceof ApiError ? ERR[e.code] ?? `Couldn't save (${e.code}).` : "No connection. Try again when you're online.");
 
@@ -25,7 +27,8 @@ export default function StaffPage() {
   const staff = useLiveQuery<Staff>(col(tenant, "staff"), [tenant]);
   const [edit, setEdit] = useState<(Staff & { id: string }) | "new" | null>(null);
   const active = staff.rows.filter((s) => s.active && s.role !== "coach").length;
-  const list = [...staff.rows].sort((a, b) => Number(b.active) - Number(a.active) || (a.name ?? "").localeCompare(b.name ?? ""));
+  // deleted logins stay as a record so past sales and shifts keep the name; they never show here
+  const list = staff.rows.filter((s) => !s.deleted).sort((a, b) => Number(b.active) - Number(a.active) || (a.name ?? "").localeCompare(b.name ?? ""));
   return (
     <AdminPage readOnly={ro} intro={<>Staff sign in with venue code <b className="text-ink">{tenant}</b>, their username and password.{limit ? <> {active} of {limit} logins in use.</> : null} Coach logins are added in Coaches and don't count here.</>}>
       {ro ? null : <div className="flex justify-end"><Button onClick={() => setEdit("new")} disabled={!!limit && active >= limit}><Icon name="person_add" />Add staff</Button></div>}
@@ -50,6 +53,8 @@ function StaffSheet({ staff, ro, myRole, isMe, onClose }: { staff: (Staff & { id
   const [role, setRole] = useState(staff?.role ?? "cashier");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [typed, setTyped] = useState("");
   const roles = ROLES.filter(([r]) => r !== "coach" && (r !== "superadmin" || myRole === "superadmin"));
   async function run(body: Record<string, unknown>, path: string, ok: string) {
     setBusy(true);
@@ -67,11 +72,28 @@ function StaffSheet({ staff, ro, myRole, isMe, onClose }: { staff: (Staff & { id
       </Sheet>
     );
   }
+  const label = staff.name || staff.username || "Staff";
+  const canDelete = !ro && myRole === "superadmin" && !isMe && !staff.active && staff.role !== "coach";
+  if (confirming) {
+    const target = staff.name || staff.username || "delete";
+    const match = typed.trim() === target;
+    return (
+      <Sheet open onClose={onClose} title="Delete login"
+        footer={<><Button variant="plain" onClick={() => { setConfirming(false); setTyped(""); }}>Back</Button>
+          <Button variant="danger" busy={busy} disabled={!match} onClick={() => void run({ uid: staff.id }, "/staff/delete", `${label}'s login deleted`)}>Delete login</Button></>}>
+        <div className="space-y-4">
+          <p className="text-muted">Delete <b className="text-ink">{label}</b>'s login? Their email, Google sign-in and username become free to use again. Past records keep their name. This can't be undone.</p>
+          <Field label={`Type ${target} to confirm`} value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="none" autoComplete="off" />
+        </div>
+      </Sheet>
+    );
+  }
   const changed = role !== staff.role || name.trim() !== (staff.name ?? "");
   return (
     <Sheet open onClose={onClose} title={staff.name || staff.username || "Staff"}
       footer={ro ? <Button onClick={onClose}>Close</Button> : <>
-        {isMe ? null : <Button variant="plain" className="mr-auto" busy={busy} onClick={() => void run({ uid: staff.id, active: !staff.active }, "/staff/update", staff.active ? "Login turned off" : "Login turned on")}>{staff.active ? "Turn off login" : "Turn on login"}</Button>}
+        {canDelete ? <Button variant="plain" className="mr-auto text-danger hover:bg-danger/10" onClick={() => setConfirming(true)}>Delete</Button> : null}
+        {isMe ? null : <Button variant="plain" className={canDelete ? "" : "mr-auto"} busy={busy} onClick={() => void run({ uid: staff.id, active: !staff.active }, "/staff/update", staff.active ? "Login turned off" : "Login turned on")}>{staff.active ? "Turn off login" : "Turn on login"}</Button>}
         <Button variant="plain" onClick={onClose}>Cancel</Button>
         <Button busy={busy} disabled={!changed && password.length === 0 || (password.length > 0 && password.length < 6)} onClick={() => void run({ uid: staff.id, role, name: name.trim() || undefined, ...(password ? { password } : {}) }, "/staff/update", "Staff saved")}>Save</Button>
       </>}>

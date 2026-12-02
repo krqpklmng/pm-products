@@ -5,7 +5,8 @@ import { useSession } from "@/stores/session";
 import { Icon } from "@pm/ui";
 import { Banner, Sheet } from "@pm/ui";
 import { navItems, SETTINGS_GROUPS, settingsNav, type NavItem, type SettingsItem } from "./nav";
-import { startLive } from "@/data/live";
+import { startLive, useLive } from "@/data/live";
+import { liveReady } from "./guardState";
 import { ShiftPill } from "@/features/shift/ShiftSheets";
 import { GoogleLinkSheet } from "@/features/auth/GoogleLinkSheet";
 import { EndSessionSheet } from "@/features/queue/EndSessionSheet";
@@ -49,8 +50,11 @@ export function AppShell() {
   const [gLink, setGLink] = useState(false);
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem(COLLAPSE) === "1"; } catch { return false; } });
   const items = useMemo(() => (claims ? navItems(claims, license, matrix, now) : []), [claims, license, matrix, now]);
+  const liveTenant = useLive((s) => s.tenant);
   useEffect(() => { if (claims && user && import.meta.env.MODE !== "demo") startLive(claims.t, user.uid); }, [claims, user]);
   if (!claims) return null;
+  // startLive runs in the effect above, after this render; pages need the venue before they read its data
+  if (!liveReady(claims.t, liveTenant, import.meta.env.MODE === "demo")) return null;
   if (/^\/((pos|admin)\/*)?$/.test(loc.pathname)) {
     return items[0] ? <Navigate to={items[0].path} replace /> : <NoAccess />;
   }

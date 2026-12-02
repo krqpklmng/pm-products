@@ -34,7 +34,7 @@ if (process.argv.includes("--preview")) {
   console.log(JSON.stringify(days, null, 1));
 } else {
   const { PM_API_BASE, PM_USAGE_KEY } = process.env;
-  if (!PM_API_BASE || !PM_USAGE_KEY) { console.error("Add PM_API_BASE and PM_USAGE_KEY to .env.usage (see SETUP.md)."); process.exit(1); }
+  if (!PM_API_BASE || !PM_USAGE_KEY) { console.error("Add PM_API_BASE and PM_USAGE_KEY to .env.usage (see docs/CMS.md)."); process.exit(1); }
   const source = createHash("sha256").update(hostname()).digest("hex").slice(0, 16);
   const r = await fetch(PM_API_BASE.replace(/\/$/, "") + "/usage/sync", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${PM_USAGE_KEY}` }, body: JSON.stringify({ source, days }) });
   if (!r.ok) { console.error(`Sync failed (${r.status}): ${await r.text()}`); process.exitCode = 1; }
