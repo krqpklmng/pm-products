@@ -17,7 +17,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test:manual": "vitest run scripts/manual",
     "manual:check": "node scripts/manual/run-check.mjs",
-    "manual:helpmap": "node scripts/manual/run-check.mjs --helpmap"
+    "manual:helpmap": "node scripts/manual/run-check.mjs --helpmap",
+    "manual:shots": "node scripts/manual/shots.mjs"
   },
   "engines": {
     "node": ">=22"

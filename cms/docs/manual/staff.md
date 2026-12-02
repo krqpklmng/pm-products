@@ -2,13 +2,15 @@
 title: Staff
 module: core
 tabs: [a_staff]
-roles: [admin, owner, superadmin]
+roles: [superadmin]
 ---
 # Staff
 
 ![Staff list](img/staff-1.png)
 
 ## What it does
+By default only the Superadmin sees this page. Your venue can allow other roles in Permissions.
+
 Create and manage the logins your team uses to sign in.
 
 ## What you can do
@@ -22,9 +24,9 @@ Create and manage the logins your team uses to sign in.
 ## Settings
 | Setting | What it does | Who can change it |
 |---|---|---|
-| Role | Decides which tabs the person sees | Manager |
-| Password | Sign-in password | Manager |
-| Turn off / Delete | Stops or removes the login | Manager / Superadmin |
+| Role | Decides which tabs the person sees | Whoever can open Staff |
+| Password | Sign-in password | Whoever can open Staff |
+| Turn off / Delete | Stops or removes the login | Whoever can open Staff / Superadmin only for Delete |
 
 ## Shows up in
 Not in reports directly. The audit log records who did what.

@@ -2,13 +2,15 @@
 title: Permissions
 module: core
 tabs: [a_perm]
-roles: [owner, superadmin]
+roles: [superadmin]
 ---
 # Permissions
 
 ![Permissions table](img/permissions-1.png)
 
 ## What it does
+By default only the Superadmin sees this page.
+
 Decides, for each role, whether each tab is hidden, view-only or editable.
 
 ## What you can do
@@ -20,8 +22,8 @@ Decides, for each role, whether each tab is hidden, view-only or editable.
 ## Settings
 | Setting | What it does | Who can change it |
 |---|---|---|
-| Hide / View / Edit | The level for one role on one tab | Owner or Superadmin |
-| Coaches (four parts) | Availability, Requests, Payouts and Coach profiles are set separately | Owner or Superadmin |
+| Hide / View / Edit | The level for one role on one tab | Superadmin |
+| Coaches (four parts) | Availability, Requests, Payouts and Coach profiles are set separately | Superadmin |
 
 ## Shows up in
 Not in reports. Changes are recorded in the audit log.

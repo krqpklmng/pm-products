@@ -2,18 +2,20 @@
 title: Data
 module: core
 tabs: [a_data]
-roles: [owner, superadmin]
+roles: [superadmin]
 ---
 # Data
 
 ![Data page](img/data-1.png)
 
 ## What it does
+By default only the Superadmin sees this page. Your venue can allow other roles in Permissions.
+
 Download your records as an Excel file, or delete test data.
 
 ## What you can do
 1. Download data: pick the items, choose From and To dates, and optionally include voided records. You get one Excel file with a sheet for each item. Amounts are in pesos.
-2. Delete data (owners): for testing and starting fresh. Deleted data can't be restored, so download a copy first.
+2. Delete data (owners and superadmin, where allowed): for testing and starting fresh. Deleted data can't be restored, so download a copy first.
 3. When a module has expired, you can still view and download its data.
 
 ## Settings

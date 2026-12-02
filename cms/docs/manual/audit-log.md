@@ -12,8 +12,9 @@ roles: [admin, owner, superadmin]
 A history of sensitive actions: who did what and when.
 
 ## What you can do
-1. Filter the list by Kind of action.
-2. Review who voided orders, changed prices, changed permissions and so on.
+1. See the last 300 sensitive actions: voids, price changes, PINs, and changes to the menu, staff and settings.
+2. Filter by All, Money, Menu, Staff or Settings.
+3. Review who did what and when.
 
 ## Settings
 There are no settings.

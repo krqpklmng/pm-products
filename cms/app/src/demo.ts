@@ -156,7 +156,7 @@ export function startDemo() {
   useSession.setState({
     loading: false,
     user: { uid: "demo", email: "maria@pkl.pos" } as never,
-    claims: { t: "pkl", r: new URLSearchParams(location.search).has("admin") ? "admin" : new URLSearchParams(location.search).has("coach") ? "coach" : "owner", lv: 1, m: Object.fromEntries(mods.map((m) => [m, s(now + (m === "openPlay" && !location.search.includes("shot") ? 5 : 40) * day)])), lim: { courts: 4 } },
+    claims: { t: "pkl", r: new URLSearchParams(location.search).has("admin") ? "admin" : new URLSearchParams(location.search).has("coach") ? "coach" : new URLSearchParams(location.search).has("superadmin") ? "superadmin" : "owner", lv: 1, m: Object.fromEntries(mods.map((m) => [m, s(now + (m === "openPlay" && !location.search.includes("shot") ? 5 : 40) * day)])), lim: { courts: 4 } },
     license: { status: "active", packageName: "POS Pro", version: 3, limits: { staff: 10, courts: 4, devices: 3 }, modules: Object.fromEntries(mods.map((m) => [m, { expiresAt: now + (m === "openPlay" && !location.search.includes("shot") ? 5 : 40) * day }])) },
     coachId: "dk-migs",
     branding: { name: location.search.includes("shot") ? "Riverside Pickleball" : "PKL Pickleball" },

@@ -18,14 +18,15 @@ Arranges checked-in players into games on the courts, and keeps the TV display u
 4. Pick who plays together. In balanced-teams mode a pair are always partners.
 5. Close a court or add a court when needed.
 6. Stop matchmaking to let current games finish with no new ones. Resume when ready.
-7. Open Queue settings for the TV and matching options.
+7. Use the buttons at the top: the courts counter (minus and plus), TV display, TV settings, the game-length button (for example "15 min") and End session.
 
 ## Settings
 | Setting | What it does | Who can change it |
 |---|---|---|
 | This device runs the queue | Chooses the one device that makes matches | Staff with edit access |
-| Queue settings | Matching and TV options | Staff with edit access |
-| Courts open | Number of courts in use (set the total in Settings › General) | Manager |
+| Courts counter | How many courts are in use right now | Staff with edit access |
+| TV settings | What the TV display shows | Staff with edit access |
+| Game length button | Sets how long a game runs | Staff with edit access |
 
 ## Shows up in
 Games and players are recorded and used in the Open Play report in Analytics (fair play, level match, court hours).
