@@ -1,4 +1,13 @@
-import type { RosterShift, RunLine, TimeEntry } from "@pm/shared";
+import { PH_HOLIDAYS, type PaySettings, type RosterShift, type RunLine, type TimeEntry } from "@pm/shared";
+
+type Hol = Pick<PaySettings, "holidays" | "holidayNames">;
+/** Adds the built-in PH holidays for every year the stored list has no date in (stored years are left as saved). */
+export function withDefaultHolidays(stored: Hol): Hol {
+  const have = new Set(Object.keys(stored.holidays).map((d) => d.slice(0, 4)));
+  const holidays = { ...stored.holidays }, holidayNames = { ...stored.holidayNames };
+  for (const [d, h] of Object.entries(PH_HOLIDAYS)) if (!have.has(d.slice(0, 4))) { holidays[d] = h.kind; holidayNames[d] = h.name; }
+  return { holidays, holidayNames };
+}
 
 /** Schedule shifts to copy into time entries: only people on payroll, never a shift already copied. */
 export function entriesFromRoster(shifts: RosterShift[], existing: TimeEntry[], onPayroll: Set<string>, _by: string): Omit<TimeEntry, "id">[] {

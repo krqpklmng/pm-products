@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from "firebase/firestore";
-import { PAY_DEFAULTS, PH_HOLIDAYS, peso, type Adjustment, type EntryEdit, type PayRate, type PaySettings, type RunLine, type TimeEntry } from "@pm/shared";
+import { doc, type DocumentSnapshot, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from "firebase/firestore";
+import { PAY_DEFAULTS, peso, type Adjustment, type EntryEdit, type PayRate, type PaySettings, type RunLine, type TimeEntry } from "@pm/shared";
 import { db } from "@/firebase/init";
 import { useSession } from "@/stores/session";
 import { col, ref, useLive } from "./live";
 import { useLiveDoc, useLiveQuery } from "./useQuery";
 import { audit } from "./writes";
 import { flagStale } from "./reports";
-import { entriesFromRoster, finalizeWrites } from "./payrollPure";
+import { entriesFromRoster, finalizeWrites, withDefaultHolidays } from "./payrollPure";
 
 export interface PayrollRun { id: string; periodStart: string; periodEnd: string; status: "draft" | "final" | "void"; lines: RunLine[]; adjustments?: Record<string, Adjustment[]>; total: number }
 
@@ -19,12 +19,10 @@ const range = (t: string, start: string, end: string) => query(col(t, "timeEntri
 export function usePaySettings(): { settings: PaySettings; loading: boolean } {
   const t = useLive((s) => s.tenant);
   const { data, loading } = useLiveDoc<Partial<PaySettings>>(t ? ref(t, "payroll", "settings") : null, [t]);
-  const fromPh = <V,>(f: (h: { kind: "regular" | "special"; name: string }) => V) => Object.fromEntries(Object.entries(PH_HOLIDAYS).map(([d, h]) => [d, f(h)]));
   const settings: PaySettings = {
     ...PAY_DEFAULTS, ...data,
     mult: { ...PAY_DEFAULTS.mult, ...data?.mult },
-    holidays: data?.holidays ?? (fromPh((h) => h.kind) as PaySettings["holidays"]),
-    holidayNames: data?.holidayNames ?? (fromPh((h) => h.name) as PaySettings["holidayNames"]),
+    ...withDefaultHolidays({ holidays: data?.holidays ?? {}, holidayNames: data?.holidayNames ?? {} }),
   };
   return { settings, loading };
 }
@@ -162,20 +160,22 @@ export async function finalizeRun(t: string, start: string, end: string, lines: 
 
 /** Voids a final run: unlocks its entries and voids its expenses in one batch. Refuses once any pay is paid out. */
 export async function voidRun(t: string, run: PayrollRun, reason: string): Promise<void> {
-  const [ents, exps] = await Promise.all([
-    getDocs(query(col(t, "timeEntries"), where("runId", "==", run.id))),
-    getDocs(query(col(t, "expenses"), where("runId", "==", run.id))),
-  ]);
-  const live = exps.docs.filter((d) => d.data().status !== "void");
-  if (live.some((d) => (d.data().paid ?? 0) > 0)) throw new Error("Some pay is already paid out. Fix it with an adjustment next period.");
+  const ents = await getDocs(query(col(t, "timeEntries"), where("runId", "==", run.id)));
+  // expenses are read by id from the run's lines, so a run without expenses never touches the expenses collection
+  const ids = run.lines.map((l) => l.expenseId).filter((x): x is string => !!x);
+  let live: DocumentSnapshot[];
+  try { live = (await Promise.all(ids.map((id) => getDoc(ref(t, "expenses", id))))).filter((d) => d.exists() && d.data()!.status !== "void"); }
+  catch { throw new Error("Voiding needs Expenses access. Ask an admin."); }
+  if (live.some((d) => ((d.data()!.paid as number) ?? 0) > 0)) throw new Error("Some pay is already paid out. Fix it with an adjustment next period.");
   if (ents.size + live.length + 4 > MAX_BATCH) throw new Error("This run is too big to void at once. Ask for help.");
   const b = writeBatch(db);
   b.update(ref(t, "payrollRuns", run.id), { status: "void", voidReason: reason, voidedAt: serverTimestamp(), updatedAt: serverTimestamp() });
   for (const d of ents.docs) b.update(d.ref, { runId: null, updatedAt: serverTimestamp() });
   for (const d of live) {
     b.update(d.ref, { status: "void", voidReason: reason, voidedAt: serverTimestamp(), updatedAt: serverTimestamp() });
-    flagStale(b, d.data().dateKey);
+    flagStale(b, d.data()!.dateKey as string);
   }
   audit(b, `payroll voided: ${run.periodStart} to ${run.periodEnd}`, reason, "money", "payrollRun", run.id);
-  await b.commit();
+  try { await b.commit(); }
+  catch (e) { throw new Error(live.length && /permission/i.test((e as Error).message) ? "Voiding needs Expenses access. Ask an admin." : (e as Error).message); }
 }

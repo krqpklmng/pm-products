@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
 import type { RosterShift, RunLine, TimeEntry } from "@pm/shared";
 import { PH_MULT } from "@pm/shared";
-import { entriesFromRoster, finalizeWrites } from "./payrollPure";
+import { PH_HOLIDAYS } from "@pm/shared";
+import { entriesFromRoster, finalizeWrites, withDefaultHolidays } from "./payrollPure";
+
+describe("withDefaultHolidays", () => {
+  const years = new Set(Object.keys(PH_HOLIDAYS).map((d) => d.slice(0, 4)));
+  it("fills every PH year when nothing is stored", () => {
+    const r = withDefaultHolidays({ holidays: {}, holidayNames: {} });
+    expect(Object.keys(r.holidays)).toEqual(Object.keys(PH_HOLIDAYS));
+    expect(r.holidayNames["2026-01-01"]).toBe(PH_HOLIDAYS["2026-01-01"]!.name);
+  });
+  it("keeps a stored year as is and adds the missing years", () => {
+    const r = withDefaultHolidays({ holidays: { "2026-01-01": "special" }, holidayNames: { "2026-01-01": "Mine" } });
+    expect(r.holidays["2026-01-01"]).toBe("special");
+    expect(Object.keys(r.holidays).filter((d) => d.startsWith("2026"))).toEqual(["2026-01-01"]);
+    if (years.has("2027")) expect(Object.keys(r.holidays).some((d) => d.startsWith("2027"))).toBe(true);
+  });
+});
 
 const shift = (o: Partial<RosterShift> = {}): RosterShift => ({ id: "s1", personId: "p1", personName: "Ana", personKind: "staff", date: "2026-03-02", from: 480, to: 1020, roleId: null, groupId: null, note: null, ...o });
 const entry = (o: Partial<TimeEntry> = {}): TimeEntry => ({ id: "e1", personId: "p1", personKind: "staff", personName: "Ana", date: "2026-03-02", from: 480, to: 1020, breakMin: 0, source: "manual", rosterId: null, note: null, runId: null, edited: null, ...o });
