@@ -11,7 +11,8 @@ export const PH_MULT: PayMult = { ordinary: 1, rest: 1.3, special: 1.3, specialR
 export const PAY_DEFAULTS: PaySettings = { period: "semi", mult: PH_MULT, otAfterMin: 480, nightFrom: 1320, nightTo: 360, holidays: {}, holidayNames: {} };
 
 /**
- * Sources: Proclamation No. 1006 s.2025 (2026), Proclamation No. 1427 s.2026 (2027).
+ * 2026: Proclamation No. 1006 s.2025 (text read on lawphil.net).
+ * 2027: from news reports of the proclamation (number not verified) — check against the Official Gazette.
  * Eid'l Fitr / Eid'l Adha (regular) are proclaimed separately after the NCMF sets the dates.
  * // not yet proclaimed / unverified: Eid'l Fitr 2026, Eid'l Adha 2026, Eid'l Fitr 2027, Eid'l Adha 2027
  */
@@ -112,6 +113,9 @@ export function dayPay(entries: TimeEntry[], rate: number, mult: PayMult, s: Pay
     nReg += isNight(e.from, e.to - take);
   }
 
+  // Night is placed on clock times but never pays unpaid (break) time.
+  nReg = Math.min(nReg, paid - ot);
+  nOt = Math.min(nOt, ot);
   const out: PayBucket[] = [
     { key: kind, minutes: paid - ot, mult: dayMult, amount: amt(paid - ot, dayMult) },
     { key: `${kind}Ot`, minutes: ot, mult: otMult, amount: amt(ot, otMult) },

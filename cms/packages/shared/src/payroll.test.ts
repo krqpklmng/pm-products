@@ -61,6 +61,10 @@ describe("payroll", () => {
   it("zero-minute day gives no buckets", () => {
     expect(dayPay([E("2026-11-16", 600, 660, 60)], 8000, PH_MULT, PAY_DEFAULTS, "ordinary")).toEqual([]);
   });
+  it("night never pays break time", () => {
+    expect(dayPay([E("2026-11-16", 1320, 1380, 60)], 8000, PH_MULT, PAY_DEFAULTS, "ordinary")).toEqual([]);
+    expect(dayPay([E("2026-11-16", 1320, 1440, 60)], 8000, PH_MULT, PAY_DEFAULTS, "ordinary")).toEqual([{ key: "ordinary", minutes: 60, mult: 1, amount: 8000 }, { key: "night", minutes: 60, mult: 1.1, amount: 800 }]);
+  });
   it("personPay matches the mockup's Ana total", () => {
     const p = personPay(ANA_ENTRIES, ANA, { ...PAY_DEFAULTS, holidays: { "2026-11-30": "regular" } });
     expect(p.gross).toBe(887433);
