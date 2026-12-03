@@ -28,7 +28,7 @@ export default function PayrollPage() {
   const { settings } = usePaySettings(), { rates } = usePayRates();
   const [anchor, setAnchor] = useState(todayISO()), [personId, setPersonId] = useState<string | null>(null), [adding, setAdding] = useState(false), [busy, setBusy] = useState(false);
   const [view, setView] = useState<"hours" | "runs">("hours"), [reviewing, setReviewing] = useState(false);
-  const { start, end } = periodOf(anchor, settings.period), { run, loading: runLoading, error: runError, reload: reloadRun } = usePeriodRun(start), final = run?.status === "final", ro = lvl !== "edit" || !active_ || final || runLoading;
+  const { start, end } = periodOf(anchor, settings.period), { run, loading: runLoading, error: runError, reload: reloadRun } = usePeriodRun(start), final = run?.status === "final", ro = lvl !== "edit" || !active_ || final || runLoading || !!runError;
   const active = rates.filter((r) => r.active), ids = new Set(active.map((r) => r.personId));
   const entries = usePeriodEntries(start, end), roster = useRoster(start, end);
   // staff docs are admin-only: on a permission error designations stay blank
