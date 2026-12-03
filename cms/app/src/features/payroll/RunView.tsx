@@ -9,16 +9,16 @@ import { holidayPay, parsePesos, runTotals } from "./runPure";
 const STATUS = { unpaid: "Unpaid", partial: "Partly paid", paid: "Paid" } as const;
 const tone = (s: string) => (s === "Paid" ? "bg-accent-soft text-accent" : s === "Finalized" ? "bg-fill text-muted" : "bg-[#FFF7ED] text-[#9A3412]");
 
-export function RunView({ tenant, by, byName, venue, start, end, settings, rates, entries, run, desig, openChecks, loading, canEdit, withExpenses, onBack, onChanged }: {
+export function RunView({ tenant, by, byName, venue, start, end, settings, rates, entries, run, desig, openChecks, loading, error, canEdit, withExpenses, onBack, onChanged }: {
   tenant: string; by: string; byName: string; venue: string; start: string; end: string; settings: PaySettings; rates: PayRate[]; entries: TimeEntry[]; run: PayrollRun | null;
-  desig: (id: string) => string; openChecks: number; loading: boolean; canEdit: boolean; withExpenses: boolean; onBack: () => void; onChanged: () => void;
+  desig: (id: string) => string; openChecks: number; loading: boolean; error: boolean; canEdit: boolean; withExpenses: boolean; onBack: () => void; onChanged: () => void;
 }) {
   const final = run?.status === "final";
   const [adj, setAdj] = useState<Record<string, Adjustment[]>>({}), [synced, setSynced] = useState("");
   const syncKey = loading ? "" : `${start}|${run?.id ?? ""}`;
   // Adopt the loaded run's adjustments once per (period, run); never carry another period's over.
   if (syncKey && synced !== syncKey) { setSynced(syncKey); setAdj(run?.adjustments ?? {}); }
-  const ready = !!syncKey && synced === syncKey, edit = canEdit && ready;
+  const ready = !!syncKey && synced === syncKey, edit = canEdit && ready && !error;
   const [adding, setAdding] = useState<RunLine | null>(null), [confirm, setConfirm] = useState<"finalize" | "void" | null>(null);
   const exps = useRunExpenses(run);
   const lines: RunLine[] = !ready ? [] : final ? run.lines : rates.map((r) => runLine(entries.filter((e) => e.personId === r.personId), r, settings, desig(r.personId), adj[r.personId] ?? [])).filter((l) => l.minutes > 0 || l.adjustments.length);
@@ -45,6 +45,7 @@ export function RunView({ tenant, by, byName, venue, start, end, settings, rates
         <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">Payroll · {periodLabel(start, end)}</h1>
         <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${final ? "bg-accent-soft text-accent" : "bg-fill text-muted"}`}>{final ? "Finalized" : "Draft"}</span>
       </div>
+      {error ? <Banner kind="warn" icon="error">Couldn't load this payroll. Check your connection and try again.</Banner> : null}
       {final ? <Banner kind="info" icon="lock">Finalized{run.finalizedByName ? ` by ${run.finalizedByName}` : ""}. These numbers are frozen.{Object.keys(exps).length ? " Pay each person in Expenses." : ""}</Banner>
         : <Banner kind="info" icon="info">Drafts update when hours change. Finalizing locks the hours{withExpenses ? " and adds one Payroll expense per person, which you pay in Expenses" : ""}.</Banner>}
       {!ready ? <p className="text-muted">Loading…</p> : !lines.length ? <p className="text-muted">No hours or adjustments this period.</p> : (
@@ -98,7 +99,7 @@ function AdjustSheet({ line, onClose, onSave }: { line: RunLine; onClose: () => 
   const pick = (l: string, s: "+" | "-", h: string | null) => { setLabel(l); setSign(s); setHours(h); setAmt(h ? String(holidayPay(+h, line.rate) / 100) : ""); };
   const setH = (h: string) => { setHours(h); setAmt(+h > 0 ? String(holidayPay(+h, line.rate) / 100) : ""); };
   return (
-    <Sheet open onClose={onClose} title={`Adjustment · ${line.personName}`} footer={<><Button variant="plain" onClick={onClose}>Cancel</Button><Button busy={busy} disabled={!ok} onClick={async () => { setBusy(true); await onSave({ label: label.trim(), amount: sign === "-" ? -c! : c! }); setBusy(false); }}>Add</Button></>}>
+    <Sheet open onClose={onClose} title={`Adjustment · ${line.personName}`} footer={<><Button variant="plain" onClick={onClose}>Cancel</Button><Button busy={busy} disabled={!ok} onClick={async () => { setBusy(true); await onSave({ label: label.trim(), amount: sign === "-" || locked ? -c! : c! }); setBusy(false); }}>Add</Button></>}>
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2">
           <Button variant="tinted" onClick={() => pick("Holiday pay (not worked)", "+", "8")}>Holiday pay</Button>

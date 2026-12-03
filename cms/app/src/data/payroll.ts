@@ -34,19 +34,21 @@ export function usePayRates(): { rates: PayRate[]; loading: boolean } {
 }
 
 /** One-shot read (free-plan budget): re-run with reload() after a write. */
-function useOnce<T>(load: ((t: string) => Promise<T>) | null, deps: unknown[]): { data: T | null; loading: boolean; reload(): void } {
+function useOnce<T>(load: ((t: string) => Promise<T>) | null, deps: unknown[]): { data: T | null; loading: boolean; error: boolean; reload(): void } {
   const t = useLive((s) => s.tenant);
-  const [n, setN] = useState(0), [s, setS] = useState<{ key: string; data: T | null; loading: boolean }>({ key: "", data: null, loading: true });
+  const [n, setN] = useState(0), [s, setS] = useState<{ key: string; data: T | null; loading: boolean; error: boolean }>({ key: "", data: null, loading: true, error: false });
   const key = JSON.stringify([t, ...deps]);
   useEffect(() => {
-    if (!t || !load) return setS({ key, data: null, loading: false });
+    if (!t || !load) return setS({ key, data: null, loading: false, error: false });
     let live = true;
-    load(t).then((data) => live && setS({ key, data, loading: false }), () => live && setS({ key, data: null, loading: false }));
+    load(t).then((data) => live && setS({ key, data, loading: false, error: false }),
+      // keep the last good data for the same key; only a key change clears it
+      () => live && setS((p) => ({ key, data: p.key === key ? p.data : null, loading: false, error: true })));
     return () => { live = false; };
   }, [t, n, key]); // eslint-disable-line react-hooks/exhaustive-deps
   // Never hand back another period's (or tenant's) data while the new key loads.
   const cur = s.key === key;
-  return { data: cur ? s.data : null, loading: cur ? s.loading : true, reload: useCallback(() => setN((x) => x + 1), []) };
+  return { data: cur ? s.data : null, loading: cur ? s.loading : true, error: cur && s.error, reload: useCallback(() => setN((x) => x + 1), []) };
 }
 
 export function usePeriodEntries(start: string, end: string): { rows: TimeEntry[]; loading: boolean; reload(): void } {
@@ -54,12 +56,12 @@ export function usePeriodEntries(start: string, end: string): { rows: TimeEntry[
   return { rows: q.data ?? [], loading: q.loading, reload: q.reload };
 }
 
-export function usePeriodRun(start: string): { run: PayrollRun | null; loading: boolean; reload(): void } {
+export function usePeriodRun(start: string): { run: PayrollRun | null; loading: boolean; error: boolean; reload(): void } {
   const q = useOnce(async (t) => {
     const d = (await getDocs(query(col(t, "payrollRuns"), where("periodStart", "==", start)))).docs.find((x) => x.data().status !== "void");
     return d ? ({ ...(d.data() as Omit<PayrollRun, "id">), id: d.id } as PayrollRun) : null;
   }, [start]);
-  return { run: q.data, loading: q.loading, reload: q.reload };
+  return { run: q.data, loading: q.loading, error: q.error, reload: q.reload };
 }
 
 /** Past runs, newest first (voided ones left out). One-shot. */
