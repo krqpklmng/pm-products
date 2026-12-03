@@ -56,7 +56,7 @@ export default function Login() {
         <Column spacing={12}>
           <Text textStyle={{ fontSize: 26, fontWeight: "700" }}>Sign in as a coach</Text>
           <Text textStyle={{ color: "#555" }}>Use your venue code and the email the venue invited.</Text>
-          <TextInput value={venue} placeholder="Venue code (e.g. pkl)" autoCapitalize="none" autoCorrect={false} />
+          <TextInput value={venue} placeholder="Venue code (e.g. citypickle)" autoCapitalize="none" autoCorrect={false} />
           <TextInput value={email} placeholder="Email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" />
           <TextInput value={password} placeholder="Password" secureTextEntry autoCapitalize="none" autoComplete="current-password" onSubmitEditing={() => void submit()} />
           {err ? <Text textStyle={{ color: "#c62828" }}>{err}</Text> : null}

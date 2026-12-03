@@ -1,17 +1,33 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { signInWithEmailAndPassword } from "firebase/auth";
+import { recordFail, type LoginFails } from "@pm/shared";
 import { auth } from "@/firebase/init";
 import { googleError, signInGoogle } from "@/lib/googleAuth";
 import { normalizeVenue, toStaffEmail } from "@/lib/staffEmail";
 import "./login.css";
 
 const LAST_VENUE = "pm.lastVenue";
+const FAILS = "pm.loginFails";
+const NO_FAILS: LoginFails = { fails: 0, until: 0 };
+
+function loadFails(): LoginFails {
+  try { return { ...NO_FAILS, ...JSON.parse(localStorage.getItem(FAILS) ?? "{}") }; } catch { return NO_FAILS; }
+}
+
+function isWrongLogin(e: unknown): boolean {
+  const code = (e as { code?: string }).code ?? "";
+  return code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found") || code.includes("invalid-email");
+}
+
+function mmss(ms: number): string {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
 
 function friendly(e: unknown): string {
   const code = (e as { code?: string }).code ?? "";
-  if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found"))
-    return "Venue code, username or password is incorrect.";
+  if (isWrongLogin(e)) return "Venue code, username or password is incorrect.";
   if (code.includes("too-many-requests")) return "Too many attempts. Wait a minute, then try again.";
   if (code.includes("network")) return "No internet connection. Connect and try again.";
   return e instanceof Error ? e.message : "Sign-in failed. Try again.";
@@ -68,17 +84,33 @@ export function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [gBusy, setGBusy] = useState(false);
+  const [fails, setFails] = useState(loadFails);
+  const [now, setNow] = useState(Date.now);
+  const lockLeft = Math.max(0, fails.until - now);
+
+  useEffect(() => {
+    if (!fails.until) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [fails.until]);
+
+  function saveFails(next: LoginFails) {
+    setFails(next);
+    try { localStorage.setItem(FAILS, JSON.stringify(next)); } catch { /* private mode */ }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (fails.until > Date.now()) return;
     setError("");
     setBusy(true);
     try {
       const email = toStaffEmail(venue, username);
       await signInWithEmailAndPassword(auth, email, password);
-      try { localStorage.setItem(LAST_VENUE, normalizeVenue(venue)); } catch { /* private mode */ }
+      try { localStorage.setItem(LAST_VENUE, normalizeVenue(venue)); localStorage.removeItem(FAILS); } catch { /* private mode */ }
       nav("/", { replace: true });
     } catch (err) {
+      if (isWrongLogin(err)) { const t = Date.now(); setNow(t); saveFails(recordFail(fails, t)); }
       setError(friendly(err));
     } finally {
       setBusy(false);
@@ -126,7 +158,9 @@ export function LoginPage() {
             <p className="lg-sub">Use the venue code and login your admin gave you.</p>
           </div>
 
-          {error ? <div role="alert" className="lg-alert">{error}</div> : null}
+          {lockLeft ? (
+            <div role="alert" className="lg-alert">Too many wrong tries. Try again in {mmss(lockLeft)}.</div>
+          ) : error ? <div role="alert" className="lg-alert">{error}</div> : null}
 
           <form onSubmit={submit} className="lg-fields" noValidate>
             <div className="lg-field">
@@ -140,7 +174,7 @@ export function LoginPage() {
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                placeholder="e.g. pkl"
+                placeholder="e.g. citypickle"
               />
             </div>
             <div className="lg-field">
@@ -157,7 +191,7 @@ export function LoginPage() {
               </div>
             </div>
 
-            <button type="submit" className="lg-btn lg-btn-main" disabled={busy || gBusy}>
+            <button type="submit" className="lg-btn lg-btn-main" disabled={busy || gBusy || lockLeft > 0}>
               {busy ? <span className="lg-spin" aria-hidden="true" /> : null}
               <span>{busy ? "Signing in…" : "Sign in"}</span>
             </button>
