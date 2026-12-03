@@ -1,0 +1,19 @@
+import type { RosterShift, RunLine, TimeEntry } from "@pm/shared";
+
+/** Schedule shifts to copy into time entries: only people on payroll, never a shift already copied. */
+export function entriesFromRoster(shifts: RosterShift[], existing: TimeEntry[], onPayroll: Set<string>, _by: string): Omit<TimeEntry, "id">[] {
+  const done = new Set(existing.map((e) => e.rosterId).filter(Boolean));
+  return shifts.filter((s) => onPayroll.has(s.personId) && !done.has(s.id)).map((s) => ({
+    personId: s.personId, personKind: s.personKind, personName: s.personName, date: s.date, from: s.from, to: s.to,
+    breakMin: 0, source: "schedule" as const, rosterId: s.id, note: null, runId: null, edited: null,
+  }));
+}
+
+/** Which entries a run locks, and which expenses it creates (one per positive net). */
+export function finalizeWrites(run: { id: string; periodStart: string; periodEnd: string }, lines: RunLine[], entries: TimeEntry[], withExpenses: boolean): { entryIds: string[]; expenses: { personId: string; payee: string; amount: number }[] } {
+  const people = new Set(lines.map((l) => l.personId));
+  return {
+    entryIds: entries.filter((e) => people.has(e.personId) && e.runId === null && e.date >= run.periodStart && e.date <= run.periodEnd).map((e) => e.id),
+    expenses: withExpenses ? lines.filter((l) => l.net > 0).map((l) => ({ personId: l.personId, payee: l.personName, amount: l.net })) : [],
+  };
+}
