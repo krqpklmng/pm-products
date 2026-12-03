@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { PAY_DEFAULTS, PH_MULT, peso, todayISO, type Holiday, type PayRate, type PaySettings } from "@pm/shared";
+import { PAY_DEFAULTS, PH_HOLIDAYS, PH_MULT, peso, todayISO, type Holiday, type PayRate, type PaySettings } from "@pm/shared";
 import { Banner, Button, Card, Field, Icon, Segmented, Select, Sheet, toast } from "@pm/ui";
 import { useLive, col } from "@/data/live";
 import { useLiveQuery } from "@/data/useQuery";
+import { withDefaultHolidays } from "@/data/payrollPure";
 import { savePaySettings, usePayRates, usePaySettings } from "@/data/payroll";
 import { useTabLevel } from "@/lib/useTab";
 import { useModuleActive } from "@/lib/modules";
@@ -32,7 +33,7 @@ export default function PayrollSettingsPage() {
   }, [loading, settings]);
 
   const parsed = parseMult(mult), ot = Number(otH), badOt = !(ot >= 1 && ot <= 24);
-  const dirty = !parsed || badOt || !samePay(settings, { ...settings, period, mult: parsed, otAfterMin: Math.round(ot * 60), holidays: hol, holidayNames: names });
+  const dirty = !parsed || badOt || !samePay(settings, { ...settings, period, mult: parsed, otAfterMin: Math.round(ot * 60), ...withDefaultHolidays({ holidays: hol, holidayNames: names }) });
   const years = [...new Set([...Object.keys(hol).map((d) => d.slice(0, 4)), year, String(Number(todayISO().slice(0, 4)) + 1), todayISO().slice(0, 4)])].sort();
   const yearHol = Object.keys(hol).filter((d) => d.startsWith(year)).sort();
   const byId = new Map<string, PayRate>(rates.map((r) => [r.personId, r]));
@@ -73,7 +74,7 @@ export default function PayrollSettingsPage() {
               <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${hol[d] === "regular" ? "bg-accent-soft text-accent" : "bg-fill text-muted"}`}>{hol[d] === "regular" ? "Regular" : "Special"}</span>
               {ro ? null : <Button variant="plain" aria-label={`Remove ${names[d] || dayLabel(d)}`} onClick={() => drop(d)}>Remove</Button>}
             </div>
-          )) : <p className="p-4 text-sm text-muted">No holidays for {year}.</p>}
+          )) : <p className="p-4 text-sm text-muted">{Object.keys(PH_HOLIDAYS).some((d) => d.startsWith(year)) ? "PH holidays come back for a year with none. Keep at least one, or set its multipliers to 1." : `No holidays for ${year}.`}</p>}
           {ro ? null : <div className="p-3"><Button variant="tinted" onClick={() => setAdding(true)}><Icon name="add" />Add holiday</Button></div>}
         </Card>
       </section>

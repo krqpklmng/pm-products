@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PH_MULT } from "@pm/shared";
+import { withDefaultHolidays } from "@/data/payrollPure";
 import { multText, parseMult, payPeople, samePay } from "./people";
 
 describe("samePay", () => {
@@ -8,6 +9,11 @@ describe("samePay", () => {
     expect(samePay(a, { ...a, holidays: { "2026-02-02": "special", "2026-01-01": "regular" } })).toBe(true);
     expect(samePay(a, { ...a, otAfterMin: 420 })).toBe(false);
     expect(samePay(a, { ...a, holidays: {} })).toBe(false);
+  });
+  it("an emptied year is clean once defaults are applied, like the saved one", () => {
+    const saved = { period: "semi", mult: PH_MULT, otAfterMin: 480, nightFrom: 0, nightTo: 0, ...withDefaultHolidays({ holidays: {}, holidayNames: {} }) } as const;
+    expect(samePay(saved, { ...saved, ...withDefaultHolidays({ holidays: {}, holidayNames: {} }) })).toBe(true);
+    expect(samePay(saved, { ...saved, holidays: {}, holidayNames: {} })).toBe(false);
   });
 });
 
