@@ -41,6 +41,7 @@ The git root is `D:\PM-PRODUCTS` (one repo: `site/`, `cms/`, `atmos/`, `docs/`; 
 | `client-template/` | Standalone booking/TV pages for clients who host their own pages (uses `/sdk/v1`). See §9. |
 | `tphrc/` | A client copy of `client-template/`. |
 | `scripts/` | `sync-claude-usage.mjs` (token monitoring, §8). |
+| `docs/manual/` | User manual: one plain-language page per module, with demo-mode screenshots. Built to `picklemanage.app/cms/manual` by `site/build.mjs`; each app tab's "?" links to its page. Check with `npm run manual:check`, refresh the help map with `npm run manual:helpmap`, retake screenshots with `npm run manual:shots` (needs the app and console demo servers). |
 | `docs/superpowers/` | Design specs and implementation plans (history). |
 
 npm workspaces: `packages/*`, `app`, `console`, `worker`. Node 22+.
@@ -136,6 +137,7 @@ App ─────►│ Auth (username/email logins, custom claims)          �
 | Nov 26 | Analytics data capture, Investor module, monthly summaries, Business Owner / Investors / Growth tabs, PDF export; Open Play analytics; Loyalty Points |
 | Nov 30 | Moved to the PM-PRODUCTS repo and Cloudflare hosting |
 | Dec 1 | Sign-up page (`/join`); coaches availability, coach login, requests, coach picker |
+| Dec 2 | User manual (`docs/manual/`, web at `/cms/manual`, "?" help link on every tab); demo `?superadmin` |
 | Dec 2 | Coaching packages with coach fee, venue charge, coach Home, split Coaches permissions; staff shift Schedule (roster) with day timeline; coach Android app with push; superadmin can delete turned-off staff logins |
 
 ### Point of Sale, Orders, Shifts (`core`)
