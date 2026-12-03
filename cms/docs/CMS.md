@@ -141,6 +141,8 @@ App ─────►│ Auth (username/email logins, custom claims)          �
 | Dec 2 | User manual (`docs/manual/`, web at `/cms/manual`, "?" help link on every tab); demo `?superadmin` |
 | Dec 2 | Coaching packages with coach fee, venue charge, coach Home, split Coaches permissions; staff shift Schedule (roster) with day timeline; coach Android app with push; superadmin can delete turned-off staff logins |
 | Dec 3 | Payroll: hours, OT, holiday pay, runs and payslips; staff designation |
+| Dec 3 | Queuing: move or swap a game between courts, assign a next match to a chosen free court, game timers count up |
+| Dec 3 | Queuing while matchmaking is stopped: Cancel or recall (next, called, or everyone incl. Rest/Hold) and Make a match (staff pick 4 players) |
 
 ### Point of Sale, Orders, Shifts (`core`)
 Menu with categories, modifier groups and options, packages (bundles), price change protected by the daily PIN (`priceLog`), cash and GCash/Maya with reference, receipt, orders with void, cash-drawer shifts with Z-report. Staff need an open shift to sell.
@@ -152,7 +154,7 @@ Menu with categories, modifier groups and options, packages (bundles), price cha
 
 ### Open Play, Queuing, TV display
 - **Open Play:** sessions come from the venue's Reclub club link (Settings › Open Play) through the Worker. Records payments, free passes, credit, settle later, and check-in with level.
-- **Queuing:** the V1 matchmaking engine (`packages/shared/src/queue/`). One device is set as "This device runs the queue" and publishes the display.
+- **Queuing:** the V1 matchmaking engine (`packages/shared/src/queue/`). One device is set as "This device runs the queue" and publishes the display. A game can move to a free court or swap courts with another game (icon next to the court name); players and timer go with it, and a closing court left empty closes. Next matches are assigned to a free court the staff picks. Game timers count up; timed games show "of N min", turn amber 3 minutes before and red past the limit (staff and TV). While matchmaking is stopped, **Cancel or recall** cancels lined-up matches (or also called ones; or also brings Rest/Hold players back), with games playing left alone, and **Make a match** lets staff pick 4 players (first 2 = team 1) as a `manual: true` match first in line. Manual matches skip level and team-mode checks, so resuming matchmaking keeps them.
 - **TV display:** `/{venue}/display`, no sign-in.
 - **Open Play analytics:** a per-session report (fair play, level match, courts and hours, retention) plus date-range trends and suggestions backed by numbers. End session auto-checks-out players and shows a short summary. Reports are computed when opened, from events stored on `queueMatches`, `queuePlayers`, `openPlayActive`, `openPlayPaid`.
 
