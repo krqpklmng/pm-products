@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { doc, type DocumentSnapshot, getDoc, getDocs, query, serverTimestamp, where, writeBatch } from "firebase/firestore";
+import { doc, type DocumentSnapshot, getDoc, getDocs, limit, orderBy, query, serverTimestamp, where, writeBatch } from "firebase/firestore";
 import { PAY_DEFAULTS, peso, type Adjustment, type EntryEdit, type PayRate, type PaySettings, type RunLine, type TimeEntry } from "@pm/shared";
 import { db } from "@/firebase/init";
 import { useSession } from "@/stores/session";
@@ -9,7 +9,7 @@ import { audit } from "./writes";
 import { flagStale } from "./reports";
 import { entriesFromRoster, finalizeWrites, withDefaultHolidays } from "./payrollPure";
 
-export interface PayrollRun { id: string; periodStart: string; periodEnd: string; status: "draft" | "final" | "void"; lines: RunLine[]; adjustments?: Record<string, Adjustment[]>; total: number }
+export interface PayrollRun { id: string; periodStart: string; periodEnd: string; status: "draft" | "final" | "void"; lines: RunLine[]; adjustments?: Record<string, Adjustment[]>; total: number; finalizedByName?: string | null }
 
 const MAX_BATCH = 450;
 const dk = (d: string) => d.replaceAll("-", "");
@@ -57,6 +57,24 @@ export function usePeriodRun(start: string): { run: PayrollRun | null; reload():
     return d ? ({ ...(d.data() as Omit<PayrollRun, "id">), id: d.id } as PayrollRun) : null;
   }, [start]);
   return { run: q.data, reload: q.reload };
+}
+
+/** Past runs, newest first (voided ones left out). One-shot. */
+export function usePastRuns(): { rows: PayrollRun[]; loading: boolean; reload(): void } {
+  const q = useOnce(async (t) => (await getDocs(query(col(t, "payrollRuns"), orderBy("periodStart", "desc"), limit(36)))).docs
+    .map((d) => ({ ...(d.data() as Omit<PayrollRun, "id">), id: d.id })).filter((r) => r.status !== "void"), []);
+  return { rows: q.data ?? [], loading: q.loading, reload: q.reload };
+}
+
+export interface RunExpense { amount: number; paid: number }
+/** Paid state of a final run's expenses, by expense id. Empty when expenses can't be read. One-shot. */
+export function useRunExpenses(run: PayrollRun | null): Record<string, RunExpense> {
+  const ids = run?.status === "final" ? run.lines.map((l) => l.expenseId).filter((x): x is string => !!x) : [];
+  const q = useOnce(ids.length ? async (t) => {
+    const docs = await Promise.all(ids.map((id) => getDoc(ref(t, "expenses", id))));
+    return Object.fromEntries(docs.filter((d) => d.exists()).map((d) => [d.id, { amount: d.data()!.amount as number, paid: (d.data()!.paid as number) ?? 0 }]));
+  } : null, [run?.id, run?.status]);
+  return q.data ?? {};
 }
 
 export async function savePaySettings(t: string, s: PaySettings): Promise<void> {

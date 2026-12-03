@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { payChecks, periodOf, periodShift, peso, todayISO, type PayCheck } from "@pm/shared";
-import { Banner, Button, Icon, toast } from "@pm/ui";
+import { Banner, Button, Icon, Segmented, toast } from "@pm/ui";
 import { col, useLive } from "@/data/live";
 import { useLiveQuery } from "@/data/useQuery";
 import { useRoster } from "@/data/roster";
-import { copyFromSchedule, usePayRates, usePaySettings, usePeriodEntries, usePeriodRun } from "@/data/payroll";
+import { copyFromSchedule, usePastRuns, usePayRates, usePaySettings, usePeriodEntries, usePeriodRun } from "@/data/payroll";
 import { useSession } from "@/stores/session";
 import { useTabLevel } from "@/lib/useTab";
 import { useModuleActive } from "@/lib/modules";
+import { RunsList, RunView } from "./RunView";
 import { AddHoursSheet, PersonHours } from "./PersonHours";
 import { dShort, dur, periodLabel, personRows, type PersonRow } from "./hoursPure";
 
@@ -21,11 +22,12 @@ const Chip = ({ checks }: { checks: PayCheck[] }) => checks.length
   : null;
 
 export default function PayrollPage() {
-  const tenant = useLive((s) => s.tenant)!, by = useSession((s) => s.user?.uid ?? "");
+  const tenant = useLive((s) => s.tenant)!, by = useSession((s) => s.user?.uid ?? ""), staffName = useLive((s) => s.staffName) || "";
   const lvl = useTabLevel("a_pay"), active_ = useModuleActive("payroll");
   const { settings } = usePaySettings(), { rates } = usePayRates();
   const [anchor, setAnchor] = useState(todayISO()), [personId, setPersonId] = useState<string | null>(null), [adding, setAdding] = useState(false), [busy, setBusy] = useState(false);
-  const { start, end } = periodOf(anchor, settings.period), { run } = usePeriodRun(start), final = run?.status === "final", ro = lvl !== "edit" || !active_ || final;
+  const [view, setView] = useState<"hours" | "runs">("hours"), [reviewing, setReviewing] = useState(false);
+  const { start, end } = periodOf(anchor, settings.period), { run, reload: reloadRun } = usePeriodRun(start), final = run?.status === "final", ro = lvl !== "edit" || !active_ || final;
   const active = rates.filter((r) => r.active), ids = new Set(active.map((r) => r.personId));
   const entries = usePeriodEntries(start, end), roster = useRoster(start, end);
   // staff docs are admin-only: on a permission error designations stay blank
@@ -38,11 +40,18 @@ export default function PayrollPage() {
   const tot = rows.reduce((a, r) => ({ min: a.min + r.minutes, ot: a.ot + r.ot, sp: a.sp + r.special, night: a.night + r.night, reg: a.reg + r.regular, pay: a.pay + r.gross }), { min: 0, ot: 0, sp: 0, night: 0, reg: 0, pay: 0 });
   const hols = Object.keys(settings.holidays).filter((d) => d >= start && d <= end).sort();
   const go = (n: number) => setAnchor(periodShift(start, settings.period, n).start);
+  const past = usePastRuns(), role = useSession((s) => s.claims?.r), venue = useSession((s) => s.branding?.name ?? s.claims?.t.toUpperCase() ?? "");
+  const expOn = useModuleActive("expenses"), withExpenses = expOn && (role === "admin" || role === "owner" || role === "superadmin");
   const person = personId ? rows.find((r) => r.personId === personId) : null;
 
   if (person) {
     return <PersonHours key={person.personId} person={person} rate={active.find((r) => r.personId === person.personId)!} designation={desig(person.personId)} entries={mine.filter((e) => e.personId === person.personId)}
       start={start} end={end} settings={settings} ro={ro} final={final} by={by} tenant={tenant} onBack={() => setPersonId(null)} onChanged={entries.reload} />;
+  }
+
+  if (reviewing) {
+    return <RunView key={start} tenant={tenant} by={by} byName={staffName} venue={venue} start={start} end={end} settings={settings} rates={active} entries={mine} run={run} desig={desig} openChecks={checks.length}
+      canEdit={lvl === "edit" && active_} withExpenses={withExpenses} onBack={() => setReviewing(false)} onChanged={() => { reloadRun(); entries.reload(); past.reload(); }} />;
   }
 
   async function copy() {
@@ -54,7 +63,11 @@ export default function PayrollPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-5 py-5">
-      <h1 className="text-xl font-semibold">Payroll</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="flex-1 text-xl font-semibold">Payroll</h1>
+        <Segmented label="Payroll view" value={view} onChange={setView} options={[["hours", "Hours"], ["runs", "Runs"]]} />
+      </div>
+      {view === "runs" ? (past.loading ? <p className="text-muted">Loading…</p> : <RunsList rows={past.rows} onOpen={(s) => { setAnchor(s); setView("hours"); setReviewing(true); }} />) : <>
       {final ? <Banner kind="info" icon="lock">This period is finalized. Void the payroll to change hours.</Banner> : lvl !== "edit" || !active_ ? <Banner kind="info" icon="visibility">You can view this page but not change it.</Banner> : null}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center">
@@ -69,6 +82,7 @@ export default function PayrollPage() {
             <Button variant="tinted" disabled={!rows.length} onClick={() => setAdding(true)}><Icon name="add" />Add hours</Button>
           </div>
         )}
+        <Button variant={ro ? "tinted" : "plain"} className={ro ? "ml-auto" : ""} disabled={!rows.length} onClick={() => setReviewing(true)}><Icon name="receipt_long" />Review payroll</Button>
       </div>
 
       {checks.length ? <Banner kind="warn" icon="error"><b>{checks.length} {checks.length === 1 ? "thing" : "things"} to check</b> before you finalize. {checks.slice(0, 3).map((c) => c.text).join(" ")}</Banner> : null}
@@ -108,6 +122,7 @@ export default function PayrollPage() {
       )}
       <p className="text-sm text-muted">Estimated pay only. Coaching fees are paid in Coaches › Payouts.</p>
       {adding ? <AddHoursSheet people={rows.map((r) => ({ id: r.personId, name: r.name }))} rates={active} start={start} end={end} tenant={tenant} by={by} onClose={() => setAdding(false)} onSaved={entries.reload} /> : null}
+      </>}
     </div>
   );
 }

@@ -1,0 +1,12 @@
+/* Payslips print from a portal on <body>; everything else is hidden while body.print-payslips is set. */
+.payslip-root { display: none; }
+
+@media print {
+  @page { margin: 14mm; }
+  body.print-payslips > *:not(.payslip-root) { display: none !important; }
+  body.print-payslips .payslip-root { display: block; }
+  body.print-payslips { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .payslip-print { position: relative; break-after: page; padding: 4px 0; color: #111827; }
+  .payslip-print:last-child { break-after: auto; }
+  .payslip-mark { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; font-weight: 700; letter-spacing: 8px; color: rgba(17, 24, 39, 0.08); transform: rotate(-24deg); pointer-events: none; }
+}
