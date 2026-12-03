@@ -150,6 +150,21 @@ service cloud.firestore {
           || (saved == null && (m.get('a_coach', 'hide') == 'edit' || role(c) in ['admin', 'owner']
               || (role(c) == 'cashier' && key in ['a_coach_avail', 'a_coach_req']))));
       }
+      // ---- payroll: hours/runs (a_pay), rates/settings (a_payset). Owner and superadmin edit; others hide unless the saved matrix says otherwise ----
+      function payLvl(c, key) {
+        let saved = permMatrix(c).get(role(c), {}).get(key, null);
+        return role(c) == 'superadmin' ? 'edit' : saved != null ? saved : (role(c) == 'owner' ? 'edit' : 'hide');
+      }
+      function payRead(c) { return isCrew(c) && has(c, 'payroll') && (payLvl(c, 'a_pay') != 'hide' || payLvl(c, 'a_payset') != 'hide'); }
+      function payEdit(c, key) { return isCrew(c) && live(c, 'payroll') && payLvl(c, key) == 'edit'; }
+      match /payroll/{id}       { allow read: if payRead(c); allow write: if payEdit(c, 'a_payset'); }
+      match /payRates/{id}      { allow read: if payRead(c); allow write: if payEdit(c, 'a_payset'); }
+      match /payrollRuns/{id}   { allow read: if payRead(c); allow create, update: if payEdit(c, 'a_pay'); allow delete: if isSuper(c); }
+      // an entry in a finalized run (runId set) is locked; only clearing runId (undo) is allowed
+      match /timeEntries/{id}   { allow read: if payRead(c); allow create: if payEdit(c, 'a_pay') && request.resource.data.get('runId', null) == null;
+        allow update: if payEdit(c, 'a_pay') && (resource.data.get('runId', null) == null || only(['runId', 'updatedAt']));
+        allow delete: if payEdit(c, 'a_pay') && resource.data.get('runId', null) == null; }
+
       match /coaches/{id} {
         allow read: if R(c, 'coaches') || (signedIn() && resource.data.uid == request.auth.uid);
         allow create, delete: if false;   // the Worker creates coaches (coach limit)
