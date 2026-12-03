@@ -51,9 +51,9 @@ function useOnce<T>(load: ((t: string) => Promise<T>) | null, deps: unknown[]): 
   return { data: cur ? s.data : null, loading: cur ? s.loading : true, error: cur && s.error, reload: useCallback(() => setN((x) => x + 1), []) };
 }
 
-export function usePeriodEntries(start: string, end: string): { rows: TimeEntry[]; loading: boolean; reload(): void } {
+export function usePeriodEntries(start: string, end: string): { rows: TimeEntry[]; loading: boolean; error: boolean; reload(): void } {
   const q = useOnce(async (t) => (await getDocs(range(t, start, end))).docs.map((d) => ({ ...(d.data() as Omit<TimeEntry, "id">), id: d.id })), [start, end]);
-  return { rows: q.data ?? [], loading: q.loading, reload: q.reload };
+  return { rows: q.data ?? [], loading: q.loading, error: q.error, reload: q.reload };
 }
 
 export function usePeriodRun(start: string): { run: PayrollRun | null; loading: boolean; error: boolean; reload(): void } {
@@ -92,7 +92,7 @@ export async function savePaySettings(t: string, s: PaySettings): Promise<void> 
 export async function savePayRate(t: string, r: PayRate): Promise<void> {
   const b = writeBatch(db), { personId, ...rest } = r;
   b.set(ref(t, "payRates", personId), { ...rest, updatedAt: serverTimestamp() });
-  audit(b, `pay rate saved: ${r.personName}, ${peso(r.rate)}`, null, "money", "payRate", personId);
+  audit(b, `pay rate saved: ${r.personName}`, null, "money", "payRate", personId);
   await b.commit();
 }
 
@@ -130,14 +130,14 @@ export async function deleteEntry(t: string, e: TimeEntry, by: string): Promise<
 }
 
 /** Copies the period's schedule into time entries (skips people not on payroll and shifts already copied). Returns how many were created. */
-export async function copyFromSchedule(t: string, start: string, end: string, onPayroll: Set<string>, by: string): Promise<number> {
+export async function copyFromSchedule(t: string, start: string, end: string, onPayroll: Set<string>, by: string, coachLogin?: Map<string, string>): Promise<number> {
   const [shifts, have] = await Promise.all([
     getDocs(query(col(t, "roster"), where("date", ">=", start), where("date", "<=", end))),
     getDocs(range(t, start, end)),
   ]);
   const made = entriesFromRoster(
     shifts.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as Parameters<typeof entriesFromRoster>[0][number]),
-    have.docs.map((d) => ({ ...(d.data() as Omit<TimeEntry, "id">), id: d.id })), onPayroll, by);
+    have.docs.map((d) => ({ ...(d.data() as Omit<TimeEntry, "id">), id: d.id })), onPayroll, by, coachLogin);
   if (!made.length) return 0;
   if (made.length > MAX_BATCH) throw new Error(`Too many shifts to copy at once (max ${MAX_BATCH}). Copy a shorter period.`);
   const b = writeBatch(db);
@@ -179,7 +179,7 @@ export async function finalizeRun(t: string, start: string, end: string, lines: 
   b.set(runRef, { periodStart: start, periodEnd: end, status: "final", lines: final, total, finalizedBy: by, finalizedByName: staffName, finalizedAt: serverTimestamp(), updatedAt: serverTimestamp(), ...(open[0] ? {} : { createdBy: by, createdAt: serverTimestamp() }) }, { merge: true });
   for (const id of w.entryIds) b.update(ref(t, "timeEntries", id), { runId: runRef.id, updatedAt: serverTimestamp() });
   if (byPerson.size) flagStale(b, key);
-  audit(b, `payroll finalized: ${start} to ${end}, ${final.length} people, ${peso(total)}`, null, "money", "payrollRun", runRef.id);
+  audit(b, `payroll finalized: ${start} to ${end}, ${final.length} people`, null, "money", "payrollRun", runRef.id);
   await b.commit();
 }
 

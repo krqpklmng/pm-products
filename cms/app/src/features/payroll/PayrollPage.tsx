@@ -9,6 +9,7 @@ import { useSession } from "@/stores/session";
 import { useTabLevel } from "@/lib/useTab";
 import { useModuleActive } from "@/lib/modules";
 import { RunsList, RunView } from "./RunView";
+import { coachLogins } from "./people";
 import { AddHoursSheet, PersonHours } from "./PersonHours";
 import { dShort, dur, periodLabel, personRows, type PersonRow } from "./hoursPure";
 
@@ -27,15 +28,17 @@ export default function PayrollPage() {
   const { settings } = usePaySettings(), { rates } = usePayRates();
   const [anchor, setAnchor] = useState(todayISO()), [personId, setPersonId] = useState<string | null>(null), [adding, setAdding] = useState(false), [busy, setBusy] = useState(false);
   const [view, setView] = useState<"hours" | "runs">("hours"), [reviewing, setReviewing] = useState(false);
-  const { start, end } = periodOf(anchor, settings.period), { run, loading: runLoading, error: runError, reload: reloadRun } = usePeriodRun(start), final = run?.status === "final", ro = lvl !== "edit" || !active_ || final;
+  const { start, end } = periodOf(anchor, settings.period), { run, loading: runLoading, error: runError, reload: reloadRun } = usePeriodRun(start), final = run?.status === "final", ro = lvl !== "edit" || !active_ || final || runLoading;
   const active = rates.filter((r) => r.active), ids = new Set(active.map((r) => r.personId));
   const entries = usePeriodEntries(start, end), roster = useRoster(start, end);
   // staff docs are admin-only: on a permission error designations stay blank
-  const staff = useLiveQuery<{ designation?: string }>(col(tenant, "staff"), [tenant]);
+  const staff = useLiveQuery<{ designation?: string; coachId?: string | null }>(col(tenant, "staff"), [tenant]);
   const desig = (id: string) => staff.rows.find((s) => s.id === id)?.designation ?? "";
+  // schedule shifts carry the coach profile id; payroll keys a coach with a login by the login uid
+  const coachLogin = coachLogins(staff.rows, useLive((s) => s.coaches));
 
   const mine = entries.rows.filter((e) => ids.has(e.personId));
-  const checks = payChecks(mine, roster.rows.filter((x) => ids.has(x.personId)), active, settings);
+  const checks = payChecks(mine, roster.rows.map((x) => ({ ...x, personId: coachLogin.get(x.personId) ?? x.personId })).filter((x) => ids.has(x.personId)), active, settings);
   const rows = personRows(mine, active, settings, checks);
   const tot = rows.reduce((a, r) => ({ min: a.min + r.minutes, ot: a.ot + r.ot, sp: a.sp + r.special, night: a.night + r.night, reg: a.reg + r.regular, pay: a.pay + r.gross }), { min: 0, ot: 0, sp: 0, night: 0, reg: 0, pay: 0 });
   const hols = Object.keys(settings.holidays).filter((d) => d >= start && d <= end).sort();
@@ -51,12 +54,12 @@ export default function PayrollPage() {
 
   if (reviewing) {
     return <RunView key={start} tenant={tenant} by={by} byName={staffName} venue={venue} start={start} end={end} settings={settings} rates={active} entries={mine} run={run} desig={desig} openChecks={checks.length}
-      loading={runLoading || entries.loading} error={runError} canEdit={lvl === "edit" && active_} withExpenses={withExpenses} onBack={() => setReviewing(false)} onChanged={() => { reloadRun(); entries.reload(); past.reload(); }} />;
+      loading={runLoading || entries.loading} error={runError || entries.error} canEdit={lvl === "edit" && active_} withExpenses={withExpenses} onBack={() => setReviewing(false)} onChanged={() => { reloadRun(); entries.reload(); past.reload(); }} />;
   }
 
   async function copy() {
     setBusy(true);
-    try { const n = await copyFromSchedule(tenant, start, end, ids, by); entries.reload(); toast(n ? `${n} ${n === 1 ? "entry" : "entries"} added` : "Nothing new to copy"); }
+    try { const n = await copyFromSchedule(tenant, start, end, ids, by, coachLogin); entries.reload(); toast(n ? `${n} ${n === 1 ? "entry" : "entries"} added` : "Nothing new to copy"); }
     catch (e) { toast(`Couldn't copy: ${(e as Error).message}`, "error"); }
     setBusy(false);
   }
@@ -69,6 +72,7 @@ export default function PayrollPage() {
       </div>
       {view === "runs" ? (past.loading ? <p className="text-muted">Loading…</p> : <RunsList rows={past.rows} onOpen={(s) => { setAnchor(s); setView("hours"); setReviewing(true); }} />) : <>
       {final ? <Banner kind="info" icon="lock">This period is finalized. Void the payroll to change hours.</Banner> : lvl !== "edit" || !active_ ? <Banner kind="info" icon="visibility">You can view this page but not change it.</Banner> : null}
+      {runError || entries.error ? <Banner kind="warn" icon="error">Couldn't load this period. Reload the page to try again.</Banner> : null}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center">
           <Button variant="plain" className="px-2" aria-label="Previous period" onClick={() => go(-1)}><Icon name="chevron_left" /></Button>

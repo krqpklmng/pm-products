@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PH_MULT } from "@pm/shared";
 import { withDefaultHolidays } from "@/data/payrollPure";
-import { multText, parseMult, payPeople, samePay } from "./people";
+import { coachLogins, multText, parseMult, payPeople, samePay } from "./people";
 
 describe("samePay", () => {
   it("ignores key order, sees changes", () => {
@@ -23,6 +23,17 @@ describe("payPeople", () => {
       [{ id: "u1", name: "Ana", designation: "Front desk" }, { id: "u2", name: "Gone", deleted: true }, { id: "u3", name: "Migs", coachId: "c1" }],
       [{ id: "c1", name: "Migs", uid: "u3", active: true }, { id: "c2", name: "Bea", uid: null, active: true }, { id: "c3", name: "Off", uid: null, active: false }]);
     expect(r.map((p) => [p.id, p.kind, p.designation])).toEqual([["u1", "staff", "Front desk"], ["c2", "coach", "Coach"], ["u3", "staff", ""]]);
+  });
+  it("hides turned-off logins unless they still have a rate", () => {
+    const s = [{ id: "u1", name: "Off", active: false }, { id: "u2", name: "Off rated", active: false }, { id: "u3", name: "On", active: true }];
+    expect(payPeople(s, [], new Set(["u2"])).map((p) => p.id)).toEqual(["u2", "u3"]);
+    expect(payPeople(s, []).map((p) => p.id)).toEqual(["u3"]);
+  });
+});
+describe("coachLogins", () => {
+  it("maps a coach profile id to its login uid", () => {
+    expect(coachLogins([{ id: "u1", coachId: "c1" }, { id: "u2" }, { id: "u3" }], [{ id: "c2", uid: "u2" }, { id: "c3", uid: null }]))
+      .toEqual(new Map([["c2", "u2"], ["c1", "u1"]]));
   });
 });
 describe("parseMult", () => {

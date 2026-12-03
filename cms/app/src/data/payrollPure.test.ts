@@ -33,6 +33,11 @@ describe("entriesFromRoster", () => {
     expect(entriesFromRoster([shift()], [entry({ rosterId: "s1" })], on, "u1")).toEqual([]);
     expect(entriesFromRoster([shift({ personId: "p2" })], [], on, "u1")).toEqual([]);
   });
+  it("copies a coach-with-login shift under the login's id", () => {
+    const [e] = entriesFromRoster([shift({ personId: "c1", personKind: "coach" })], [], new Set(["u9"]), "u1", new Map([["c1", "u9"]]));
+    expect(e).toMatchObject({ personId: "u9", personKind: "staff", rosterId: "s1" });
+    expect(entriesFromRoster([shift({ personId: "c1", personKind: "coach" })], [], new Set(["u9"]), "u1")).toEqual([]);
+  });
   it("is idempotent", () => {
     const first = entriesFromRoster([shift()], [], on, "u1");
     expect(entriesFromRoster([shift()], first.map((e, i) => ({ ...e, id: `n${i}` })), on, "u1")).toEqual([]);

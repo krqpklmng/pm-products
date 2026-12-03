@@ -11,7 +11,7 @@ import { AdminPage, SectionTitle } from "@/features/admin/AdminPage";
 import { MultFields, RateSheet, DAYS } from "./RateSheet";
 import { multText, parseMult, payPeople, samePay, type MultText, type PayPerson } from "./people";
 
-interface StaffDoc { name?: string; username?: string; designation?: string; deleted?: boolean; coachId?: string | null }
+interface StaffDoc { name?: string; username?: string; designation?: string; deleted?: boolean; active?: boolean; coachId?: string | null }
 const dayLabel = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 export default function PayrollSettingsPage() {
@@ -37,7 +37,7 @@ export default function PayrollSettingsPage() {
   const years = [...new Set([...Object.keys(hol).map((d) => d.slice(0, 4)), year, String(Number(todayISO().slice(0, 4)) + 1), todayISO().slice(0, 4)])].sort();
   const yearHol = Object.keys(hol).filter((d) => d.startsWith(year)).sort();
   const byId = new Map<string, PayRate>(rates.map((r) => [r.personId, r]));
-  const people = payPeople(staff.rows, coaches);
+  const people = payPeople(staff.rows, coaches, new Set(rates.filter((r) => r.active).map((r) => r.personId)));
 
   async function save() {
     if (!parsed || badOt) return;
