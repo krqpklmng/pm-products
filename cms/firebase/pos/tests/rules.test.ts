@@ -252,3 +252,79 @@ describe("Staff schedule rules", () => {
     for (const p of P) { await assertSucceeds(setDoc(d(as("admin"), p), { x: 1 })); await assertFails(setDoc(d(as("cashier"), p), { x: 1 })); }
   });
 });
+
+describe("Payroll rules", () => {
+  const MODS = ["core", "payroll", "expenses"];
+  const P = ["payroll/settings", "payRates/u1", "timeEntries/t1", "payrollRuns/r1"];
+  const seed = (f: (db: Firestore) => Promise<void>) => env.withSecurityRulesDisabled(async (ctx) => { await f(ctx.firestore() as unknown as Firestore); });
+  const matrix = (m: Record<string, string>) => seed((db) => setDoc(d(db, "settings/permissions"), { matrix: { admin: m } }));
+  beforeEach(() => seed(async (db) => { for (const p of P) await setDoc(d(db, p), { x: 1 }); }));
+
+  it("owner reads and writes payroll; admin, cashier, coach cannot by default", async () => {
+    for (const p of P) { await assertSucceeds(getDoc(d(as("owner", MODS), p))); await assertSucceeds(setDoc(d(as("owner", MODS), p), { y: 2 })); }
+    for (const r of ["admin", "cashier", "coach"]) for (const p of P) await assertFails(getDoc(d(as(r, MODS), p)));
+  });
+  it("matrix can give admin view of a_pay: reads, no writes", async () => {
+    await matrix({ a_pay: "view" });
+    const db = as("admin", MODS);
+    for (const p of P) { await assertSucceeds(getDoc(d(db, p))); await assertFails(setDoc(d(db, p), { y: 2 })); }
+  });
+  it("matrix admin a_pay edit: writes entries and runs, not rates or settings", async () => {
+    await matrix({ a_pay: "edit" });
+    const db = as("admin", MODS);
+    await assertSucceeds(setDoc(d(db, "timeEntries/t2"), { y: 2 }));
+    await assertSucceeds(setDoc(d(db, "payrollRuns/r2"), { y: 2 }));
+    await assertFails(setDoc(d(db, "payRates/u2"), { y: 2 }));
+    await assertFails(setDoc(d(db, "payroll/settings"), { y: 2 }));
+  });
+  it("matrix admin a_payset edit: writes rates and settings", async () => {
+    await matrix({ a_payset: "edit" });
+    const db = as("admin", MODS);
+    await assertSucceeds(setDoc(d(db, "payRates/u2"), { y: 2 }));
+    await assertSucceeds(setDoc(d(db, "payroll/settings"), { y: 2 }));
+    await assertFails(setDoc(d(db, "timeEntries/t2"), { y: 2 }));
+  });
+  describe("locked entries and final runs", () => {
+    beforeEach(() => seed(async (db) => { await setDoc(d(db, "timeEntries/t1"), { runId: "r1", from: 840 }); await setDoc(d(db, "payrollRuns/r1"), { status: "final", total: 100 }); }));
+    it("entry with runId is locked: no edit, no delete, no clear while the run is final", async () => {
+      const db = as("owner", MODS);
+      await assertFails(updateDoc(d(db, "timeEntries/t1"), { from: 850 }));
+      await assertFails(deleteDoc(d(db, "timeEntries/t1")));
+      await assertFails(updateDoc(d(db, "timeEntries/t1"), { runId: null }));
+    });
+    it("voiding the run and clearing runId in one batch succeeds", async () => {
+      const db = as("owner", MODS), b = writeBatch(db);
+      b.update(d(db, "payrollRuns/r1"), { status: "void", voidReason: "x" });
+      b.update(d(db, "timeEntries/t1"), { runId: null });
+      await assertSucceeds(b.commit());
+    });
+    it("runId cannot be re-pointed", async () => {
+      const db = as("owner", MODS), b = writeBatch(db);
+      b.update(d(db, "payrollRuns/r1"), { status: "void", voidReason: "x" });
+      b.update(d(db, "timeEntries/t1"), { runId: "r2" });
+      await assertFails(b.commit());
+    });
+    it("a final run can only be voided", async () => {
+      const db = as("owner", MODS);
+      await assertFails(updateDoc(d(db, "payrollRuns/r1"), { total: 1 }));
+      await assertSucceeds(updateDoc(d(db, "payrollRuns/r1"), { status: "void", voidReason: "x" }));
+      await assertFails(updateDoc(d(db, "payrollRuns/r1"), { voidReason: "y" }));
+    });
+  });
+  it("coach-role login with a_pay view cannot read payRates", async () => {
+    await seed((db) => setDoc(d(db, "settings/permissions"), { matrix: { coach: { a_pay: "view" } } }));
+    await assertFails(getDoc(d(as("coach", MODS), "payRates/u1")));
+  });
+  it("no payroll module: owner cannot read", async () => {
+    await assertFails(getDoc(d(as("owner", ["core", "expenses"]), "payRates/u1")));
+  });
+  it("expired payroll module: owner reads, cannot write", async () => {
+    const db = env.authenticatedContext("u-x", { t: T, r: "owner", m: { core: FAR, payroll: 1 } }).firestore() as unknown as Firestore;
+    await assertSucceeds(getDoc(d(db, "payRates/u1")));
+    await assertFails(setDoc(d(db, "payRates/u1"), { y: 2 }));
+  });
+  it("another tenant's owner cannot read payRates", async () => {
+    const db = env.authenticatedContext("u-o2", { t: "other", r: "owner", m: { payroll: FAR } }).firestore() as unknown as Firestore;
+    await assertFails(getDoc(d(db, "payRates/u1")));
+  });
+});

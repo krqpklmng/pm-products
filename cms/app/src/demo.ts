@@ -9,6 +9,7 @@ import { useOP } from "./data/openplay";
 import { demo as ledgerDemo, useLedger } from "./data/ledger";
 import { useBK } from "./data/bookings";
 import { seedOpenPlay } from "./demoOpenPlay";
+import { DEMO_ADJUSTMENTS, DEMO_PAY_SETTINGS, DEMO_PEOPLE, demoEntries, demoRates } from "./demoPayroll";
 
 /** ?shot=1842 sets the clock, so product screenshots tell the right time. */
 function setClock(hhmm: string) {
@@ -143,8 +144,22 @@ function seedCoaches() {
   void b.commit();
 }
 
+/** Written once into the offline cache (network is already off in demo). Staff docs carry the designations. */
+function seedPayroll() {
+  const b = writeBatch(db), C = (n: string, id: string) => doc(db, "companies", "pkl", n, id), ts = Timestamp.now();
+  b.set(C("payroll", "settings"), { period: "semi", ...DEMO_PAY_SETTINGS, updatedAt: ts });
+  DEMO_PEOPLE.forEach((p) => {
+    b.set(C("staff", p.id), { name: p.name, username: p.name.toLowerCase().replace(/\W+/g, "."), role: p.id === "u-jun" ? "admin" : "cashier", active: true, designation: p.designation, coachId: p.coachId ?? null });
+  });
+  demoRates().forEach(({ personId, ...r }) => b.set(C("payRates", personId), { ...r, updatedAt: ts }));
+  demoEntries().forEach((e, i) => b.set(C("timeEntries", `demo-te-${i}`), { ...e, createdBy: "demo", createdAt: ts, updatedAt: ts }));
+  b.set(C("payrollRuns", "demo-run"), { periodStart: "2026-11-16", periodEnd: "2026-11-30", status: "draft", adjustments: DEMO_ADJUSTMENTS, lines: [], total: 0, createdBy: "demo", createdAt: ts, updatedAt: ts });
+  b.commit().catch(() => {});
+}
+
 export function startDemo() {
   seedCoaches();
+  seedPayroll();
   if (location.search.includes("loyalty")) seedLoyalty();
   seedInvestors(isoPlus(todayISO(), -425));
   const shot = new URLSearchParams(location.search).get("shot");
@@ -152,7 +167,7 @@ export function startDemo() {
   // once a day (or on every ?shot), the first visit to Analytics seeds the sample year
   if (location.pathname.endsWith("a_an") && (shot || localStorage.getItem("pm-demo-month") !== `${todayISO()}:${SEED_V}`)) seedMonth();
   const now = Date.now(), day = 86_400_000, s = (ms: number) => Math.floor(ms / 1000);
-  const mods = ["core", "accounts", "openPlay", "queuing", "bookings", "vouchers", "inventory", "analytics", "expenses", "coaches", "membership", "loyalty", "ledger", "investor", "ownerAnalytics", "growth"];
+  const mods = ["core", "accounts", "openPlay", "queuing", "bookings", "vouchers", "inventory", "analytics", "expenses", "coaches", "membership", "loyalty", "ledger", "investor", "ownerAnalytics", "growth", "payroll"];
   useSession.setState({
     loading: false,
     user: { uid: "demo", email: "maria@pkl.pos" } as never,

@@ -23,7 +23,7 @@ export default function PermissionsPage() {
   // Coaches has four permissions of its own in place of one row
   type Row = { k: string; label: string; g: string; mod: string };
   const rows: Row[] = [...POS_TABS.map(([k, label]): Row => ({ k, label, g: "Front desk", mod: TAB_MODULE[k] })),
-    ...ADMIN_TABS.flatMap(([k, label]): Row[] => k === "a_coach" ? COACH_KEYS.map(([c, l]) => ({ k: c, label: `Coaches: ${l}`, g: "Admin", mod: "coaches" })) : [{ k, label, g: "Admin", mod: TAB_MODULE[k] }])];
+    ...ADMIN_TABS.flatMap(([k, label]): Row[] => k === "a_coach" ? COACH_KEYS.map(([c, l]) => ({ k: c, label: `Coaches: ${l}`, g: "Admin", mod: "coaches" })) : [{ k, label: k === "a_payset" ? "Payroll settings" : label, g: "Admin", mod: TAB_MODULE[k] }])];
   const lv = (r: string, k: string): Level => COACH_KEYS.some(([c]) => c === k) ? coachPerm(m, r, k as CoachKey) : perm(m, r, k);
 
   async function save() {

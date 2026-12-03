@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { onSnapshot } from "firebase/firestore";
-import { DEFAULT_TV, GROUP_COLORS, LEVELS, tvCols, type Board, type DisplayCourt, type DisplayPlayer, type DisplayState } from "@pm/shared";
+import { DEFAULT_TV, gameClock, GROUP_COLORS, LEVELS, tvCols, type Board, type DisplayCourt, type DisplayPlayer, type DisplayState } from "@pm/shared";
 import { Icon } from "@pm/ui";
 import { ref } from "@/data/live";
 import { useTvSettings } from "@/data/tv";
@@ -74,13 +74,12 @@ function useSize() {
 }
 
 function Court({ c, now }: { c: DisplayCourt; now: number }) {
-  const playing = c.status === "playing", timed = playing && c.mode === "timed" && c.limit;
-  const left = timed ? c.limit! * 60000 - (now - (c.startedAt ?? now)) : 0;
+  const playing = c.status === "playing", clk = gameClock(c.startedAt ?? now, playing && c.mode === "timed" ? c.limit : null, now);
   return (
     <section className={`tv-court ${c.status}`}>
       <header>
         <span>Court {c.n}{c.closing ? <small>Last game</small> : null}</span>
-        {playing ? <span className={`tv-timer num ${timed ? (left <= 0 ? "late" : left <= 180000 ? "soon" : "") : ""}`}>{timed ? mmss(left) : mmss(now - (c.startedAt ?? now))}</span>
+        {playing ? <span className={`tv-timer num ${clk.tone}`}>{mmss(clk.ms)}{playing && c.mode === "timed" && c.limit ? <small>{clk.over ? `${mmss(clk.over)} over` : `of ${c.limit} min`}</small> : null}</span>
           : <span className="tv-badge">{c.status === "called" ? "Called" : "Free"}</span>}
       </header>
       {c.status === "free" ? <p className="tv-free">Free</p> : <Teams m={c} />}

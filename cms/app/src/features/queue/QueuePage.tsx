@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { GROUP_COLORS, groupColors, PLAY_PREFS, waitMin, type QMatch, type QPlayer } from "@pm/shared";
+import { GROUP_COLORS, gameClock, groupColors, recallPlan, type RecallMode, PLAY_PREFS, waitMin, type QMatch, type QPlayer } from "@pm/shared";
 import { Banner, Button, Card, Icon, Sheet } from "@pm/ui";
 import { useLive } from "@/data/live";
 import { startOpenPlay, useOP } from "@/data/openplay";
-import { call, courts, courtsOf, doneNow, discard, group, isLeader, leaderBusy, LEADER_TTL, players, setStatus, settingsOf, shortOf, start, stopMatchmaking, takeLead, uncall, ungroup } from "@/data/queueWrites";
+import { call, courts, courtsOf, manualMatch, moveCourt, recall, doneNow, discard, group, isLeader, leaderBusy, LEADER_TTL, players, setStatus, settingsOf, shortOf, start, stopMatchmaking, takeLead, uncall, ungroup } from "@/data/queueWrites";
 import { useTvSettings } from "@/data/tv";
 import { useTabLevel } from "@/lib/useTab";
 import { Avatar } from "@/features/openplay/Avatar";
@@ -27,6 +27,8 @@ export function QueuePage() {
   const now = useNow(1000);
   const [fil, setFil] = useState<Filter>("all");
   const [sel, setSel] = useState<string[] | null>(null);
+  const [mk, setMk] = useState(false); // sel is picking a manual match, not a group
+  const [rc, setRc] = useState(false);
   const [open, setOpen] = useState<QPlayer | null>(null);
   const [lvl, setLvl] = useState<QPlayer | null>(null);
   const [stopping, setStopping] = useState(false);
@@ -35,6 +37,7 @@ export function QueuePage() {
   const [tvOpen, setTvOpen] = useState(false);
   const tv = useTvSettings(tenant);
   const [log, setLog] = useState(false);
+  const [pick, setPick] = useState<{ from: number } | { m: QMatch } | null>(null);
   useEffect(() => { if (tenant) startOpenPlay(tenant); }, [tenant]);
   const a = op.active;
   // Like V1: the first editor to open the queue runs it when nobody else is.
@@ -88,8 +91,9 @@ export function QueuePage() {
     const mini = (label: string, onClick: () => void) => <button key={label} aria-label={`${label}, ${p.name}`} onClick={onClick} className="min-h-10 rounded-[var(--radius-field)] bg-fill px-2.5 text-[13px] font-medium hover:brightness-95">{label}</button>;
     return (
       <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2 ${picked ? "bg-accent-soft" : ""}`}>
-        <button disabled={!edit} onClick={() => (sel ? setSel(picked ? sel.filter((k) => k !== p.key) : [...sel, p.key].slice(-4)) : setOpen(p))} aria-pressed={sel ? !!picked : undefined} className="flex min-h-11 min-w-0 flex-[1_1_190px] items-center gap-3 text-left">
-          {sel ? <Icon name={picked ? "check_circle" : "radio_button_unchecked"} className={picked ? "text-accent" : "text-muted"} /> : null}
+        <button disabled={!edit || (mk && !picked && (busy || p.status === "left" || sel!.length >= 4))} onClick={() => (sel ? setSel(picked ? sel.filter((k) => k !== p.key) : [...sel, p.key].slice(-4)) : setOpen(p))} aria-pressed={sel ? !!picked : undefined} className="flex min-h-11 min-w-0 flex-[1_1_190px] items-center gap-3 text-left">
+          {sel && mk ? <span aria-hidden className={`num grid size-6 shrink-0 place-items-center rounded-full border-2 text-[13px] font-bold ${picked ? "border-accent bg-accent text-white" : "border-[#c7cbd1]"}`}>{picked ? sel.indexOf(p.key) + 1 : ""}</span>
+            : sel ? <Icon name={picked ? "check_circle" : "radio_button_unchecked"} className={picked ? "text-accent" : "text-muted"} /> : null}
           <Avatar name={p.name} src={p.avatar} size={42} />
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5"><span className="truncate font-medium">{p.name}</span><LevelBadge level={p.level} /></span>
@@ -111,6 +115,9 @@ export function QueuePage() {
   const lineup = (m: QMatch) => <>{m.team1.map((k) => line(m, k))}{m.noTeams ? null : <div className="text-center text-[12px] leading-none text-muted">vs</div>}{m.team2.map((k) => line(m, k))}</>;
   const wider = (m: QMatch) => m.tier === 2 ? <span className="rounded-full bg-[color-mix(in_srgb,var(--color-warn)_12%,white)] px-2 py-0.5 text-[12px] font-semibold text-warn">Wider levels</span> : null;
   const needs = (m: QMatch) => shortOf(m, P).length ? <span className="rounded-full bg-[color-mix(in_srgb,var(--color-danger)_10%,white)] px-2 py-0.5 text-[12px] font-semibold text-danger">Needs a player</span> : null;
+  const onC = (n: number) => act.find((x) => x.court === n && x.status !== "ready");
+  const freeN = cs.filter((c) => c.open && !c.closing && !onC(c.n)).map((c) => c.n);
+  const who = (x: QMatch) => `${[...x.team1, ...x.team2].slice(0, 2).map((k) => pm[k]?.name ?? "?").join(", ")} · ${x.status === "playing" ? mmss(now - (x.startedAt ?? now)) : "Called"}`;
   const grid = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,232px),1fr))] gap-3";
   const ctl = "inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-btn)] bg-fill px-3.5 text-[15px] font-medium hover:brightness-95";
 
@@ -144,25 +151,28 @@ export function QueuePage() {
             <div className={grid}>
               {cs.filter((c) => c.open).map((c) => {
                 const m = act.find((x) => x.court === c.n && x.status !== "ready");
-                return <CourtCard key={c.n} n={c.n} closing={!!c.closing} m={m} now={now} edit={edit} hasReady={readyOk} blocked={!!m && !!shortOf(m, P).length} cap={S.CAP_MIN}>{m ? <>{lineup(m)}{needs(m)}{wider(m)}</> : null}</CourtCard>;
+                return <CourtCard key={c.n} n={c.n} closing={!!c.closing} m={m} now={now} edit={edit} onMove={() => setPick({ from: c.n })} hasReady={readyOk} blocked={!!m && !!shortOf(m, P).length} cap={S.CAP_MIN}>{m ? <>{lineup(m)}{needs(m)}{wider(m)}</> : null}</CourtCard>;
               })}
             </div>
           </Card>
           <Card className="p-4">
             <div className="mb-3 flex flex-wrap items-center gap-2"><h2 className="mr-auto text-[17px] font-semibold">{stopped ? "Last games" : "Next matches"}</h2>
+              {edit && stopped ? <>
+                <button onClick={() => { setMk(true); setSel([]); }} className={ctl}><Icon name="group_add" size={20} />Make a match</button>
+                <button onClick={() => setRc(true)} className={ctl}><Icon name="undo" size={20} />Cancel or recall</button>
+              </> : null}
               {edit && lead ? stopped ? <Button variant="tinted" className="!px-4" onClick={() => stopMatchmaking(false)}><Icon name="play_arrow" />Resume matchmaking</Button>
                 : <button onClick={() => setStopping(true)} className={ctl}><Icon name="pause_circle" size={20} />Stop matchmaking</button> : null}</div>
             {stopped && act.length ? <div className="mb-3"><Banner icon="info">Matchmaking is stopped. The games below finish and no new ones are made.</Banner></div> : null}
             {ready.length ? (
               <div className={grid}>
                 {ready.map((m, i) => {
-                  const free = cs.find((c) => c.open && !c.closing && !act.some((x) => x.court === c.n && x.status !== "ready"));
                   return (
                     <div key={m.id} className="flex min-w-0 flex-col rounded-[14px] border-[1.5px] border-border p-3">
-                      <div className="mb-1 flex min-h-11 items-center gap-2 font-semibold"><span>Next #{i + 1}</span>{needs(m)}{wider(m)}
+                      <div className="mb-1 flex min-h-11 items-center gap-2 font-semibold"><span>Next #{i + 1}</span>{m.manual ? <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-semibold text-accent">Manual</span> : null}{needs(m)}{wider(m)}
                         {edit ? <button onClick={() => discard(m)} className="ml-auto min-h-11 rounded-[var(--radius-field)] px-3 text-[13px] font-medium text-muted hover:bg-fill hover:text-ink">Discard</button> : null}</div>
                       {lineup(m)}
-                      {edit && free && !shortOf(m, P).length ? <Button variant="tinted" className="mt-2" onClick={() => call(free.n, m)}>Call to court {free.n}</Button> : null}
+                      {edit && !shortOf(m, P).length ? <Button variant="tinted" className="mt-2" disabled={!freeN.length} onClick={() => setPick({ m })}>{freeN.length ? <>Assign to court<Icon name="expand_more" size={20} /></> : "No free court"}</Button> : null}
                     </div>
                   );
                 })}
@@ -183,7 +193,19 @@ export function QueuePage() {
               </button>
             ))}
           </div>
-          {sel ? (
+          {sel && mk ? (
+            <div className="mb-2 grid gap-2 rounded-[var(--radius-field)] bg-accent-soft px-3 py-2">
+              <p className="text-[14px]">Pick 4 players. First 2 are team 1, last 2 are team 2.</p>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-[10px] bg-surface px-3 py-2 text-[14px]">
+                {[sel.slice(0, 2), sel.slice(2)].map((t, i) => <span key={i} className={`min-w-0 ${i ? "text-right" : ""}`}><small className="block text-[12px] text-muted">Team {i + 1}</small><b className="font-semibold [overflow-wrap:anywhere]">{[0, 1].map((j) => (t[j] ? pm[t[j]!]?.name : "—")).join(", ")}</b></span>).reduce((a, x, i) => (i ? [...a, <span key="vs" className="text-[12px] text-muted">vs</span>, x] : [x]), [] as React.ReactNode[])}
+              </div>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="plain" disabled={sel.length < 3} onClick={() => setSel([sel[0]!, sel[2]!, sel[1]!, ...sel.slice(3)])}><Icon name="swap_horiz" />Swap teams</Button>
+                <Button variant="plain" onClick={() => { setSel(null); setMk(false); }}>Cancel</Button>
+                <Button disabled={sel.length < 4} onClick={() => { manualMatch(sel); setSel(null); setMk(false); }}>Add match</Button>
+              </div>
+            </div>
+          ) : sel ? (
             <div className="mb-2 flex flex-wrap items-center gap-2 rounded-[var(--radius-field)] bg-accent-soft px-3 py-2">
               <p className="min-w-0 flex-1 text-[14px]">Pick who plays together. In balanced-teams mode a pair are always partners.</p>
               <Button variant="plain" onClick={() => setSel(null)}>Cancel</Button>
@@ -220,12 +242,48 @@ export function QueuePage() {
 
       {open ? <PlayerSheet p={pm[open.key] ?? open} playing={onCourt.has(open.key)} onClose={() => setOpen(null)} onLevel={() => { setLvl(pm[open.key] ?? open); setOpen(null); }} /> : null}
       {lvl ? <LevelPrefSheet p={lvl} onClose={() => setLvl(null)} /> : null}
+      {pick ? "from" in pick ? (
+        <CourtPicker title={`Move court ${pick.from} to…`} hint="Players and timer move with the game." onClose={() => setPick(null)}
+          opts={cs.filter((c) => c.open && c.n !== pick.from && (onC(c.n) || !c.closing)).sort((x, y) => +!!onC(x.n) - +!!onC(y.n)).map((c) => { const o = onC(c.n); return { n: c.n, desc: o ? who(o) : "Free", verb: o ? "Swap" : "Move", go: () => moveCourt(pick.from, c.n) }; })} />
+      ) : (
+        <CourtPicker title="Assign to court" onClose={() => setPick(null)}
+          opts={cs.filter((c) => c.open).map((c) => { const o = onC(c.n), ok = freeN.includes(c.n); return { n: c.n, desc: o ? who(o) : ok ? "Free" : "Closing", verb: ok ? "Call" : null, go: () => call(c.n, pick.m) }; })} />
+      ) : null}
       {rep ? <ReplaceSheet m={rep.m} out={rep.p} onClose={() => setRep(null)} /> : null}
       {tvOpen && tv && tenant ? <TvSettingsSheet tenant={tenant} tv={tv} onClose={() => setTvOpen(false)} /> : null}
       {cfg ? <SettingsSheet s={S} onClose={() => setCfg(false)} /> : null}
       <WinnerSheet />
+      {rc ? <RecallSheet act={act} players={P} onClose={() => setRc(false)} /> : null}
       {stopping ? <StopSheet left={act.length} done={idleN} onClose={() => setStopping(false)} /> : null}
     </div>
+  );
+}
+
+function RecallSheet({ act, players, onClose }: { act: QMatch[]; players: QPlayer[]; onClose: () => void }) {
+  const n = (k: RecallMode) => recallPlan(act, players, k);
+  const [mode, setMode] = useState<RecallMode>(() => (n("next").cancel.length ? "next" : n("called").cancel.length ? "called" : "all"));
+  const plan = n(mode), pl = (x: number, w: string) => `${x} ${w}${x === 1 ? "" : w.endsWith("ch") ? "es" : "s"}`;
+  const ready = n("next").cancel.length, called = n("called").cancel.length - ready, away = n("all").back.length;
+  const opts: [RecallMode, string, string, string?][] = [
+    ["next", "Cancel next matches", !ready ? "No matches are lined up." : `The ${pl(ready, "match")} lined up ${ready === 1 ? "is" : "are"} removed. Their ${pl(n("next").players, "player")} go back to the queue and keep their wait time.`],
+    ["called", "Cancel next and called matches", !called ? "No court is called and waiting to start." : `Also cancels ${pl(called, "court")} called but not started. ${called === 1 ? "That court becomes" : "Those courts become"} free. ${pl(n("called").players, "player")} go back to the queue.`],
+    ["all", "Recall everyone to the queue", `Cancels next and called matches, and brings the ${pl(away, "player")} on Rest or Hold back to the queue. ${pl(n("all").players, "player")} in all.`, "Use this before making matches by hand."],
+  ];
+  const off = (k: RecallMode) => k === "next" ? !ready : k === "called" ? !called : !n("all").players;
+  const verb = mode === "all" ? `Recall ${pl(plan.players, "player")}` : `Cancel ${pl(plan.cancel.length, "match")}`;
+  return (
+    <Sheet open onClose={onClose} title="Cancel or recall" footer={<><Button variant="plain" onClick={onClose}>Keep as is</Button><Button disabled={off(mode)} onClick={() => { recall(mode); onClose(); }}>{verb}</Button></>}>
+      <p className="mb-3 text-muted">Pick what to undo. Games already playing keep going in every choice.</p>
+      <div role="radiogroup" aria-label="What to undo" className="grid gap-2.5">
+        {opts.map(([k, t, d, hint]) => (
+          <button key={k} role="radio" aria-checked={mode === k} disabled={off(k)} onClick={() => setMode(k)}
+            className={`flex items-start gap-3 rounded-[14px] border-[1.5px] p-3 text-left disabled:opacity-45 ${mode === k ? "border-accent bg-accent-soft/50" : "border-border"}`}>
+            <span aria-hidden className={`mt-0.5 size-[22px] shrink-0 rounded-full ${mode === k ? "border-[7px] border-accent" : "border-2 border-[#c7cbd1]"}`} />
+            <span><b className="block font-semibold">{t}</b><span className="block text-[14px] text-muted">{d}</span>{hint ? <span className="mt-1 block text-[13px] text-muted">{hint}</span> : null}</span>
+          </button>
+        ))}
+      </div>
+    </Sheet>
   );
 }
 
@@ -241,15 +299,38 @@ function StopSheet({ left, done, onClose }: { left: number; done: number; onClos
   );
 }
 
-function CourtCard({ n, closing, m, now, edit, hasReady, blocked, cap, children }: { n: number; closing: boolean; m?: QMatch; now: number; edit: boolean; hasReady: boolean; blocked: boolean; cap: number; children: React.ReactNode }) {
-  const playing = m?.status === "playing", called = m?.status === "called", timed = playing && m.mode === "timed", left = timed ? (m.limit ?? cap) * 60000 - (now - (m.startedAt ?? now)) : 0;
-  const tone = called ? "text-warn" : !playing ? "text-muted" : !timed ? "text-accent" : left <= 0 ? "text-danger" : left <= 180000 ? "text-warn" : "text-accent";
+function CourtPicker({ title, hint, opts, onClose }: { title: string; hint?: string; opts: { n: number; desc: string; verb: string | null; go: () => void }[]; onClose: () => void }) {
+  return (
+    <Sheet open onClose={onClose} title={title}>
+      {hint ? <p className="mb-2 text-muted">{hint}</p> : null}
+      <ul className="divide-y divide-line">
+        {opts.map((o) => (
+          <li key={o.n}>
+            <button disabled={!o.verb} onClick={() => { o.go(); onClose(); }} className="flex min-h-12 w-full items-center gap-3 rounded-[var(--radius-field)] px-2 text-left hover:bg-fill disabled:opacity-50 disabled:hover:bg-transparent">
+              <span className="w-20 shrink-0 font-semibold">Court {o.n}</span>
+              <span className="num min-w-0 flex-1 truncate text-[14px] text-muted">{o.desc}</span>
+              {o.verb ? <span className="text-[14px] font-semibold text-accent">{o.verb}</span> : null}
+            </button>
+          </li>
+        ))}
+        {!opts.length ? <li className="py-4 text-muted">No other court is open.</li> : null}
+      </ul>
+    </Sheet>
+  );
+}
+
+function CourtCard({ n, closing, m, now, edit, onMove, hasReady, blocked, cap, children }: { n: number; closing: boolean; m?: QMatch; now: number; edit: boolean; onMove: () => void; hasReady: boolean; blocked: boolean; cap: number; children: React.ReactNode }) {
+  const playing = m?.status === "playing", called = m?.status === "called", limit = playing && m.mode === "timed" ? (m.limit ?? cap) : null;
+  const clk = gameClock(m?.startedAt ?? now, limit, now);
+  const tone = called ? "text-warn" : !playing ? "text-muted" : clk.tone === "late" ? "text-danger" : clk.tone === "soon" ? "text-warn" : "text-accent";
   return (
     <div className={`flex min-w-0 flex-col rounded-[14px] border-[1.5px] p-3 ${called ? "border-warn/70 bg-[color-mix(in_srgb,var(--color-warn)_5%,white)]" : playing ? "border-accent/40 bg-accent-soft/40" : "border-border"}`}>
       <div className="mb-1 flex min-h-8 items-center gap-2">
         <span className="font-semibold">Court {n}</span>
+        {edit && m ? <button aria-label={`Move or swap court ${n}`} title="Move or swap court" onClick={onMove} className="-my-1.5 grid h-11 w-9 place-items-center rounded-[10px] text-muted hover:bg-fill hover:text-ink"><Icon name="sync_alt" size={18} /></button> : null}
         {closing ? <span className="rounded-full bg-fill px-2 py-0.5 text-[12px] text-muted">Closing after this game</span> : null}
-        <span className={`num ml-auto font-semibold ${playing ? "text-[17px]" : "text-[13px]"} ${tone}`}>{playing ? (timed ? mmss(left) : mmss(now - (m.startedAt ?? now))) : called ? "Called" : "Free"}</span>
+        <span className={`num ml-auto text-right font-semibold leading-tight ${playing ? "text-[17px]" : "text-[13px]"} ${tone}`}>{playing ? mmss(clk.ms) : called ? "Called" : "Free"}
+          {limit ? <small className="block text-[12px] font-normal text-muted">{clk.over ? `${mmss(clk.over)} over` : `of ${limit} min`}</small> : null}</span>
       </div>
       {m ? <div className="flex-1">{children}</div> : <p className="m-auto py-5 text-muted">Free</p>}
       {edit ? (

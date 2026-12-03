@@ -35,10 +35,11 @@ export async function payExpense(e: Expense, amt: number, from: PayFrom, refNo: 
   if (amt > bal) throw new Error(`That's more than the balance of ${peso(bal)}.`);
   if (src === "drawer" && !shift) throw new Error("No shift open. Open a shift in Sales Record first, or pick another source.");
   const paid = e.paid + amt, st = expStatus(e.amount, paid), b = writeBatch(db);
-  b.set(doc(col(T(), "expensePayments")), { expenseId: e.id, payoutId: e.payoutId ?? null, amount: amt, source: src, accountId, accountName, label: e.reimburseTo ? `${e.description}, to ${e.reimburseTo}` : `${e.payee || e.category}, ${e.description}`, category: e.category, reimburseTo: e.reimburseTo ?? null, refNo: src === "gcash" || src === "bank" ? refNo.trim() || null : null, date, dateKey: dk(date), shiftId: src === "drawer" ? shift!.id : null, status: "active", paidBy: me(), paidByName: meName(), createdAt: serverTimestamp() });
+  b.set(doc(col(T(), "expensePayments")), { expenseId: e.id, payoutId: e.payoutId ?? null, amount: amt, source: src, accountId, accountName, label: e.reimburseTo ? `${e.description}, to ${e.reimburseTo}` : e.source === "payroll" ? `Payroll, ${e.description.replace(/^Pay /, "")}` : `${e.payee || e.category}, ${e.description}`, category: e.category, reimburseTo: e.reimburseTo ?? null, refNo: src === "gcash" || src === "bank" ? refNo.trim() || null : null, date, dateKey: dk(date), shiftId: src === "drawer" ? shift!.id : null, status: "active", paidBy: me(), paidByName: meName(), createdAt: serverTimestamp() });
   b.update(ref(T(), "expenses", e.id), { paid, status: st, updatedAt: serverTimestamp() });
   if (e.payoutId) b.set(ref(T(), "coachEarnings", e.payoutId), { paid, updatedAt: serverTimestamp() }, { merge: true }); // the coach sees what was paid
-  audit(b, `expense payment ${peso(amt)} from ${accountName ?? PAY_SOURCES[src]}: ${e.payee || e.category} (${st === "paid" ? "fully paid" : `${peso(e.amount - paid)} left`})`, null, "money", "expense", e.id);
+  // Payroll amounts stay out of the audit log (admins can read it; pay is confidential).
+  audit(b, e.source === "payroll" ? `payroll payment from ${accountName ?? PAY_SOURCES[src]} (${st === "paid" ? "fully paid" : "part paid"})` : `expense payment ${peso(amt)} from ${accountName ?? PAY_SOURCES[src]}: ${e.payee || e.category} (${st === "paid" ? "fully paid" : `${peso(e.amount - paid)} left`})`, null, "money", "expense", e.id);
   await b.commit();
 }
 export async function reversePay(e: Expense, p: ExpPay, reason: string) {
@@ -46,7 +47,7 @@ export async function reversePay(e: Expense, p: ExpPay, reason: string) {
   b.update(ref(T(), "expensePayments", p.id), { status: "reversed", reversedAt: serverTimestamp(), reversedBy: me(), reverseReason: reason });
   b.update(ref(T(), "expenses", e.id), { paid, status: st, updatedAt: serverTimestamp() });
   if (e.payoutId) b.set(ref(T(), "coachEarnings", e.payoutId), { paid, updatedAt: serverTimestamp() }, { merge: true });
-  audit(b, `expense payment reversed ${peso(p.amount)}: ${e.payee || e.category}`, reason, "money", "expense", e.id);
+  audit(b, e.source === "payroll" ? "payroll payment reversed" : `expense payment reversed ${peso(p.amount)}: ${e.payee || e.category}`, reason, "money", "expense", e.id);
   await b.commit();
 }
 export async function saveRecurring(r: Recurring | null, v: { payee: string; category: string; description: string; amount: number; dueDay: number; active: boolean }) {

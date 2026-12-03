@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { access, coachAccess, coachPerm, COACH_KEYS, perm, TAB_MODULE, POS_TABS, ADMIN_TABS, POS_MODULES, AN_MODULES, anViews } from "./permissions";
+import { SETTINGS_TABS, access, coachAccess, coachPerm, COACH_KEYS, perm, TAB_MODULE, POS_TABS, ADMIN_TABS, POS_MODULES, AN_MODULES, anViews } from "./permissions";
+import type { TabKey } from "./permissions";
 import type { LicenseMirror } from "./licensing";
 
 const NOW = Date.UTC(2026, 10, 23);
@@ -104,5 +105,18 @@ describe("coach permissions (split)", () => {
     expect(access("a_coach", "stacker", undefined, L, NOW)).toBe("hide");
     expect(access("a_coach", "cashier", { cashier: { a_coach_avail: "view", a_coach_req: "hide" } }, L, NOW)).toBe("view");
     expect(coachAccess("a_coach_avail", "cashier", undefined, null, NOW)).toBe("hide");
+  });
+});
+
+describe("payroll", () => {
+  it("payroll tabs: owner/superadmin edit, others hide, licensed by payroll", () => {
+    for (const k of ["a_pay", "a_payset"]) {
+      expect(TAB_MODULE[k as TabKey]).toBe("payroll");
+      expect(perm(undefined, "owner", k)).toBe("edit");
+      expect(perm(undefined, "superadmin", k)).toBe("edit");
+      for (const r of ["admin", "cashier", "stacker", "coach"]) expect(perm(undefined, r, k)).toBe("hide");
+    }
+    expect(SETTINGS_TABS).toContain("a_payset");
+    expect(POS_MODULES.map((m) => m[0])).toContain("payroll");
   });
 });

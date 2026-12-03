@@ -119,6 +119,7 @@ App ─────►│ Auth (username/email logins, custom claims)          �
 | `ownerAnalytics` | Business Owner analytics | Profit, costs, goals, court use |
 | `investor` | Investors | Investor module and the Investors analytics tab |
 | `growth` | Growth analytics | Customers, pricing, growth findings |
+| `payroll` | Payroll | Hours, overtime, holiday pay, runs and payslips |
 
 ## 5. Features
 
@@ -139,6 +140,9 @@ App ─────►│ Auth (username/email logins, custom claims)          �
 | Dec 1 | Sign-up page (`/join`); coaches availability, coach login, requests, coach picker |
 | Dec 2 | User manual (`docs/manual/`, web at `/cms/manual`, "?" help link on every tab); demo `?superadmin` |
 | Dec 2 | Coaching packages with coach fee, venue charge, coach Home, split Coaches permissions; staff shift Schedule (roster) with day timeline; coach Android app with push; superadmin can delete turned-off staff logins |
+| Dec 3 | Payroll: hours, OT, holiday pay, runs and payslips; staff designation |
+| Dec 3 | Queuing: move or swap a game between courts, assign a next match to a chosen free court, game timers count up |
+| Dec 3 | Queuing while matchmaking is stopped: Cancel or recall (next, called, or everyone incl. Rest/Hold) and Make a match (staff pick 4 players) |
 
 ### Point of Sale, Orders, Shifts (`core`)
 Menu with categories, modifier groups and options, packages (bundles), price change protected by the daily PIN (`priceLog`), cash and GCash/Maya with reference, receipt, orders with void, cash-drawer shifts with Z-report. Staff need an open shift to sell.
@@ -150,7 +154,7 @@ Menu with categories, modifier groups and options, packages (bundles), price cha
 
 ### Open Play, Queuing, TV display
 - **Open Play:** sessions come from the venue's Reclub club link (Settings › Open Play) through the Worker. Records payments, free passes, credit, settle later, and check-in with level.
-- **Queuing:** the V1 matchmaking engine (`packages/shared/src/queue/`). One device is set as "This device runs the queue" and publishes the display.
+- **Queuing:** the V1 matchmaking engine (`packages/shared/src/queue/`). One device is set as "This device runs the queue" and publishes the display. A game can move to a free court or swap courts with another game (icon next to the court name); players and timer go with it, and a closing court left empty closes. Next matches are assigned to a free court the staff picks. Game timers count up; timed games show "of N min", turn amber 3 minutes before and red past the limit (staff and TV). While matchmaking is stopped, **Cancel or recall** cancels lined-up matches (or also called ones; or also brings Rest/Hold players back), with games playing left alone, and **Make a match** lets staff pick 4 players (first 2 = team 1) as a `manual: true` match first in line. Manual matches skip level and team-mode checks, so resuming matchmaking keeps them.
 - **TV display:** `/{venue}/display`, no sign-in.
 - **Open Play analytics:** a per-session report (fair play, level match, courts and hours, retention) plus date-range trends and suggestions backed by numbers. End session auto-checks-out players and shows a short summary. Reports are computed when opened, from events stored on `queueMatches`, `queuePlayers`, `openPlayActive`, `openPlayPaid`.
 
@@ -170,6 +174,15 @@ Menu with categories, modifier groups and options, packages (bundles), price cha
 
 ### Staff Schedule (roster) (`core`, tab `sched`)
 Managers assign shifts (half-hour steps within operating hours, stored as minutes since midnight) with optional per-venue **duty roles** (colored labels, not permissions). Repeat on weekdays for up to 12 weeks (200 shifts per save), linked by `groupId` and editable as this shift / this and following / whole group. Overlaps warn but never block. Week, month and day-timeline views (overlap lanes, coverage strip). Everyone can view; coaches don't see the tab. Collection `roster` (not `shifts`, which is the cash drawer).
+
+### Payroll (`payroll`)
+- **Hours** (tab `a_pay`): per person and pay period (semi-monthly or weekly), as time entries (`manual`, or copied from the staff Schedule with "Copy from schedule", which skips shifts already copied). Entries have a break; edits keep a history with a reason. Staff and coaches without a login are both paid from here.
+- **Pay rules** (settings tab `a_payset`): hourly rate and rest days per person, with multipliers for rest day, special and regular holidays, overtime after 8 paid hours, and night shift (10 PM to 6 AM). Defaults are the DOLE rates; the PH holiday list for 2026 and 2027 is built in and editable. Rates are copied into each run line, so later changes never rewrite old payslips.
+- **Runs:** a period has one draft run (adjustments such as a cash advance are typed per person), then **Finalize**: it locks the entries (`runId`), writes the lines, and creates one unpaid expense per person with net pay above zero (category Payroll, `source: "payroll"`) to pay from Expenses. No expenses are made when the Expenses module is off or the user isn't admin, owner or superadmin; the hours still lock. Payroll expenses can't be voided from Expenses ("Void it from Payroll."). **Void** (with a reason, needs Expenses access) frees the entries and voids the expenses; it is refused once any pay is paid out. Entries in a final run can't be edited.
+- **Who sees pay:** payroll expenses are visible to anyone who can open Expenses (admins have it hidden by default), and their payments show in the ledger as "Payroll, <period>" without the person's name. The audit log records who changed a rate or finalized a period, never the amounts.
+- **Payslips:** printable per person from a final run. Staff get a **designation** (job title, Staff page) that shows on the payslip.
+- **Permissions:** `a_pay` (hours, runs, payslips) and `a_payset` (rates, multipliers, holidays), both under module `payroll`; owners and superadmins by default, other roles hidden until the owner grants them in Permissions. Rules gate writes by license.
+- **Manual steps:** deploy the rules and the Worker (§7), and add module `payroll` in the Licensing Console for each client that buys it.
 
 ### Inventory, Expenses, Ledger
 - **Inventory:** stock, restocks, suppliers, adjustments, stock history (`stockMovements`, needs its index).
@@ -196,7 +209,8 @@ Everything lives under `companies/{tenant}/`:
 | Area | Collections / docs |
 |---|---|
 | License and settings | `license/current`, `settings/main`, `settings/public` (public-readable: schedule, booking page, join toggle), `secrets`, `counters`, `daily` |
-| Staff | `staff/{uid}`, `auditLog`, `roster`, `dutyRoles`, `usage` |
+| Payroll | `payroll/settings`, `payRates/{personId}`, `timeEntries`, `payrollRuns` |
+| Staff | `staff/{uid}` (optional `designation`), `auditLog`, `roster`, `dutyRoles`, `usage` |
 | Sales | `orders`, `shifts`, `settlements`, `priceLog`, `products`, `categories`, `modifierGroups` |
 | Customers | `customers`, `memberships`, `membershipPlans`, `duesPayments`, `vouchers`, `voucherUses` |
 | Open Play and queue | `openPlayActive`, `openPlayPaid`, `openPlayManual`, `queuePlayers`, `queueMatches`, `queueLogs`, `public` (display feed) |

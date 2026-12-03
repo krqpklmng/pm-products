@@ -1,5 +1,5 @@
 import { arrayUnion, doc, increment, serverTimestamp, Timestamp, writeBatch, type WriteBatch } from "firebase/firestore";
-import { autoOut, ctxOf, DEFAULT_QS, dateKey, displayState, leaderboard, endGameCounts, isDone, matchShort, opKey, pairKey, planTick, rankReplacements, roster, waitMin, type QMatch, type QPlayer, type QSettings, type Replacement } from "@pm/shared";
+import { autoOut, courtMove, ctxOf, manualTier, recallPlan, type RecallMode, DEFAULT_QS, dateKey, displayState, leaderboard, endGameCounts, isDone, matchShort, opKey, pairKey, planTick, rankReplacements, roster, waitMin, type QMatch, type QPlayer, type QSettings, type Replacement } from "@pm/shared";
 import { toast } from "@pm/ui";
 import { auth, db } from "@/firebase/init";
 import { col, ref, useLive } from "./live";
@@ -82,6 +82,22 @@ export function call(n: number, match?: QMatch) {
   const b = writeBatch(db); b.update(ref(T(), "queueMatches", m.id), { status: "called", court: n, calledAt: Date.now() }); qLog(b, `Called to court ${n}: ${names(m)}`); send(b, "Call");
   toast(`Called to court ${n}`, "ok", () => { const u = writeBatch(db); u.update(ref(T(), "queueMatches", m.id), { status: "ready", court: null, calledAt: null, noAuto: true }); send(u, "Undo"); });
 }
+/** Move the game on court `from` to court `to`, or swap if `to` has a game. Players and timers go with it. */
+export function moveCourt(from: number, to: number, isUndo = false) {
+  if (!guard()) return;
+  const cs = courtsOf(), up = courtMove(liveMatches(), from, to), dest = cs.find((c) => c.n === to);
+  if (!dest?.open) return toast(`Court ${to} isn't open.`, "error");
+  if (!up.length) return toast(`Court ${from} has no game.`, "error");
+  const b = writeBatch(db), a = useOP.getState().active!;
+  up.forEach((u) => b.update(ref(T(), "queueMatches", u.id), { court: u.court }));
+  // A closing court left empty by a move closes now; it would otherwise wait for a game that never ends there.
+  const shut = up.length === 1 && cs.find((c) => c.n === from)?.closing;
+  if (shut) b.set(ref(T(), "openPlayActive", a.id), { courts: { [from]: { open: false, closing: false } }, courtLog: arrayUnion({ at: Date.now(), open: cs.filter((c) => c.open).length - 1 }) }, { merge: true });
+  const msg = up.length === 2 ? `Swapped court ${from} and court ${to}` : `Moved court ${from} to court ${to}`;
+  qLog(b, msg); send(b, "Move court");
+  toast(msg, "ok", shut || isUndo ? undefined : () => moveCourt(to, from, true));
+}
+
 export function start(m: QMatch) {
   if (!guard()) return;
   if (shortOf(m).length) return toast("Replace the missing player first.", "error");
@@ -166,6 +182,36 @@ export function stopMatchmaking(on: boolean) {
   qLog(b, on ? "Matchmaking stopped" : "Matchmaking resumed"); send(b, "Matchmaking");
 }
 export const doneNow = (p: QPlayer) => !!stoppedAt() && isDone(p, liveMatches());
+
+/** Fields that bring a Rest or Hold player back to the queue (same as their "Back in queue" button). */
+const backFields = (p: QPlayer, now: number) => ({ ...(p.status === "rest" ? { status: "available", waitSince: now } : { status: "available", holdUntil: 0 }), ...qEv("back", now) });
+
+/** Stopped matchmaking: cancel lined-up (and called) matches; "all" also brings Rest/Hold back. Undo restores the matches. */
+export function recall(mode: RecallMode) {
+  if (!guard()) return;
+  const now = Date.now(), P = players(now), L = liveMatches(), r = recallPlan(L, P, mode), was = L.filter((m) => r.cancel.includes(m.id));
+  if (!r.cancel.length && !r.back.length) return;
+  const b = writeBatch(db);
+  r.cancel.forEach((id) => b.update(ref(T(), "queueMatches", id), { status: "cancelled", endedAt: now }));
+  P.filter((p) => r.back.includes(p.key)).forEach((p) => qSet(b, p.key, backFields(p, now)));
+  const msg = mode === "all" ? `Recalled ${r.players} players` : `${r.cancel.length} match${r.cancel.length === 1 ? "" : "es"} cancelled`;
+  qLog(b, msg); send(b, "Cancel or recall");
+  // Called matches come back as lined up, so no court is taken twice; Rest/Hold players stay in the queue.
+  toast(msg, "ok", was.length ? () => { const u = writeBatch(db); was.forEach((m) => u.update(ref(T(), "queueMatches", m.id), { status: "ready", court: null, calledAt: null, endedAt: null, noAuto: m.status === "called" ? true : !!m.noAuto })); send(u, "Undo"); } : undefined);
+}
+
+/** Staff-picked match of 4 (first 2 = team 1), first in line. Rest/Hold players go back in the queue. */
+export function manualMatch(keys: string[]) {
+  if (!guard() || keys.length !== 4) return;
+  const now = Date.now(), P = players(now), ps = keys.map((k) => P.find((p) => p.key === k)), busy = new Set(liveMatches().flatMap((m) => [...m.team1, ...m.team2]));
+  if (ps.some((p) => !p || p.status === "left" || busy.has(p.key))) return toast("A picked player is already in a match or left.", "error");
+  const b = writeBatch(db), t = T(), m = doc(col(t, "queueMatches")), tier = manualTier(ps as QPlayer[]);
+  ps.forEach((p) => { if (p!.status !== "available") qSet(b, p!.key, backFields(p!, now)); });
+  // formedAt far in the past puts manual matches ahead of every auto match, in the order they were made.
+  b.set(m, { dateKey: dateKey(), sessionId: useOP.getState().active!.id, status: "ready", court: null, team1: keys.slice(0, 2), team2: keys.slice(2), tier, noTeams: false, manual: true, relaxed: tier === 2, formedAt: now - 1e12, calledAt: null, startedAt: null, endedAt: null });
+  qLog(b, `Match made by hand: ${names({ team1: keys.slice(0, 2), team2: keys.slice(2), noTeams: false }, P)}`); send(b, "Make a match");
+  toast("Match added as Next #1", "ok", () => { const u = writeBatch(db); u.update(m, { status: "cancelled", endedAt: Date.now() }); send(u, "Undo"); });
+}
 
 export type QAction = "rest" | "hold" | "left" | "back";
 export function setStatus(key: string, st: QAction) {

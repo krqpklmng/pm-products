@@ -18,6 +18,8 @@ export const PREF_GAP = { same: 0, near: 1, any: 3 } as const;
 export interface QMatch { id: string; status: "ready" | "called" | "playing" | "done" | "cancelled"; team1: string[]; team2: string[]; tier: number; noTeams?: boolean; court: number | null; formedAt: number; calledAt?: number | null; startedAt?: number | null; endedAt?: number | null; mode?: string; limit?: number; sessionId?: string; noAuto?: boolean;
   /** Level ranks and grouped pairs when the game started, for reports. */
   lv?: Record<string, number>; grp?: string[];
+  /** Made by staff picking 4 players: kept in line on resume even if levels or team mode don't fit. */
+  manual?: boolean;
   /** Keys of the players who won, when Record results is on. Null or missing: no result. */
   won?: string[] | null }
 
@@ -148,7 +150,7 @@ export function planTick(i: { players: QPlayer[]; matches: QMatch[]; settings: Q
   const hold = new Set(i.stopped ? active.filter((m) => m.status === "ready" && matchShort(m, players, active).length).map((m) => m.id) : []);
   if (!i.stopped) for (const m of active.filter((x) => x.status === "ready")) {
     const ps = [...m.team1, ...m.team2].map((k) => pm[k]);
-    if (ps.some((p) => !p || p.status !== "available" || !p.lv || onCourt.has(p.key)) || (m.tier === 1 ? !isValid(ps as QPlayer[], now, S) : !isLoose(ps as QPlayer[])) || !!m.noTeams !== (S.TEAM_MODE === "next4")) cancel.push(m.id);
+    if (ps.some((p) => !p || p.status !== "available" || onCourt.has(p.key)) || (!m.manual && (ps.some((p) => !p!.lv) || (m.tier === 1 ? !isValid(ps as QPlayer[], now, S) : !isLoose(ps as QPlayer[])) || !!m.noTeams !== (S.TEAM_MODE === "next4")))) cancel.push(m.id);
   }
   const live = active.filter((m) => !cancel.includes(m.id));
   const used = new Set(live.flatMap((m) => [...m.team1, ...m.team2]));

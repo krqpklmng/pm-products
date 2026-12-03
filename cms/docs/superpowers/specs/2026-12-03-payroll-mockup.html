@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payroll mockups</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0">
+<style>
+:root{--accent:#15803d;--accent-soft:#eaf6ee;--fill:#f2f3f5;--ink:#111827;--muted:#6b7280;--line:rgb(17 24 39/.07);--border:rgb(17 24 39/.1);--danger:#dc2626;--warn:#b45309;--warn-soft:#fdf3e4;--r-field:12px;--r-btn:14px;--r-card:16px}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:15px/1.45 Inter,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#e9ebee;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ms{font-family:"Material Symbols Rounded";font-size:20px;line-height:1;display:inline-block;width:1em;overflow:hidden;white-space:nowrap;font-feature-settings:"liga";vertical-align:middle}
+.muted{color:var(--muted)}.num{font-variant-numeric:tabular-nums}.r{text-align:right}.b{font-weight:600}
+.bar{background:#111827;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:sticky;top:0;z-index:5}
+.bar b{font-size:14px;margin-right:10px}
+.bar button{min-height:36px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:500;color:#e5e7eb}
+.bar button[aria-pressed=true]{background:#fff;color:#111827;font-weight:600}
+.stage{padding:24px 16px;display:flex;justify-content:center;gap:36px;align-items:flex-start;flex-wrap:wrap}
+.note{max-width:300px;font-size:14px;color:#374151}.note h2{font-size:17px;margin-bottom:8px}.note p{margin-bottom:10px}.note li{margin:0 0 8px 18px;list-style:disc}
+.screen{display:none}.screen.on{display:contents}
+.win{width:980px;max-width:100%;background:#fff;border-radius:18px;box-shadow:0 10px 40px rgb(0 0 0/.15);overflow:hidden}
+.win-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.win-h h1{font-size:20px;letter-spacing:-.01em;margin-right:auto}
+.sub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line)}
+.btn{min-height:44px;padding:0 14px;border-radius:var(--r-btn);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.sm{min-height:36px;font-size:13px;padding:0 12px}
+.btn.pri{background:var(--accent);color:#fff}.btn.tin{background:var(--accent-soft);color:var(--accent)}.btn.pl{background:var(--fill)}.btn.dan{background:#fdecec;color:var(--danger)}
+.seg{display:inline-flex;background:var(--fill);border-radius:12px;padding:3px}
+.seg button{min-height:38px;padding:0 14px;border-radius:9px;font-size:14px;font-weight:500}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.12);font-weight:600}
+.per{display:inline-flex;align-items:center;gap:4px}.per .ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center}.per .ib:hover{background:var(--fill)}
+.per b{font-size:15px;min-width:150px;text-align:center}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--fill);color:#374151;white-space:nowrap}
+.chip.g{background:var(--accent-soft);color:var(--accent)}.chip.w{background:var(--warn-soft);color:var(--warn)}.chip.v{background:#f1ebfd;color:#6d28d9}.chip.bl{background:#e8f0fe;color:#1d4ed8}.chip.red{background:#fdecec;color:var(--danger)}
+.chip .ms{font-size:14px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click:hover td{background:#fafafa;cursor:pointer}
+tfoot td{font-weight:700;border-bottom:0}
+.who b{display:block}.who span{font-size:13px;color:var(--muted)}
+.banner{display:flex;gap:10px;align-items:flex-start;margin:14px 18px 0;padding:12px 14px;border-radius:14px;background:var(--warn-soft);color:#7c2d12;font-size:14px}
+.banner.info{background:#f5f6f7;color:#374151}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 18px}
+.card{border:1px solid var(--border);border-radius:var(--r-card);padding:12px 14px}.card span{font-size:13px;color:var(--muted)}.card b{display:block;font-size:20px;margin-top:2px}
+.pad{padding:0 18px 18px}
+.sheet{width:440px;max-width:100%;background:#fff;border-radius:18px;box-shadow:0 10px 40px rgb(0 0 0/.18);overflow:hidden}
+.sheet-h{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}.sheet-h h2{font-size:17px;margin-right:auto}
+.sheet-b{padding:16px 18px;display:grid;gap:14px}
+.sheet-f{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+label.f{display:grid;gap:6px;font-size:13px;font-weight:600}
+.inp{min-height:44px;border:1px solid var(--border);border-radius:var(--r-field);padding:0 12px;display:flex;align-items:center;font-weight:400;font-size:15px;background:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.calc{background:#f7f8f9;border-radius:12px;padding:10px 12px;font-size:13px;display:grid;gap:4px}
+.calc div{display:flex;justify-content:space-between}
+.sec{padding:16px 18px;border-bottom:1px solid var(--line)}.sec h2{font-size:16px;margin-bottom:4px}.sec>p{font-size:14px;color:var(--muted);margin-bottom:12px}
+.mult td{padding:8px 12px}.mult .inp{min-height:40px;width:90px;justify-content:flex-end}
+.slip{width:560px;max-width:100%;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgb(0 0 0/.15);padding:28px 32px;font-size:13px}
+.slip h1{font-size:18px}.slip .hd{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:12px}
+.slip table td,.slip table th{padding:6px 4px;font-size:13px}
+.slip .tot td{border-top:2px solid var(--ink);font-size:15px;font-weight:700;border-bottom:0}
+.phone{width:375px;background:#fff;border-radius:28px;box-shadow:0 10px 40px rgb(0 0 0/.18);overflow:hidden;border:8px solid #111827}
+.phone .win-h h1{font-size:18px}
+.li{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}.li .who{margin-right:auto}
+.toggle{width:44px;height:26px;border-radius:999px;background:var(--accent);position:relative;flex:none}.toggle::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+.toggle.off{background:#d1d5db}.toggle.off::after{right:auto;left:3px}
+.dense th{padding:8px 10px;position:sticky;top:0;background:#fff}
+.dense td{padding:0 10px;height:44px;font-size:14px;white-space:nowrap}
+.dense .z{color:#9ca3af}.dense tr.we td{background:#fafafa}
+.dense tr.off td{height:32px;color:#9ca3af;font-size:13px;background:#fcfcfd}
+.dense tfoot td{height:44px}
+.tag{font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px}.tag.v{background:#f1ebfd;color:#6d28d9}
+.src{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font-size:11px;font-weight:700;vertical-align:middle}
+.src.s{background:#e8f0fe;color:#1d4ed8}.src.m{background:var(--fill);color:#374151}.src.e{background:var(--warn-soft);color:var(--warn)}
+.add{width:32px;height:32px;border-radius:8px;color:var(--accent);font-weight:700}.add:hover{background:var(--accent-soft)}
+.cell{display:inline-flex;align-items:center;min-height:34px;padding:0 8px;border:1.5px solid var(--accent);border-radius:8px;background:#fff}
+tr.editing td,tr.editing-r td{background:var(--accent-soft)}tr.editing-r td{height:52px}
+@media (max-width:700px){.cards{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="bar" role="tablist">
+  <b>Payroll mockups</b>
+  <button aria-pressed="true" data-s="a">A · Hours</button>
+  <button aria-pressed="false" data-s="b">B · Person's hours</button>
+  <button aria-pressed="false" data-s="c">C · Run &amp; finalize</button>
+  <button aria-pressed="false" data-s="d">D · Payslip</button>
+  <button aria-pressed="false" data-s="e">E · Settings › Payroll</button>
+  <button aria-pressed="false" data-s="f">F · Phone</button>
+  <button aria-pressed="false" data-s="g">G · Settings › Staff</button>
+</div>
+
+<!-- A: Hours overview -->
+<div class="stage"><div class="screen on" id="a">
+  <div class="win">
+    <div class="win-h"><h1>Payroll</h1>
+      <div class="seg"><button aria-pressed="true">Hours</button><button aria-pressed="false">Runs</button></div>
+    </div>
+    <div class="sub">
+      <div class="per"><button class="ib" aria-label="Previous period"><span class="ms">chevron_left</span></button><b>Nov 16 – 30, 2026</b><button class="ib" aria-label="Next period"><span class="ms">chevron_right</span></button></div>
+      <span class="chip v"><span class="ms">event</span>1 holiday · Nov 30</span>
+      <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn pl"><span class="ms">content_copy</span>Copy from schedule</button>
+        <button class="btn tin"><span class="ms">add</span>Add hours</button>
+        <button class="btn pri">Review payroll</button>
+      </span>
+    </div>
+    <div class="banner"><span class="ms">error</span><div><b>3 things to check</b> before you finalize. Lea was on the schedule Nov 25 with no hours. Jun has 15h 10m on Nov 22. One entry was edited after copying.</div></div>
+    <div class="cards">
+      <div class="card"><span>People</span><b class="num">4</b></div>
+      <div class="card"><span>Hours</span><b class="num">288h 20m</b></div>
+      <div class="card"><span>Overtime</span><b class="num">8h 40m</b></div>
+      <div class="card"><span>Estimated pay</span><b class="num">₱23,706.21</b></div>
+    </div>
+    <div class="pad"><table>
+      <thead><tr><th>Person</th><th class="r">Regular</th><th class="r">OT</th><th class="r">Holiday / rest day</th><th class="r">Night</th><th class="r">Est. pay</th><th></th></tr></thead>
+      <tbody>
+        <tr class="click"><td class="who"><b>Ana Reyes</b><span>Front desk · ₱80/h</span></td><td class="r num">87h 40m</td><td class="r num">1h 30m</td><td class="r num">12h</td><td class="r num">1h 30m</td><td class="r num b">₱8,874.33</td><td><span class="chip w"><span class="ms">edit</span>1 edited</span></td></tr>
+        <tr class="click"><td class="who"><b>Jun Bautista</b><span>Front desk lead · ₱75/h</span></td><td class="r num">88h</td><td class="r num">7h 10m</td><td class="r num">8h</td><td class="r num">—</td><td class="r num b">₱8,471.88</td><td><span class="chip w"><span class="ms">schedule</span>15h day</span></td></tr>
+        <tr class="click"><td class="who"><b>Lea Santos</b><span>Court marshal · ₱70/h</span></td><td class="r num">60h</td><td class="r num">—</td><td class="r num">—</td><td class="r num">—</td><td class="r num b">₱4,200.00</td><td><span class="chip w"><span class="ms">event_busy</span>No hours Nov 25</span></td></tr>
+        <tr class="click"><td class="who"><b>Coach Migs</b><span>Queue marshal · ₱90/h</span></td><td class="r num">24h</td><td class="r num">—</td><td class="r num">—</td><td class="r num">—</td><td class="r num b">₱2,160.00</td><td></td></tr>
+      </tbody>
+      <tfoot><tr><td>Total</td><td class="r num">259h 40m</td><td class="r num">8h 40m</td><td class="r num">20h</td><td class="r num">1h 30m</td><td class="r num">₱23,706.21</td><td></td></tr></tfoot>
+    </table>
+    <p class="muted" style="font-size:13px;margin-top:10px">Estimated pay only. Coaching fees are paid in Coaches › Payouts.</p></div>
+  </div>
+  <div class="note"><h2>A. Hours for a pay period</h2>
+    <p>Opens on the latest period. Semi-monthly here; weekly is a setting.</p>
+    <ul><li><b>Copy from schedule</b> creates entries from the Staff Schedule. It skips ones already copied.</li>
+    <li>The system splits hours into regular, OT, holiday/rest day and night from the times, holidays and rest days.</li>
+    <li>Checks warn but never block.</li>
+    <li>Tap a person to see their days (B).</li></ul>
+    <p class="muted">Seen only by roles with Payroll permission: owner and superadmin by default.</p></div>
+</div>
+
+<!-- B: Person's hours + edit sheet -->
+<div class="screen" id="b">
+  <div class="win">
+    <div class="win-h"><button class="btn pl sm" aria-label="Back"><span class="ms">arrow_back</span></button><h1>Ana Reyes</h1><span class="muted" style="font-size:14px">Nov 16 – 30 · ₱80/h · rest day Thu</span><button class="btn tin sm"><span class="ms">add</span>Add hours</button></div>
+    <div class="pad" style="padding-top:6px;overflow-x:auto"><table class="dense num">
+      <thead><tr><th>Date</th><th>In</th><th>Out</th><th class="r">Break</th><th class="r">Hours</th><th class="r">OT</th><th class="r">Night</th><th>Day</th><th class="r">Pay</th><th aria-label="Source"></th></tr></thead>
+      <tbody>
+        <tr><td>Mon 16</td><td>2:00 PM</td><td>10:00 PM</td><td class="r z">–</td><td class="r">8:00</td><td class="r z">–</td><td class="r z">–</td><td class="z">Ordinary</td><td class="r">640.00</td><td><i class="src s" title="From schedule">S</i></td></tr>
+        <tr><td>Tue 17</td><td>2:00 PM</td><td>11:30 PM</td><td class="r z">–</td><td class="r">9:30</td><td class="r">1:30</td><td class="r">1:30</td><td class="z">Ordinary</td><td class="r">805.00</td><td><i class="src s">S</i></td></tr>
+        <tr><td>Wed 18</td><td>2:00 PM</td><td>10:00 PM</td><td class="r z">–</td><td class="r">8:00</td><td class="r z">–</td><td class="r z">–</td><td class="z">Ordinary</td><td class="r">640.00</td><td><i class="src s">S</i></td></tr>
+        <tr class="off"><td>Thu 19</td><td colspan="7">Rest day</td><td></td><td><button class="add" aria-label="Add hours Nov 19">+</button></td></tr>
+        <tr><td>Fri 20</td><td>2:00 PM</td><td>10:00 PM</td><td class="r z">–</td><td class="r">8:00</td><td class="r z">–</td><td class="r z">–</td><td class="z">Ordinary</td><td class="r">640.00</td><td><i class="src s">S</i></td></tr>
+        <tr class="we"><td>Sat 21</td><td>8:00 AM</td><td>5:00 PM</td><td class="r">1:00</td><td class="r">8:00</td><td class="r z">–</td><td class="r z">–</td><td class="z">Ordinary</td><td class="r">640.00</td><td><i class="src s">S</i></td></tr>
+        <tr class="we"><td>Sun 22</td><td>8:00 AM</td><td>5:00 PM</td><td class="r">1:00</td><td class="r">8:00</td><td class="r z">–</td><td class="r z">–</td><td class="z">Ordinary</td><td class="r">640.00</td><td><i class="src s">S</i></td></tr>
+        <tr><td>Mon 23</td><td>2:00 PM</td><td>10:00 PM</td><td class="r z">–</td><td class="r">8:00</td><td class="r z">–</td><td class="r z">–</td><td class="z">Ordinary</td><td class="r">640.00</td><td><i class="src s">S</i></td></tr>
+        <tr><td>Tue 24</td><td>2:00 PM</td><td>10:00 PM</td><td class="r z">–</td><td class="r">8:00</td><td class="r z">–</td><td class="r z">–</td><td class="z">Ordinary</td><td class="r">640.00</td><td><i class="src s">S</i></td></tr>
+        <tr class="off"><td>Wed 25</td><td colspan="7">Off</td><td></td><td><button class="add" aria-label="Add hours Nov 25">+</button></td></tr>
+        <tr><td>Thu 26</td><td>2:00 PM</td><td>6:00 PM</td><td class="r z">–</td><td class="r">4:00</td><td class="r z">–</td><td class="r z">–</td><td><span class="tag v">Rest ×1.30</span></td><td class="r">416.00</td><td><i class="src m" title="Added by hand">M</i></td></tr>
+        <tr class="editing"><td>Fri 27</td><td><span class="cell">2:20 PM</span></td><td><span class="cell">10:00 PM</span></td><td class="r"><span class="cell r">0</span></td><td class="r">7:40</td><td class="r z">–</td><td class="r z">–</td><td class="z">Ordinary</td><td class="r">613.33</td><td><i class="src e" title="Edited">✎</i></td></tr>
+        <tr class="editing-r"><td></td><td colspan="9"><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted" style="font-size:13px">Was 2:00 PM – 10:00 PM.</span><span class="cell" style="flex:1;min-width:180px">Reason: Came in late</span><button class="btn pl sm">Cancel</button><button class="btn pri sm">Save</button></span></td></tr>
+        <tr class="we"><td>Sat 28</td><td>8:00 AM</td><td>5:00 PM</td><td class="r">1:00</td><td class="r">8:00</td><td class="r z">–</td><td class="r z">–</td><td class="z">Ordinary</td><td class="r">640.00</td><td><i class="src s">S</i></td></tr>
+        <tr class="we"><td>Sun 29</td><td>8:00 AM</td><td>5:00 PM</td><td class="r">1:00</td><td class="r">8:00</td><td class="r z">–</td><td class="r z">–</td><td class="z">Ordinary</td><td class="r">640.00</td><td><i class="src s">S</i></td></tr>
+        <tr><td>Mon 30</td><td>2:00 PM</td><td>10:00 PM</td><td class="r z">–</td><td class="r">8:00</td><td class="r z">–</td><td class="r z">–</td><td><span class="tag v">Reg. holiday ×2.00</span></td><td class="r">1,280.00</td><td><i class="src s">S</i></td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="4">Total · 13 days</td><td class="r">101:10</td><td class="r">1:30</td><td class="r">1:30</td><td></td><td class="r">₱8,874.33</td><td></td></tr></tfoot>
+    </table>
+    <p class="muted" style="font-size:12px;margin-top:8px;display:flex;gap:14px;flex-wrap:wrap"><span><i class="src s">S</i> From schedule</span><span><i class="src m">M</i> Added by hand</span><span><i class="src e">✎</i> Edited</span><span>Hours as h:mm</span></p></div>
+  </div>
+  <div class="note"><h2>B. One person's days (compact)</h2>
+    <ul><li>One line per day for the whole period, like a timesheet. Days off show as a thin line with +.</li>
+    <li>Tap In, Out or Break to edit right in the row. Saving asks for a reason, and the old times go to the audit log.</li>
+    <li>Split shift: + on a row adds a second line for that day.</li>
+    <li>"Day" only stands out when it isn't an ordinary day.</li>
+    <li>Delete: clear In and Out, or long-press the row.</li></ul></div>
+</div>
+
+<!-- C: Run review -->
+<div class="screen" id="c">
+  <div class="win">
+    <div class="win-h"><button class="btn pl sm" aria-label="Back"><span class="ms">arrow_back</span></button><h1>Payroll · Nov 16 – 30</h1><span class="chip">Draft</span></div>
+    <div class="banner info"><span class="ms">info</span><div>Drafts update when hours change. Finalizing locks the hours and adds one Payroll expense per person, which you pay in Expenses.</div></div>
+    <div class="pad" style="padding-top:12px"><table>
+      <thead><tr><th>Person</th><th class="r">Hours pay</th><th>Adjustments</th><th class="r">Net pay</th><th></th></tr></thead>
+      <tbody class="num">
+        <tr><td class="who"><b>Ana Reyes</b><span>101h 10m</span></td><td class="r">₱8,874.33</td><td><button class="btn pl sm"><span class="ms">add</span>Add</button></td><td class="r b">₱8,874.33</td><td><button class="btn pl sm">Payslip</button></td></tr>
+        <tr><td class="who"><b>Jun Bautista</b><span>103h 10m</span></td><td class="r">₱8,471.88</td><td><span class="chip red">Cash advance −₱500.00</span></td><td class="r b">₱7,971.88</td><td><button class="btn pl sm">Payslip</button></td></tr>
+        <tr><td class="who"><b>Lea Santos</b><span>60h</span></td><td class="r">₱4,200.00</td><td><span class="chip g">Holiday pay, not worked +₱560.00</span></td><td class="r b">₱4,760.00</td><td><button class="btn pl sm">Payslip</button></td></tr>
+        <tr><td class="who"><b>Coach Migs</b><span>24h</span></td><td class="r">₱2,160.00</td><td><button class="btn pl sm"><span class="ms">add</span>Add</button></td><td class="r b">₱2,160.00</td><td><button class="btn pl sm">Payslip</button></td></tr>
+      </tbody>
+      <tfoot><tr><td>Total</td><td class="r num">₱23,706.21</td><td class="num">+₱60.00</td><td class="r num">₱23,766.21</td><td></td></tr></tfoot>
+    </table>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap"><button class="btn pl"><span class="ms">print</span>Print all payslips</button><button class="btn pri">Finalize payroll</button></div></div>
+  </div>
+  <div class="sheet">
+    <div class="sheet-h"><h2>Finalize payroll?</h2></div>
+    <div class="sheet-b">
+      <p>Nov 16 – 30 · 4 people · <b class="num">₱23,766.21</b></p>
+      <ul style="display:grid;gap:6px;font-size:14px;color:#374151">
+        <li>• Hours for this period lock. To change them, void this payroll.</li>
+        <li>• 4 Payroll expenses are added, unpaid. Pay them in Expenses.</li>
+        <li class="muted">• 3 checks are still open (see Hours).</li>
+      </ul>
+    </div>
+    <div class="sheet-f"><button class="btn pl">Cancel</button><button class="btn pri">Finalize</button></div>
+  </div>
+  <div class="note"><h2>C. Review and finalize</h2>
+    <ul><li>Adjustments are a label and an amount, plus or minus. Quick picks: "Holiday pay (not worked)", "Cash advance", "Bonus".</li>
+    <li>Finalize freezes a copy of the numbers. Editing hours later doesn't change it.</li>
+    <li>After finalizing, each row shows Unpaid / Partly paid / Paid from its expense, like Coach payouts.</li>
+    <li>Hours found late go into the next period as an adjustment.</li></ul></div>
+</div>
+
+<!-- D: Payslip -->
+<div class="screen" id="d">
+  <div class="slip">
+    <div class="hd"><div><h1>Sample Pickleball Club</h1><div class="muted">Payslip · Nov 16 – 30, 2026</div></div><div class="r"><b>Ana Reyes</b><div class="muted">Front desk</div></div></div>
+    <table class="num">
+      <thead><tr><th>Earnings</th><th class="r">Hours</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
+      <tbody>
+        <tr><td>Regular</td><td class="r">87h 40m</td><td class="r">₱80.00</td><td class="r">₱7,013.33</td></tr>
+        <tr><td>Overtime ×1.25</td><td class="r">1h 30m</td><td class="r">₱100.00</td><td class="r">₱150.00</td></tr>
+        <tr><td>Night shift +10%</td><td class="r">1h 30m</td><td class="r">₱10.00</td><td class="r">₱15.00</td></tr>
+        <tr><td>Rest day ×1.30</td><td class="r">4h</td><td class="r">₱104.00</td><td class="r">₱416.00</td></tr>
+        <tr><td>Regular holiday ×2.00</td><td class="r">8h</td><td class="r">₱160.00</td><td class="r">₱1,280.00</td></tr>
+        <tr><td class="b">Gross pay</td><td class="r">101h 10m</td><td></td><td class="r b">₱8,874.33</td></tr>
+        <tr><td colspan="4" style="padding-top:14px" class="b">Adjustments</td></tr>
+        <tr><td class="muted" colspan="3">None</td><td class="r">₱0.00</td></tr>
+        <tr><td colspan="4" style="padding-top:14px" class="b">Deductions</td></tr>
+        <tr><td class="muted" colspan="3">None</td><td class="r">₱0.00</td></tr>
+      </tbody>
+      <tfoot><tr class="tot"><td colspan="3">Net pay</td><td class="r">₱8,874.33</td></tr></tfoot>
+    </table>
+    <div style="display:flex;justify-content:space-between;margin-top:22px;gap:16px;font-size:12px" class="muted">
+      <div>Prepared by Owner · Dec 1, 2026<br>Status: Paid Dec 2 · Cash</div>
+      <div style="text-align:center;min-width:170px;border-top:1px solid var(--ink);padding-top:4px;color:var(--ink)">Received by</div>
+    </div>
+  </div>
+  <div class="note"><h2>D. Payslip</h2>
+    <ul><li>Print or Save as PDF from the browser, one per person or all for the period.</li>
+    <li>Each line shows hours × rate. The rate already includes the multiplier.</li>
+    <li>The Deductions section stays and reads "None" until the deductions add-on is on.</li>
+    <li>A "Received by" line for signing.</li></ul></div>
+</div>
+
+<!-- E: Settings -->
+<div class="screen" id="e">
+  <div class="win">
+    <div class="win-h"><h1>Settings › Payroll</h1></div>
+    <div class="sec"><h2>Pay period</h2><p>How often you pay staff.</p>
+      <div class="seg"><button aria-pressed="false">Weekly (Mon – Sun)</button><button aria-pressed="true">1–15 and 16–end</button></div></div>
+    <div class="sec"><h2>Pay multipliers</h2><p>Defaults follow the PH Labor Code. Set any to 1 if your venue is exempt. Each person can use these or their own.</p>
+      <table class="mult num" style="max-width:640px">
+        <thead><tr><th>Day</th><th class="r">First 8 hours</th><th class="r">Overtime</th></tr></thead>
+        <tbody>
+          <tr><td>Ordinary day</td><td class="r"><span class="inp" style="margin-left:auto">1.00</span></td><td class="r"><span class="inp" style="margin-left:auto">1.25</span></td></tr>
+          <tr><td>Rest day</td><td class="r"><span class="inp" style="margin-left:auto">1.30</span></td><td class="r muted" rowspan="5" style="vertical-align:top">Day rate ×<span class="inp" style="margin:6px 0 0 auto">1.30</span></td></tr>
+          <tr><td>Special non-working day</td><td class="r"><span class="inp" style="margin-left:auto">1.30</span></td></tr>
+          <tr><td>Special day on a rest day</td><td class="r"><span class="inp" style="margin-left:auto">1.50</span></td></tr>
+          <tr><td>Regular holiday</td><td class="r"><span class="inp" style="margin-left:auto">2.00</span></td></tr>
+          <tr><td>Regular holiday on a rest day</td><td class="r"><span class="inp" style="margin-left:auto">2.60</span></td></tr>
+          <tr><td>Night shift (10 PM – 6 AM)</td><td class="r"><span class="inp" style="margin-left:auto">1.10</span></td><td class="r muted">same</td></tr>
+          <tr><td>Overtime starts after</td><td class="r"><span class="inp" style="margin-left:auto">8 h</span></td><td></td></tr>
+        </tbody>
+      </table>
+      <button class="btn pl sm" style="margin-top:10px">Reset to PH defaults</button></div>
+    <div class="sec"><h2>Holidays 2026</h2><p>Filled in from the proclaimed PH holidays. Add local holidays, or remove ones your venue treats as normal days.</p>
+      <ul style="display:grid;gap:0;max-width:640px">
+        <li class="li" style="padding-left:0"><span class="who"><b>Mon, Nov 30</b><span>Bonifacio Day</span></span><span class="chip v">Regular</span><button class="btn pl sm" aria-label="Remove">Remove</button></li>
+        <li class="li" style="padding-left:0"><span class="who"><b>Tue, Dec 8</b><span>Immaculate Conception</span></span><span class="chip">Special</span><button class="btn pl sm">Remove</button></li>
+        <li class="li" style="padding-left:0"><span class="who"><b>Thu, Dec 24</b><span>Christmas Eve</span></span><span class="chip">Special</span><button class="btn pl sm">Remove</button></li>
+        <li class="li" style="padding-left:0"><span class="who"><b>Fri, Dec 25</b><span>Christmas Day</span></span><span class="chip v">Regular</span><button class="btn pl sm">Remove</button></li>
+        <li class="li" style="padding-left:0"><span class="who"><b>Wed, Dec 30</b><span>Rizal Day</span></span><span class="chip v">Regular</span><button class="btn pl sm">Remove</button></li>
+        <li class="li" style="padding-left:0"><span class="who"><b>Thu, Dec 31</b><span>Last day of the year</span></span><span class="chip">Special</span><button class="btn pl sm">Remove</button></li>
+      </ul>
+      <button class="btn tin sm" style="margin-top:10px"><span class="ms">add</span>Add holiday</button></div>
+    <div class="sec" style="border-bottom:0"><h2>People and rates</h2><p>Only people added here show up in payroll. A coach's duty rate is separate from their coaching pay.</p>
+      <table style="max-width:760px"><thead><tr><th>Person</th><th class="r">Hourly rate</th><th>Rest day</th><th>Multipliers</th><th></th></tr></thead>
+      <tbody class="num">
+        <tr><td class="who"><b>Ana Reyes</b><span>Front desk</span></td><td class="r">₱80.00</td><td>Thu</td><td>Venue defaults</td><td><button class="btn pl sm">Edit</button></td></tr>
+        <tr><td class="who"><b>Jun Bautista</b><span>Front desk lead</span></td><td class="r">₱75.00</td><td>Wed</td><td>Venue defaults</td><td><button class="btn pl sm">Edit</button></td></tr>
+        <tr><td class="who"><b>Lea Santos</b><span>Court marshal</span></td><td class="r">₱70.00</td><td>—</td><td><span class="chip w">Custom</span></td><td><button class="btn pl sm">Edit</button></td></tr>
+        <tr><td class="who"><b>Coach Migs</b><span>Queue marshal · coach login</span></td><td class="r">₱90.00</td><td>Mon</td><td>Venue defaults</td><td><button class="btn pl sm">Edit</button></td></tr>
+        <tr><td class="who muted"><b>Paolo Cruz</b><span>Operations manager · not on payroll</span></td><td></td><td></td><td></td><td><button class="btn tin sm">Add to payroll</button></td></tr>
+      </tbody></table></div>
+  </div>
+  <div class="sheet">
+    <div class="sheet-h"><h2>Lea Santos · pay</h2><button class="btn pl sm" aria-label="Close"><span class="ms">close</span></button></div>
+    <div class="sheet-b">
+      <label class="f">Hourly rate<span class="inp">₱ 70.00</span></label>
+      <label class="f">Rest days<span style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">Mon</span><span class="chip">Tue</span><span class="chip">Wed</span><span class="chip">Thu</span><span class="chip">Fri</span><span class="chip">Sat</span><span class="chip">Sun</span></span></label>
+      <div style="display:flex;align-items:center;gap:10px"><span style="margin-right:auto"><b style="font-size:14px">Use venue multipliers</b><br><span class="muted" style="font-size:13px">Turn off to set Lea's own</span></span><span class="toggle off"></span></div>
+      <div class="row2 num"><label class="f">Overtime<span class="inp">1.25</span></label><label class="f">Regular holiday<span class="inp">1.00</span></label></div>
+      <p class="muted" style="font-size:13px">+ 6 more (same as the venue table)</p>
+    </div>
+    <div class="sheet-f"><button class="btn dan" style="margin-right:auto">Remove from payroll</button><button class="btn pl">Cancel</button><button class="btn pri">Save</button></div>
+  </div>
+  <div class="note"><h2>E. Settings › Payroll</h2>
+    <ul><li>Separate permission from the Payroll tab. An owner can let an admin enter hours without seeing or changing rates.</li>
+    <li>Multipliers: venue defaults, with a per-person override.</li>
+    <li>Rates are stored apart from staff and coach profiles, so no one without Payroll permission can read them.</li></ul></div>
+</div>
+
+<!-- F: Phone -->
+<div class="screen" id="f">
+  <div class="phone">
+    <div class="win-h"><h1>Payroll</h1><button class="btn tin sm" aria-label="Add hours"><span class="ms">add</span></button></div>
+    <div class="sub" style="justify-content:center"><div class="per"><button class="ib" aria-label="Previous"><span class="ms">chevron_left</span></button><b style="min-width:0">Nov 16 – 30</b><button class="ib" aria-label="Next"><span class="ms">chevron_right</span></button></div></div>
+    <div class="banner" style="margin:12px"><span class="ms">error</span><div><b>3 things to check</b></div></div>
+    <div class="li"><span class="who"><b>Ana Reyes</b><span>101h 10m · 1h 30m OT</span></span><b class="num">₱8,874.33</b><span class="ms muted">chevron_right</span></div>
+    <div class="li"><span class="who"><b>Jun Bautista</b><span>103h 10m · <span style="color:var(--warn)">15h day</span></span></span><b class="num">₱8,471.88</b><span class="ms muted">chevron_right</span></div>
+    <div class="li"><span class="who"><b>Lea Santos</b><span>60h · <span style="color:var(--warn)">No hours Nov 25</span></span></span><b class="num">₱4,200.00</b><span class="ms muted">chevron_right</span></div>
+    <div class="li"><span class="who"><b>Coach Migs</b><span>24h</span></span><b class="num">₱2,160.00</b><span class="ms muted">chevron_right</span></div>
+    <div style="padding:14px;display:grid;gap:8px"><button class="btn pl"><span class="ms">content_copy</span>Copy from schedule</button><button class="btn pri">Review payroll · ₱23,706.21</button></div>
+  </div>
+  <div class="note"><h2>F. Phone (375px)</h2><p>Same page stacked: totals per person, tap for days. Sheets open full width.</p></div>
+</div>
+
+<!-- G: Staff form with designation -->
+<div class="screen" id="g">
+  <div class="sheet">
+    <div class="sheet-h"><h2>Edit staff</h2><button class="btn pl sm" aria-label="Close"><span class="ms">close</span></button></div>
+    <div class="sheet-b">
+      <label class="f">Name<span class="inp">Ana Reyes</span></label>
+      <label class="f">Username<span class="inp">ana</span></label>
+      <label class="f">Designation<span class="inp">Front desk</span><span class="muted" style="font-weight:400">Actual job title. Shown on payroll and payslips.</span></label>
+      <label class="f">App role<span class="inp" style="justify-content:space-between">Cashier<span class="ms muted">expand_more</span></span><span class="muted" style="font-weight:400">What this login can open in the app. Not shown on payslips.</span></label>
+    </div>
+    <div class="sheet-f"><button class="btn pl">Cancel</button><button class="btn pri">Save</button></div>
+  </div>
+  <div class="note"><h2>G. Settings › Staff: Designation</h2>
+    <ul><li>New optional field on every staff login, coaches included. Free text, e.g. Front desk, Court marshal, Queue marshal, Operations manager.</li>
+    <li>Payroll, payslips and Settings › Payroll show the designation, never the app role.</li>
+    <li>Empty designation: payroll shows nothing under the name, not the role.</li>
+    <li>The staff list in Settings shows it under the name too.</li></ul></div>
+</div></div>
+
+<script>
+document.querySelectorAll(".bar button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".bar button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===b.dataset.s));
+});
+</script>
+</body>
+</html>

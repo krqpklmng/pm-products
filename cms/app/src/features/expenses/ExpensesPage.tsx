@@ -154,7 +154,7 @@ export function ExpenseView({ r, edit, onClose, onEdit }: { r: Row; edit: boolea
   return (
     <Sheet open onClose={onClose} title={r.payee ?? r.category} footer={edit && r.kind === "exp" && r.status !== "void" ? <div className="grid gap-2">
       {r.status !== "paid" ? <Button className="w-full" onClick={() => setPaying(true)}>Record payment</Button> : null}
-      <div className="grid grid-cols-2 gap-2">{r.source !== "coach_payout" && onEdit ? <Button variant="tinted" onClick={onEdit}>Edit</Button> : <span />}{!activePays.length ? <Button variant="plain" className="!text-danger" onClick={() => setVoiding(true)}>Void</Button> : <span />}</div>
+      <div className="grid grid-cols-2 gap-2">{r.source !== "coach_payout" && r.source !== "payroll" && onEdit ? <Button variant="tinted" onClick={onEdit}>Edit</Button> : <span />}{r.source === "payroll" ? <span className="self-center text-[13px] text-muted">Void it from Payroll.</span> : !activePays.length ? <Button variant="plain" className="!text-danger" onClick={() => setVoiding(true)}>Void</Button> : <span />}</div>
     </div> : null}>
       <p className="text-[15px] text-muted">{r.category}, {r.description}</p>
       <div className="my-4 flex items-baseline justify-between rounded-[var(--radius-card)] bg-bg px-4 py-3"><span className="text-muted">{r.status === "paid" ? "Paid" : "Balance"}</span><b className="num text-[24px]">{peso(r.status === "paid" ? r.amount : expBalance(r))}</b></div>

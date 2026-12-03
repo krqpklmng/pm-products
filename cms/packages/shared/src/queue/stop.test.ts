@@ -59,3 +59,11 @@ describe("autoOut", () => {
     expect(autoOut({ key: "a", status: "left", ev: [{ s: "left", at: 600 }], matches: [M("p", "playing", "abcd")], now: 900 })).toEqual({ at: 900, why: "end" });
   });
 });
+
+describe("manual matches", () => {
+  it("stay in line on resume when levels or team mode don't fit, but not when a player is gone", () => {
+    const m = M("m", "ready", "abcd", { manual: true, noTeams: false });
+    expect(plan(all("abcd", { a: { lv: 1 }, b: { lv: 5 }, c: { lv: 0 } }), [m], false).cancel).toEqual([]);
+    expect(plan(all("abcd", { a: { status: "left" } }), [m], false).cancel).toEqual(["m"]);
+  });
+});

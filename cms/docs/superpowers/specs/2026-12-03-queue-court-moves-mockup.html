@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Queuing: swap court, assign to court, running timer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0">
+<style>
+:root{--accent:#15803d;--accent-soft:#eaf6ee;--fill:#f2f3f5;--ink:#111827;--muted:#6b7280;--line:rgb(17 24 39/.07);--border:rgb(17 24 39/.1);--danger:#dc2626;--warn:#b45309;--warn-soft:#fdf3e4}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:15px/1.45 Inter,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#e9ebee;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ms{font-family:"Material Symbols Rounded";font-size:20px;line-height:1;display:inline-block;width:1em;overflow:hidden;white-space:nowrap;vertical-align:middle}
+.muted{color:var(--muted)}.num{font-variant-numeric:tabular-nums}
+.bar{background:#111827;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:sticky;top:0;z-index:20}
+.bar b{font-size:14px;margin-right:10px}
+.bar button{min-height:36px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:500;color:#e5e7eb}
+.bar button[aria-pressed=true]{background:#fff;color:#111827;font-weight:600}
+.stage{padding:24px 16px;display:flex;justify-content:center;gap:32px;align-items:flex-start;flex-wrap:wrap}
+.note{max-width:300px;font-size:14px;color:#374151}.note h2{font-size:17px;margin-bottom:8px}.note p{margin-bottom:10px}.note li{margin:0 0 8px 18px;list-style:disc}
+.win{width:860px;max-width:100%;background:#fff;border-radius:18px;box-shadow:0 10px 40px rgb(0 0 0/.15);overflow:hidden;position:relative}
+.win-h{padding:16px 18px;border-bottom:1px solid var(--line)}
+.win-h h1{font-size:20px}
+.card{padding:16px 18px}
+.card h2{font-size:17px;font-weight:600;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:12px}
+.court{border:1.5px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;min-width:0}
+.court.play{border-color:rgb(21 128 61/.4);background:rgb(234 246 238/.4)}
+.court.called{border-color:rgb(217 119 6/.7);background:#fffaf2}
+.ch{display:flex;align-items:center;gap:4px;min-height:44px;margin-bottom:2px}
+.ch .name{font-weight:600}
+.mv{width:36px;height:44px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
+.mv:hover,.mv.hot{background:var(--fill);color:var(--ink)}
+.mv .ms{font-size:18px}
+.tm{margin-left:auto;text-align:right;line-height:1.1}
+.tm b{font-size:17px;font-weight:600;color:var(--accent)}
+.tm small{display:block;font-size:12px;color:var(--muted)}
+.tm.soon b{color:var(--warn)}.tm.late b{color:var(--danger)}
+.tm .tag{font-size:13px;font-weight:600}
+.pl{display:flex;align-items:center;gap:8px;min-height:40px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:12px;font-weight:600;color:#374151;flex:none}
+.pl span{flex:1;font-weight:500;font-size:15px}
+.lv{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--fill);color:#374151}
+.vs{text-align:center;font-size:12px;color:var(--muted);line-height:1}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{min-height:44px;padding:0 14px;border-radius:14px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.pri{background:var(--accent);color:#fff}.btn.tin{background:var(--accent-soft);color:var(--accent)}.btn.plain{background:var(--fill)}
+.btn.full{width:100%}
+.free{margin:auto;padding:20px 0;color:var(--muted)}
+.next{border:1.5px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column}
+.nh{display:flex;align-items:center;min-height:44px;font-weight:600;gap:8px}
+.nh .disc{margin-left:auto;font-size:13px;font-weight:500;color:var(--muted);padding:0 12px;min-height:44px;border-radius:12px}
+/* popover picker */
+.pop{position:absolute;z-index:10;background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 32px rgb(0 0 0/.16);padding:8px;width:280px}
+.pop h3{font-size:14px;font-weight:600;padding:8px 10px 6px}
+.pop p.h{font-size:13px;color:var(--muted);padding:0 10px 6px}
+.opt{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;border-radius:12px;text-align:left}
+.opt:hover{background:var(--fill)}
+.opt .n{font-weight:600;min-width:64px}
+.opt .d{flex:1;font-size:13px;color:var(--muted)}
+.opt .go{font-size:13px;font-weight:600;color:var(--accent)}
+.opt[disabled]{opacity:.45;cursor:default}.opt[disabled]:hover{background:none}
+.dim::after{content:"";position:absolute;inset:0;background:rgb(17 24 39/.04);pointer-events:none}
+.toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#111827;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;display:flex;gap:14px;align-items:center;white-space:nowrap}
+.toast button{color:#86efac;font-weight:600}
+.scr{display:none}.scr.on{display:contents}
+.tv{width:860px;max-width:100%;background:#0f172a;color:#fff;border-radius:18px;padding:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tvc{background:#1e293b;border-radius:14px;padding:14px}
+.tvc h4{margin:0 0 6px;font-size:18px;display:flex;justify-content:space-between}
+.tvc .t{font-size:28px;font-weight:700;color:#4ade80}.tvc .t.soon{color:#fbbf24}.tvc .t.late{color:#f87171}
+.tvc small{color:#94a3b8;font-size:13px}
+.tvc p{margin:4px 0;font-size:15px}
+</style>
+</head>
+<body>
+<div class="bar" role="toolbar" aria-label="Mockup screens">
+  <b>Queuing mockup</b>
+  <button aria-pressed="true" data-s="a">1 · Courts with new controls</button>
+  <button aria-pressed="false" data-s="b">2 · Swap court</button>
+  <button aria-pressed="false" data-s="c">3 · Assign to court</button>
+  <button aria-pressed="false" data-s="d">4 · TV display</button>
+</div>
+
+<div class="stage">
+<template id="courts">
+  <div class="card">
+    <h2>Courts</h2>
+    <div class="grid">
+      <div class="court play">
+        <div class="ch"><span class="name">Court 1</span><button class="mv" data-mv aria-label="Move or swap Court 1" title="Move or swap court"><span class="ms">sync_alt</span></button>
+          <span class="tm num"><b>8:42</b><small>of 15 min</small></span></div>
+        <div class="pl"><span class="av">AC</span><span>Ana C.</span><span class="lv">Novice</span></div>
+        <div class="pl"><span class="av">BD</span><span>Ben D.</span><span class="lv">Novice</span></div>
+        <div class="vs">vs</div>
+        <div class="pl"><span class="av">CE</span><span>Cora E.</span><span class="lv">Beginner</span></div>
+        <div class="pl"><span class="av">DF</span><span>Dan F.</span><span class="lv">Novice</span></div>
+        <div class="acts"><button class="btn pri">End game</button></div>
+      </div>
+      <div class="court play" data-c2>
+        <div class="ch"><span class="name">Court 2</span><button class="mv" data-mv2 aria-label="Move or swap Court 2" title="Move or swap court"><span class="ms">sync_alt</span></button>
+          <span class="tm soon num"><b>13:05</b><small>of 15 min</small></span></div>
+        <div class="pl"><span class="av">EG</span><span>Ely G.</span><span class="lv">Advanced</span></div>
+        <div class="pl"><span class="av">FH</span><span>Fe H.</span><span class="lv">Advanced</span></div>
+        <div class="vs">vs</div>
+        <div class="pl"><span class="av">GI</span><span>Gab I.</span><span class="lv">Advanced</span></div>
+        <div class="pl"><span class="av">HJ</span><span>Hana J.</span><span class="lv">Advanced</span></div>
+        <div class="acts"><button class="btn pri">End game</button></div>
+      </div>
+      <div class="court play">
+        <div class="ch"><span class="name">Court 3</span><button class="mv" aria-label="Move or swap Court 3" title="Move or swap court"><span class="ms">sync_alt</span></button>
+          <span class="tm late num"><b>17:20</b><small>2:20 over</small></span></div>
+        <div class="pl"><span class="av">IK</span><span>Ivy K.</span><span class="lv">Beginner</span></div>
+        <div class="pl"><span class="av">JL</span><span>Jo L.</span><span class="lv">Beginner</span></div>
+        <div class="vs">vs</div>
+        <div class="pl"><span class="av">KM</span><span>Kat M.</span><span class="lv">Beginner</span></div>
+        <div class="pl"><span class="av">LN</span><span>Leo N.</span><span class="lv">Beginner</span></div>
+        <div class="acts"><button class="btn pri">End game</button></div>
+      </div>
+      <div class="court">
+        <div class="ch"><span class="name">Court 4</span><span class="tm"><span class="tag muted">Free</span></span></div>
+        <p class="free">Free</p>
+        <div class="acts"><button class="btn tin">Call next</button></div>
+      </div>
+      <div class="court">
+        <div class="ch"><span class="name">Court 5</span><span class="tm"><span class="tag muted">Free</span></span></div>
+        <p class="free">Free</p>
+        <div class="acts"><button class="btn tin">Call next</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="border-top:1px solid var(--line)">
+    <h2>Next matches</h2>
+    <div class="grid">
+      <div class="next">
+        <div class="nh">Next #1<button class="disc">Discard</button></div>
+        <div class="pl"><span class="av">MO</span><span>Mia O.</span><span class="lv">Novice</span></div>
+        <div class="pl"><span class="av">NP</span><span>Nico P.</span><span class="lv">Novice</span></div>
+        <div class="vs">vs</div>
+        <div class="pl"><span class="av">OQ</span><span>Ola Q.</span><span class="lv">Novice</span></div>
+        <div class="pl"><span class="av">PR</span><span>Pia R.</span><span class="lv">Beginner</span></div>
+        <div class="acts"><button class="btn tin full" data-as>Assign to court<span class="ms">expand_more</span></button></div>
+      </div>
+      <div class="next">
+        <div class="nh">Next #2<button class="disc">Discard</button></div>
+        <div class="pl"><span class="av">QS</span><span>Quin S.</span><span class="lv">Advanced</span></div>
+        <div class="pl"><span class="av">RT</span><span>Ria T.</span><span class="lv">Advanced</span></div>
+        <div class="vs">vs</div>
+        <div class="pl"><span class="av">SU</span><span>Sam U.</span><span class="lv">Novice</span></div>
+        <div class="pl"><span class="av">TV</span><span>Tess V.</span><span class="lv">Advanced</span></div>
+        <div class="acts"><button class="btn tin full">Assign to court<span class="ms">expand_more</span></button></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 1 -->
+<div class="scr on" id="s-a">
+  <div class="win"><div class="win-h"><h1>Evening open play</h1><p class="muted num" style="font-size:14px">12 on court · 8 waiting · 1 away</p></div><div data-slot></div></div>
+  <div class="note">
+    <h2>What changes</h2>
+    <ul>
+      <li><b>Small icon next to the court name</b> (<span class="ms" style="font-size:16px">sync_alt</span>) on a court that has a game. Tap it to move the game to a free court or swap with another court.</li>
+      <li><b>Timer counts up.</b> It shows how long the game has run, not time left. In timed mode it says “of 15 min” under it, turns amber 3 minutes before, red when over (“2:20 over”).</li>
+      <li><b>Next matches:</b> “Call to court N” becomes <b>Assign to court</b>. You pick which free court.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="scr" id="s-b">
+  <div class="win dim"><div class="win-h"><h1>Evening open play</h1><p class="muted num" style="font-size:14px">12 on court · 8 waiting · 1 away</p></div><div data-slot></div>
+    <div class="pop" style="top:178px;left:300px" role="dialog" aria-label="Move Court 2">
+      <h3>Move Court 2 to…</h3>
+      <p class="h">Players and timer move with the game.</p>
+      <button class="opt"><span class="n">Court 4</span><span class="d">Free</span><span class="go">Move</span></button>
+      <button class="opt"><span class="n">Court 5</span><span class="d">Free</span><span class="go">Move</span></button>
+      <button class="opt"><span class="n">Court 1</span><span class="d">Ana C., Ben D. · 8:42</span><span class="go">Swap</span></button>
+      <button class="opt"><span class="n">Court 3</span><span class="d">Ivy K., Jo L. · 17:20</span><span class="go">Swap</span></button>
+    </div>
+  </div>
+  <div class="note">
+    <h2>Swap court</h2>
+    <p>Free courts come first with <b>Move</b>. Busy courts show who is there and <b>Swap</b>: both games trade courts.</p>
+    <p>One tap does it, no extra confirm, because it is easy to undo. A toast shows “Court 2 moved to Court 4 · Undo”.</p>
+    <p>Works for called and playing games. Timers keep running. The TV updates at once. Logged in Activity.</p>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="scr" id="s-c">
+  <div class="win dim"><div class="win-h"><h1>Evening open play</h1><p class="muted num" style="font-size:14px">12 on court · 8 waiting · 1 away</p></div><div data-slot></div>
+    <div class="pop" style="top:640px;left:24px" role="dialog" aria-label="Assign Next #1">
+      <h3>Assign Next #1 to…</h3>
+      <button class="opt"><span class="n">Court 4</span><span class="d">Free</span><span class="go">Call</span></button>
+      <button class="opt"><span class="n">Court 5</span><span class="d">Free</span><span class="go">Call</span></button>
+      <button class="opt" disabled><span class="n">Court 1</span><span class="d">Playing · 8:42</span></button>
+      <button class="opt" disabled><span class="n">Court 2</span><span class="d">Playing · 13:05</span></button>
+      <button class="opt" disabled><span class="n">Court 3</span><span class="d">Playing · 17:20</span></button>
+    </div>
+    <div class="toast">Next #1 called to Court 5<button>Undo</button></div>
+  </div>
+  <div class="note">
+    <h2>Assign to court</h2>
+    <p>Lists only free courts to pick. Busy courts are shown greyed out with their time, so staff can see what frees up soon.</p>
+    <p>Picking a court calls the match there (same as today's “Call to court”).</p>
+    <p>No free court: the button is greyed out and says “No free court”.</p>
+  </div>
+</div>
+
+<!-- 4 -->
+<div class="scr" id="s-d">
+  <div class="tv">
+    <div class="tvc"><h4>Court 1 <span class="t num">8:42</span></h4><small>of 15 min</small><p>Ana C. · Ben D.</p><small>vs</small><p>Cora E. · Dan F.</p></div>
+    <div class="tvc"><h4>Court 2 <span class="t soon num">13:05</span></h4><small>of 15 min</small><p>Ely G. · Fe H.</p><small>vs</small><p>Gab I. · Hana J.</p></div>
+    <div class="tvc"><h4>Court 3 <span class="t late num">17:20</span></h4><small>2:20 over</small><p>Ivy K. · Jo L.</p><small>vs</small><p>Kat M. · Leo N.</p></div>
+  </div>
+  <div class="note">
+    <h2>TV display</h2>
+    <p>Same running time on the TV, so staff and players see the same number. Colors still warn near and past the limit.</p>
+  </div>
+</div>
+</div>
+
+<script>
+const tpl=document.getElementById("courts");
+document.querySelectorAll("[data-slot]").forEach(s=>s.appendChild(tpl.content.cloneNode(true)));
+document.querySelector("#s-b [data-mv2]")?.classList.add("hot");
+document.querySelectorAll(".bar button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".bar button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  document.querySelectorAll(".scr").forEach(s=>s.classList.toggle("on",s.id==="s-"+b.dataset.s));
+});
+</script>
+</body>
+</html>

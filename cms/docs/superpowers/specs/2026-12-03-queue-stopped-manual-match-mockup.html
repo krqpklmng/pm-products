@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Queuing: cancel and recall, manual match</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0">
+<style>
+:root{--accent:#15803d;--accent-soft:#eaf6ee;--fill:#f2f3f5;--ink:#111827;--muted:#6b7280;--line:rgb(17 24 39/.07);--border:rgb(17 24 39/.1);--danger:#dc2626;--warn:#b45309;--warn-soft:#fdf3e4}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:15px/1.45 Inter,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#e9ebee;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+.ms{font-family:"Material Symbols Rounded";font-size:20px;line-height:1;display:inline-block;width:1em;overflow:hidden;white-space:nowrap;vertical-align:middle}
+.muted{color:var(--muted)}.num{font-variant-numeric:tabular-nums}
+.bar{background:#111827;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;position:sticky;top:0;z-index:20}
+.bar b{font-size:14px;margin-right:10px}
+.bar button{min-height:36px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:500;color:#e5e7eb}
+.bar button[aria-pressed=true]{background:#fff;color:#111827;font-weight:600}
+.stage{padding:24px 16px;display:flex;justify-content:center;gap:32px;align-items:flex-start;flex-wrap:wrap}
+.note{max-width:300px;font-size:14px;color:#374151}.note h2{font-size:17px;margin-bottom:8px}.note p{margin-bottom:10px}.note li{margin:0 0 8px 18px;list-style:disc}
+.win{width:980px;max-width:100%;background:#fff;border-radius:18px;box-shadow:0 10px 40px rgb(0 0 0/.15);overflow:hidden;position:relative}
+.win-h{padding:16px 18px;border-bottom:1px solid var(--line)}
+.win-h h1{font-size:20px}
+.cols{display:grid;grid-template-columns:1.4fr 1fr}
+.card{padding:16px 18px}
+.card+.card{border-top:1px solid var(--line)}
+.cols>.right{border-left:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.hrow h2{font-size:17px;font-weight:600;margin-right:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.next{border:1.5px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column}
+.next.new{border-color:rgb(21 128 61/.5);background:rgb(234 246 238/.5)}
+.nh{display:flex;align-items:center;min-height:40px;font-weight:600;gap:8px}
+.nh .disc{margin-left:auto;font-size:13px;font-weight:500;color:var(--muted);padding:0 10px;min-height:40px;border-radius:12px}
+.pl{display:flex;align-items:center;gap:8px;min-height:38px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:12px;font-weight:600;color:#374151;flex:none}
+.pl span.nm{flex:1;font-weight:500}
+.lv{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--fill);color:#374151}
+.vs{text-align:center;font-size:12px;color:var(--muted);line-height:1}
+.chip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--fill);color:#374151}
+.chip.g{background:var(--accent-soft);color:var(--accent)}.chip.w{background:var(--warn-soft);color:var(--warn)}
+.btn{min-height:44px;padding:0 14px;border-radius:14px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.pri{background:var(--accent);color:#fff}.btn.tin{background:var(--accent-soft);color:var(--accent)}.btn.plain{background:var(--fill)}.btn.dan{background:#fdecec;color:var(--danger)}
+.btn[disabled]{opacity:.45}
+.banner{display:flex;gap:10px;align-items:center;background:var(--fill);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tabs span{min-height:36px;padding:0 12px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:4px}
+.tabs span.on{background:var(--ink);color:#fff}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);min-height:56px}
+.prow.pk{background:var(--accent-soft)}
+.prow.off{opacity:.45}
+.prow .sel{width:26px;height:26px;border-radius:50%;border:2px solid #c7cbd1;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.prow.pk .sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.prow .who{flex:1;min-width:0}
+.prow .who b{font-weight:500;display:block}
+.prow .who small{font-size:13px;color:var(--muted)}
+.pick{background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.pick p{font-size:14px;margin-bottom:8px}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;background:#fff;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:14px}
+.teams .t small{display:block;font-size:12px;color:var(--muted)}
+.teams .t b{font-weight:600}
+.pick .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgb(0 0 0/.25);display:grid;place-items:center;z-index:5}
+.sheet{background:#fff;border-radius:22px;width:520px;max-width:92%;box-shadow:0 20px 50px rgb(0 0 0/.25)}
+.sheet .sh{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 4px}
+.sheet .sh h3{font-size:22px;font-weight:600}
+.x{width:36px;height:36px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--muted)}
+.sheet .body{padding:12px 24px}
+.opt{display:flex;gap:12px;border:1.5px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer;align-items:flex-start}
+.opt.on{border-color:var(--accent);background:rgb(234 246 238/.5)}
+.opt .rd{width:22px;height:22px;border-radius:50%;border:2px solid #c7cbd1;flex:none;margin-top:1px}
+.opt.on .rd{border:7px solid var(--accent)}
+.opt b{display:block;font-weight:600}
+.opt p{font-size:14px;color:#4b5563;margin-top:2px}
+.opt .n{font-size:13px;color:var(--muted);margin-top:4px}
+.sheet .ft{display:flex;justify-content:flex-end;gap:8px;padding:12px 24px 20px}
+.toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:#111827;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;display:flex;gap:14px;align-items:center;white-space:nowrap}
+.toast button{color:#86efac;font-weight:600}
+.scr{display:none}.scr.on{display:contents}
+</style>
+</head>
+<body>
+<div class="bar" role="toolbar" aria-label="Mockup screens">
+  <b>Stopped matchmaking</b>
+  <button aria-pressed="true" data-s="a">1 · Stopped</button>
+  <button aria-pressed="false" data-s="b">2 · Cancel or recall</button>
+  <button aria-pressed="false" data-s="c">3 · Make a match</button>
+  <button aria-pressed="false" data-s="d">4 · Match added</button>
+</div>
+
+<div class="stage">
+
+<!-- 1 -->
+<div class="scr on" id="s-a">
+  <div class="win">
+    <div class="win-h"><h1>Evening open play</h1><p class="muted num" style="font-size:14px">8 on court · 6 done · 2 away</p></div>
+    <div class="cols">
+      <div>
+        <div class="card"><div class="hrow"><h2>Courts</h2></div><p class="muted" style="font-size:14px">(unchanged: 2 games playing, court 3 called)</p></div>
+        <div class="card">
+          <div class="hrow"><h2>Last games</h2>
+            <button class="btn plain"><span class="ms">group_add</span>Make a match</button>
+            <button class="btn plain"><span class="ms">undo</span>Cancel or recall</button>
+            <button class="btn tin"><span class="ms">play_arrow</span>Resume matchmaking</button>
+          </div>
+          <div class="banner"><span class="ms">info</span>Matchmaking is stopped. The games below finish and no new ones are made.</div>
+          <div class="grid">
+            <div class="next"><div class="nh">Next #1<button class="disc">Discard</button></div>
+              <div class="pl"><span class="av">MO</span><span class="nm">Mia O.</span><span class="lv">Novice</span></div>
+              <div class="pl"><span class="av">NP</span><span class="nm">Nico P.</span><span class="lv">Novice</span></div>
+              <div class="vs">vs</div>
+              <div class="pl"><span class="av">OQ</span><span class="nm">Ola Q.</span><span class="lv">Novice</span></div>
+              <div class="pl"><span class="av">PR</span><span class="nm">Pia R.</span><span class="lv">Beginner</span></div>
+              <button class="btn tin" style="margin-top:8px">Assign to court<span class="ms">expand_more</span></button>
+            </div>
+            <div class="next"><div class="nh">Next #2<button class="disc">Discard</button></div>
+              <div class="pl"><span class="av">QS</span><span class="nm">Quin S.</span><span class="lv">Advanced</span></div>
+              <div class="pl"><span class="av">RT</span><span class="nm">Ria T.</span><span class="lv">Advanced</span></div>
+              <div class="vs">vs</div>
+              <div class="pl"><span class="av">SU</span><span class="nm">Sam U.</span><span class="lv">Novice</span></div>
+              <div class="pl"><span class="av">TV</span><span class="nm">Tess V.</span><span class="lv">Advanced</span></div>
+              <button class="btn tin" style="margin-top:8px">Assign to court<span class="ms">expand_more</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card right"><div class="hrow"><h2>Players · 22</h2></div><p class="muted" style="font-size:14px">(unchanged)</p></div>
+    </div>
+  </div>
+  <div class="note">
+    <h2>Two new buttons, only while stopped</h2>
+    <ul>
+      <li><b>Cancel or recall</b> opens a popup with the choices explained.</li>
+      <li><b>Make a match</b> lets staff pick 4 players for a match.</li>
+      <li>While matchmaking runs, neither button shows. The header still says “Stop matchmaking”.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="scr" id="s-b">
+  <div class="win" style="min-height:620px">
+    <div class="win-h"><h1>Evening open play</h1></div>
+    <div class="scrim">
+      <div class="sheet" role="dialog" aria-label="Cancel or recall">
+        <div class="sh"><h3>Cancel or recall</h3><span class="x"><span class="ms">close</span></span></div>
+        <div class="body">
+          <p class="muted" style="margin-bottom:12px;font-size:14px">Pick what to undo. Games already playing keep going in every choice.</p>
+          <div class="opt on"><span class="rd"></span><div><b>Cancel next matches</b><p>The 2 matches lined up are removed. Their 8 players go back to the queue and keep their wait time.</p></div></div>
+          <div class="opt"><span class="rd"></span><div><b>Cancel next and called matches</b><p>Also cancels court 3, called but not started. The court becomes free. 12 players go back to the queue.</p></div></div>
+          <div class="opt"><span class="rd"></span><div><b>Recall everyone to the queue</b><p>Cancels next and called matches, and brings the 2 players on Rest or Hold back to the queue. 14 players in all.</p><p class="n">Use this before making matches by hand.</p></div></div>
+        </div>
+        <div class="ft"><button class="btn plain">Keep as is</button><button class="btn pri">Cancel 2 matches</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="note">
+    <h2>Cancel or recall</h2>
+    <p>One popup, three choices, each says what happens and how many matches and players it touches. The confirm button repeats the effect (“Cancel 2 matches”, “Cancel 3 matches”, “Recall 14 players”).</p>
+    <p>A choice that would do nothing is greyed out (e.g. no called courts).</p>
+    <p>Toast after: “2 matches cancelled · Undo”. Logged in Activity.</p>
+    <p>Players who left are not brought back.</p>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="scr" id="s-c">
+  <div class="win">
+    <div class="win-h"><h1>Evening open play</h1></div>
+    <div class="cols">
+      <div class="card">
+        <div class="hrow"><h2>Last games</h2></div>
+        <div class="banner"><span class="ms">touch_app</span>Pick 4 players on the right. First 2 picked are team 1.</div>
+        <p class="muted" style="font-size:14px">(courts and matches unchanged)</p>
+      </div>
+      <div class="card right">
+        <div class="hrow"><h2>Players · 22</h2></div>
+        <div class="pick">
+          <p>Pick 4 players. First 2 are team 1, last 2 are team 2.</p>
+          <div class="teams"><div class="t"><small>Team 1</small><b>Ana C., Ben D.</b></div><span class="muted" style="font-size:12px">vs</span><div class="t"><small>Team 2</small><b>Cora E., —</b></div></div>
+          <div class="acts"><button class="btn plain"><span class="ms">swap_horiz</span>Swap teams</button><button class="btn plain">Cancel</button><button class="btn pri" disabled>Add match</button></div>
+        </div>
+        <div class="tabs"><span class="on">All 22</span><span>Done 6</span><span>Rest / Hold 2</span></div>
+        <div class="prow pk"><span class="sel">1</span><span class="av">AC</span><div class="who"><b>Ana C. <span class="lv">Novice</span></b><small>Done · 3 games</small></div></div>
+        <div class="prow pk"><span class="sel">2</span><span class="av">BD</span><div class="who"><b>Ben D. <span class="lv">Novice</span></b><small>Done · 3 games</small></div></div>
+        <div class="prow pk"><span class="sel">3</span><span class="av">CE</span><div class="who"><b>Cora E. <span class="lv">Beginner</span></b><small>Done · 2 games</small></div></div>
+        <div class="prow"><span class="sel"></span><span class="av">DF</span><div class="who"><b>Dan F. <span class="lv">Novice</span></b><small>Done · 3 games</small></div></div>
+        <div class="prow"><span class="sel"></span><span class="av">EG</span><div class="who"><b>Ely G. <span class="lv">Advanced</span></b><small>Rest · 4 games</small></div></div>
+        <div class="prow off"><span class="sel"></span><span class="av">IK</span><div class="who"><b>Ivy K. <span class="lv">Beginner</span></b><small>On court</small></div></div>
+        <div class="prow off"><span class="sel"></span><span class="av">MO</span><div class="who"><b>Mia O. <span class="lv">Novice</span></b><small>Up next</small></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="note">
+    <h2>Make a match</h2>
+    <ul>
+      <li>Same pick mode as “Group”: tap players, a number shows the order.</li>
+      <li>Players on court or already in a match are greyed out. Players on Rest or Hold can be picked and go back in the queue.</li>
+      <li>Tap a picked player again to remove them.</li>
+      <li><b>Swap teams</b> trades the 2nd and 3rd pick (Ana + Cora vs Ben + Dan), so staff can mix pairs without re-picking.</li>
+      <li>Level rules are not enforced. If levels are far apart (Beginner with Advanced) the match shows “Wider levels”.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 4 -->
+<div class="scr" id="s-d">
+  <div class="win">
+    <div class="win-h"><h1>Evening open play</h1></div>
+    <div class="card">
+      <div class="hrow"><h2>Last games</h2>
+        <button class="btn plain"><span class="ms">group_add</span>Make a match</button>
+        <button class="btn plain"><span class="ms">undo</span>Cancel or recall</button>
+        <button class="btn tin"><span class="ms">play_arrow</span>Resume matchmaking</button></div>
+      <div class="grid">
+        <div class="next new"><div class="nh">Next #1 <span class="chip g">Manual</span><button class="disc">Discard</button></div>
+          <div class="pl"><span class="av">AC</span><span class="nm">Ana C.</span><span class="lv">Novice</span></div>
+          <div class="pl"><span class="av">BD</span><span class="nm">Ben D.</span><span class="lv">Novice</span></div>
+          <div class="vs">vs</div>
+          <div class="pl"><span class="av">CE</span><span class="nm">Cora E.</span><span class="lv">Beginner</span></div>
+          <div class="pl"><span class="av">DF</span><span class="nm">Dan F.</span><span class="lv">Novice</span></div>
+          <button class="btn tin" style="margin-top:8px">Assign to court<span class="ms">expand_more</span></button>
+        </div>
+        <div class="next"><div class="nh">Next #2<button class="disc">Discard</button></div>
+          <div class="pl"><span class="av">QS</span><span class="nm">Quin S.</span><span class="lv">Advanced</span></div>
+          <div class="pl"><span class="av">RT</span><span class="nm">Ria T.</span><span class="lv">Advanced</span></div>
+          <div class="vs">vs</div>
+          <div class="pl"><span class="av">SU</span><span class="nm">Sam U.</span><span class="lv">Novice</span></div>
+          <div class="pl"><span class="av">TV</span><span class="nm">Tess V.</span><span class="lv">Advanced</span></div>
+          <button class="btn tin" style="margin-top:8px">Assign to court<span class="ms">expand_more</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="toast">Match added as Next #1<button>Undo</button></div>
+  </div>
+  <div class="note">
+    <h2>Match added</h2>
+    <p>The manual match goes to the front as <b>Next #1</b>, tagged “Manual”. Assign it to a court like any other.</p>
+    <p>If matchmaking is resumed, manual matches stay in line and are called first.</p>
+    <p>Counts like any game for fair play and analytics.</p>
+  </div>
+</div>
+</div>
+
+<script>
+document.querySelectorAll(".bar button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".bar button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  document.querySelectorAll(".scr").forEach(s=>s.classList.toggle("on",s.id==="s-"+b.dataset.s));
+});
+document.querySelectorAll(".opt").forEach(o=>o.onclick=()=>{
+  document.querySelectorAll(".opt").forEach(x=>x.classList.toggle("on",x===o));
+  const i=[...document.querySelectorAll(".opt")].indexOf(o);
+  document.querySelector(".sheet .ft .pri").textContent=["Cancel 2 matches","Cancel 3 matches","Recall 14 players"][i];
+});
+</script>
+</body>
+</html>

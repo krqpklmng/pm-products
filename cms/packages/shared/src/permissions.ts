@@ -32,6 +32,7 @@ export const ADMIN_TABS = [
   ["a_inv", "Inventory", "inventory_2"],
   ["a_coach", "Coaches", "sports"],
   ["a_exp", "Expenses", "payments"],
+  ["a_pay", "Payroll", "request_quote"],
   ["a_led", "Ledger", "account_balance"],
   ["a_invr", "Investors", "handshake"],
   ["a_set", "General", "tune"],
@@ -39,6 +40,7 @@ export const ADMIN_TABS = [
   ["a_op", "Open Play", "sports_tennis"],
   ["a_mem", "Membership", "card_membership"],
   ["a_loy", "Loyalty Points", "loyalty"],
+  ["a_payset", "Payroll", "request_quote"],
   ["a_staff", "Staff", "badge"],
   ["a_perm", "Permissions", "admin_panel_settings"],
   ["a_audit", "Audit log", "history"],
@@ -47,13 +49,13 @@ export const ADMIN_TABS = [
 export type PosTab = (typeof POS_TABS)[number][0];
 export type AdminTab = (typeof ADMIN_TABS)[number][0];
 export type TabKey = PosTab | AdminTab;
-export const SETTINGS_TABS: AdminTab[] = ["a_set", "a_menu", "a_op", "a_mem", "a_loy", "a_staff", "a_perm", "a_audit", "a_data"];
+export const SETTINGS_TABS: AdminTab[] = ["a_set", "a_menu", "a_op", "a_mem", "a_loy", "a_payset", "a_staff", "a_perm", "a_audit", "a_data"];
 
 /** Which licensed module each tab belongs to. */
 export const TAB_MODULE: Record<TabKey, string> = {
   pos: "core", op: "openPlay", qu: "queuing", bk: "bookings", acct: "accounts", ord: "core", vc: "vouchers", inv: "inventory", sched: "core",
   a_dash: "core", a_an: "analytics", a_ord: "core", a_acct: "accounts", a_shift: "core", a_inv: "inventory",
-  a_coach: "coaches", a_exp: "expenses", a_led: "ledger", a_invr: "investor", a_set: "core", a_menu: "core", a_op: "openPlay", a_mem: "membership", a_loy: "loyalty",
+  a_coach: "coaches", a_exp: "expenses", a_led: "ledger", a_invr: "investor", a_set: "core", a_menu: "core", a_op: "openPlay", a_mem: "membership", a_loy: "loyalty", a_pay: "payroll", a_payset: "payroll",
   a_staff: "core", a_perm: "core", a_audit: "core", a_data: "core",
 };
 
@@ -72,6 +74,7 @@ export const POS_MODULES = [
   ["inventory", "Inventory", "Stock, restocks and suppliers", false],
   ["coaches", "Coaches", "Coach sessions and weekly payouts", false],
   ["expenses", "Expenses", "Bills, recurring expenses and payments", false],
+  ["payroll", "Payroll", "Hours, overtime, holiday pay and payslips", false],
   ["ledger", "Ledger", "Accounts, money movement and reimbursements", false],
   ["analytics", "Analytics", "Owner analytics and net worth", false],
   ["ownerAnalytics", "Business Owner analytics", "Profit, costs, goals and court use for the owner", false],
