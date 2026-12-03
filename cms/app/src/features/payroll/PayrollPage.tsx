@@ -4,7 +4,7 @@ import { Banner, Button, Icon, toast } from "@pm/ui";
 import { col, useLive } from "@/data/live";
 import { useLiveQuery } from "@/data/useQuery";
 import { useRoster } from "@/data/roster";
-import { copyFromSchedule, usePayRates, usePaySettings, usePeriodEntries } from "@/data/payroll";
+import { copyFromSchedule, usePayRates, usePaySettings, usePeriodEntries, usePeriodRun } from "@/data/payroll";
 import { useSession } from "@/stores/session";
 import { useTabLevel } from "@/lib/useTab";
 import { useModuleActive } from "@/lib/modules";
@@ -22,10 +22,10 @@ const Chip = ({ checks }: { checks: PayCheck[] }) => checks.length
 
 export default function PayrollPage() {
   const tenant = useLive((s) => s.tenant)!, by = useSession((s) => s.user?.uid ?? "");
-  const lvl = useTabLevel("a_pay"), active_ = useModuleActive("payroll"), ro = lvl !== "edit" || !active_;
+  const lvl = useTabLevel("a_pay"), active_ = useModuleActive("payroll");
   const { settings } = usePaySettings(), { rates } = usePayRates();
   const [anchor, setAnchor] = useState(todayISO()), [personId, setPersonId] = useState<string | null>(null), [adding, setAdding] = useState(false), [busy, setBusy] = useState(false);
-  const { start, end } = periodOf(anchor, settings.period);
+  const { start, end } = periodOf(anchor, settings.period), { run } = usePeriodRun(start), final = run?.status === "final", ro = lvl !== "edit" || !active_ || final;
   const active = rates.filter((r) => r.active), ids = new Set(active.map((r) => r.personId));
   const entries = usePeriodEntries(start, end), roster = useRoster(start, end);
   // staff docs are admin-only: on a permission error designations stay blank
@@ -42,7 +42,7 @@ export default function PayrollPage() {
 
   if (person) {
     return <PersonHours key={person.personId} person={person} rate={active.find((r) => r.personId === person.personId)!} designation={desig(person.personId)} entries={mine.filter((e) => e.personId === person.personId)}
-      start={start} end={end} settings={settings} ro={ro} by={by} tenant={tenant} onBack={() => setPersonId(null)} onChanged={entries.reload} />;
+      start={start} end={end} settings={settings} ro={ro} final={final} by={by} tenant={tenant} onBack={() => setPersonId(null)} onChanged={entries.reload} />;
   }
 
   async function copy() {
@@ -55,7 +55,7 @@ export default function PayrollPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-5 py-5">
       <h1 className="text-xl font-semibold">Payroll</h1>
-      {ro ? <Banner kind="info" icon="visibility">You can view this page but not change it.</Banner> : null}
+      {final ? <Banner kind="info" icon="lock">This period is finalized. Void the payroll to change hours.</Banner> : lvl !== "edit" || !active_ ? <Banner kind="info" icon="visibility">You can view this page but not change it.</Banner> : null}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center">
           <Button variant="plain" className="px-2" aria-label="Previous period" onClick={() => go(-1)}><Icon name="chevron_left" /></Button>

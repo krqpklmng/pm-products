@@ -16,12 +16,12 @@ const Src = ({ e }: { e: TimeEntry }) => {
   return <span title={t} aria-label={t} className="inline-grid size-5 place-items-center rounded bg-fill text-xs font-semibold text-muted">{l}</span>;
 };
 
-export function PersonHours({ person, rate, designation, entries, start, end, settings, ro, by, tenant, onBack, onChanged }: {
-  person: PersonRow; rate: PayRate; designation: string; entries: TimeEntry[]; start: string; end: string; settings: PaySettings; ro: boolean; by: string; tenant: string; onBack: () => void; onChanged: () => void;
+export function PersonHours({ person, rate, designation, entries, start, end, settings, ro, final, by, tenant, onBack, onChanged }: {
+  person: PersonRow; rate: PayRate; designation: string; entries: TimeEntry[]; start: string; end: string; settings: PaySettings; ro: boolean; final: boolean; by: string; tenant: string; onBack: () => void; onChanged: () => void;
 }) {
   const [edit, setEdit] = useState<Edit | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [adding, setAdding] = useState(false);
   const rows = dayRows(start, end, entries, rate, settings), mult = rate.mult ?? settings.mult;
-  const locked = entries.some((e) => e.runId);
+  const locked = final || entries.some((e) => e.runId);
   const open = (r: Partial<Edit> & { date: string }) => { setErr(""); setEdit({ id: null, from: "09:00", to: "17:00", brk: "0", reason: "", ...r }); };
   const openEntry = (e: TimeEntry) => open({ id: e.id, date: e.date, from: toHHMM(e.from), to: toHHMM(e.to), brk: String(e.breakMin) });
   const was = (id: string | null) => { const e = entries.find((x) => x.id === id); return e ? `${minLabel(e.from)} – ${minLabel(e.to)}` : ""; };
@@ -30,8 +30,8 @@ export function PersonHours({ person, rate, designation, entries, start, end, se
     if (!edit) return;
     const p = parseDraft(edit), old = entries.find((e) => e.id === edit.id);
     if (p.err) return setErr(p.err);
-    if (old && !edit.reason.trim()) return setErr("Add a reason for the change.");
     if (old && old.from === p.from && old.to === p.to && old.breakMin === p.brk) return setEdit(null);
+    if (old && !edit.reason.trim()) return setErr("Add a reason for the change.");
     setBusy(true);
     try {
       const base = old ?? { personId: person.personId, personKind: rate.personKind, personName: person.name, date: edit.date, source: "manual" as const, rosterId: null, note: null, runId: null, edited: null };
@@ -83,7 +83,7 @@ export function PersonHours({ person, rate, designation, entries, start, end, se
         </div>
         {ro ? null : <Button variant="tinted" onClick={() => setAdding(true)}><Icon name="add" />Add hours</Button>}
       </div>
-      {locked ? <Banner kind="info" icon="lock">Finalized. Void the payroll to change hours.</Banner> : null}
+      {locked ? <Banner kind="info" icon="lock">This period is finalized. Void the payroll to change hours.</Banner> : null}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[700px] text-sm tabular-nums">
           <thead><tr className="text-left text-muted">{["Date", "In", "Out", "Break", "Hours", "OT", "Night", "Day", "Pay"].map((h, i) => <th key={h} className={`py-2 font-medium ${i === 0 ? "pl-2" : ""} ${[3, 4, 5, 6, 8].includes(i) ? "text-right" : ""}`}>{h}</th>)}<th className="w-20"><span className="sr-only">Source and actions</span></th></tr></thead>
@@ -125,6 +125,7 @@ export function PersonHours({ person, rate, designation, entries, start, end, se
           <tfoot><tr className="border-t border-border font-semibold"><td className="py-2 pl-2" colSpan={4}>Total</td><td className="text-right">{hmDash(person.minutes)}</td><td className="text-right">{hmDash(person.ot)}</td><td className="text-right">{hmDash(person.night)}</td><td /><td className="text-right">{money(person.gross)}</td><td /></tr></tfoot>
         </table>
       </div>
+      <p className="text-sm text-muted">S From schedule · M Added by hand · Edited rows show a pencil · Hours as h:mm</p>
       {adding ? <AddHoursSheet people={[{ id: person.personId, name: person.name }]} rates={[rate]} start={start} end={end} tenant={tenant} by={by} onClose={() => setAdding(false)} onSaved={onChanged} /> : null}
     </div>
   );
