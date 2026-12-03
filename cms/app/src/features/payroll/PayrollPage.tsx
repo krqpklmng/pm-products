@@ -45,6 +45,7 @@ export default function PayrollPage() {
   const go = (n: number) => setAnchor(periodShift(start, settings.period, n).start);
   const past = usePastRuns(), role = useSession((s) => s.claims?.r), venue = useSession((s) => s.branding?.name ?? s.claims?.t.toUpperCase() ?? "");
   const expOn = useModuleActive("expenses"), withExpenses = expOn && (role === "admin" || role === "owner" || role === "superadmin");
+  const noExp = withExpenses ? null : !expOn ? "Expenses isn't on for this venue, so no Payroll expenses are added. Turn on Expenses to pay from the app." : "Only admins and owners add Payroll expenses, so none are added.";
   const person = personId ? rows.find((r) => r.personId === personId) : null;
 
   if (person) {
@@ -54,7 +55,7 @@ export default function PayrollPage() {
 
   if (reviewing) {
     return <RunView key={start} tenant={tenant} by={by} byName={staffName} venue={venue} start={start} end={end} settings={settings} rates={active} entries={mine} run={run} desig={desig} openChecks={checks.length}
-      loading={runLoading || entries.loading} error={runError || entries.error} canEdit={lvl === "edit" && active_} withExpenses={withExpenses} onBack={() => setReviewing(false)} onChanged={() => { reloadRun(); entries.reload(); past.reload(); }} />;
+      loading={runLoading || entries.loading} error={runError || entries.error} canEdit={lvl === "edit" && active_} withExpenses={withExpenses} noExp={noExp} onBack={() => setReviewing(false)} onChanged={() => { reloadRun(); entries.reload(); past.reload(); }} />;
   }
 
   async function copy() {

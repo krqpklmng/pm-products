@@ -9,9 +9,9 @@ import { holidayPay, parsePesos, runTotals } from "./runPure";
 const STATUS = { unpaid: "Unpaid", partial: "Partly paid", paid: "Paid" } as const;
 const tone = (s: string) => (s === "Paid" ? "bg-accent-soft text-accent" : s === "Finalized" ? "bg-fill text-muted" : "bg-[#FFF7ED] text-[#9A3412]");
 
-export function RunView({ tenant, by, byName, venue, start, end, settings, rates, entries, run, desig, openChecks, loading, error, canEdit, withExpenses, onBack, onChanged }: {
+export function RunView({ tenant, by, byName, venue, start, end, settings, rates, entries, run, desig, openChecks, loading, error, canEdit, withExpenses, noExp, onBack, onChanged }: {
   tenant: string; by: string; byName: string; venue: string; start: string; end: string; settings: PaySettings; rates: PayRate[]; entries: TimeEntry[]; run: PayrollRun | null;
-  desig: (id: string) => string; openChecks: number; loading: boolean; error: boolean; canEdit: boolean; withExpenses: boolean; onBack: () => void; onChanged: () => void;
+  desig: (id: string) => string; openChecks: number; loading: boolean; error: boolean; canEdit: boolean; withExpenses: boolean; noExp: string | null; onBack: () => void; onChanged: () => void;
 }) {
   const final = run?.status === "final";
   const [adj, setAdj] = useState<Record<string, Adjustment[]>>({}), [synced, setSynced] = useState("");
@@ -47,7 +47,7 @@ export function RunView({ tenant, by, byName, venue, start, end, settings, rates
       </div>
       {error ? <Banner kind="warn" icon="error">Couldn't load this payroll. Check your connection and try again.</Banner> : null}
       {final ? <Banner kind="info" icon="lock">Finalized{run.finalizedByName ? ` by ${run.finalizedByName}` : ""}. These numbers are frozen.{Object.keys(exps).length ? " Pay each person in Expenses." : ""}</Banner>
-        : <Banner kind="info" icon="info">Drafts update when hours change. Finalizing locks the hours{withExpenses ? " and adds one Payroll expense per person, which you pay in Expenses" : ""}.</Banner>}
+        : <Banner kind="info" icon="info">Drafts update when hours change. Finalizing locks the hours{withExpenses ? " and adds one Payroll expense per person, which you pay in Expenses" : ""}.{noExp ? ` ${noExp}` : ""}</Banner>}
       {!ready ? <p className="text-muted">Loading…</p> : !lines.length ? <p className="text-muted">No hours or adjustments this period.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[620px] text-sm tabular-nums">
@@ -86,7 +86,7 @@ export function RunView({ tenant, by, byName, venue, start, end, settings, rates
       </div>
       {node}
       {adding ? <AdjustSheet line={adding} onClose={() => setAdding(null)} onSave={(a) => saveAdj(adding.personId, [...(adj[adding.personId] ?? []), a]).then(() => setAdding(null)).catch(() => {})} /> : null}
-      {confirm === "finalize" ? <FinalizeSheet people={lines.length} expenses={lines.filter((l) => l.net > 0).length} negative={lines.find((l) => l.net < 0)?.personName ?? null} total={tot.net} label={periodLabel(start, end)} withExpenses={withExpenses} openChecks={openChecks} onClose={() => setConfirm(null)}
+      {confirm === "finalize" ? <FinalizeSheet people={lines.length} expenses={lines.filter((l) => l.net > 0).length} negative={lines.find((l) => l.net < 0)?.personName ?? null} total={tot.net} label={periodLabel(start, end)} withExpenses={withExpenses} noExp={noExp} openChecks={openChecks} onClose={() => setConfirm(null)}
         onConfirm={async () => { await finalizeRun(tenant, start, end, lines, entries.filter((e) => rates.some((r) => r.personId === e.personId)), withExpenses, by); onChanged(); toast("Payroll finalized"); }} /> : null}
       {confirm === "void" && run ? <VoidSheet label={periodLabel(start, end)} onClose={() => setConfirm(null)} onConfirm={async (why) => { await voidRun(tenant, run, why); onChanged(); toast("Payroll voided"); onBack(); }} /> : null}
     </div>
@@ -115,7 +115,7 @@ function AdjustSheet({ line, onClose, onSave }: { line: RunLine; onClose: () => 
   );
 }
 
-function FinalizeSheet({ people, expenses, negative, total, label, withExpenses, openChecks, onClose, onConfirm }: { people: number; expenses: number; negative: string | null; total: number; label: string; withExpenses: boolean; openChecks: number; onClose: () => void; onConfirm: () => Promise<void> }) {
+function FinalizeSheet({ people, expenses, negative, total, label, withExpenses, noExp, openChecks, onClose, onConfirm }: { people: number; expenses: number; negative: string | null; total: number; label: string; withExpenses: boolean; noExp: string | null; openChecks: number; onClose: () => void; onConfirm: () => Promise<void> }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
   return (
     <Sheet open onClose={onClose} title="Finalize payroll?" footer={<><Button variant="plain" onClick={onClose}>Cancel</Button><Button busy={busy} disabled={!!negative} onClick={async () => { setBusy(true); try { await onConfirm(); onClose(); } catch (e) { setErr((e as Error).message); } setBusy(false); }}>Finalize</Button></>}>
@@ -124,6 +124,7 @@ function FinalizeSheet({ people, expenses, negative, total, label, withExpenses,
         <ul className="grid gap-1.5 text-sm">
           <li>• Hours for this period lock. To change them, void this payroll.</li>
           {withExpenses && expenses ? <li>• {expenses} Payroll {expenses === 1 ? "expense is" : "expenses are"} added, unpaid. Pay them in Expenses.</li> : null}
+          {noExp ? <li className="font-medium">• {noExp}</li> : null}
           {openChecks ? <li className="text-muted">• {openChecks} {openChecks === 1 ? "check is" : "checks are"} still open (see Hours).</li> : null}
         </ul>
         {negative ? <p role="alert" className="text-sm text-danger">{negative}'s net pay is below zero. Lower the cash advance.</p> : null}
