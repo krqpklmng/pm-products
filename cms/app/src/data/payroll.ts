@@ -158,6 +158,9 @@ export async function finalizeRun(t: string, start: string, end: string, lines: 
   await b.commit();
 }
 
+const NEEDS_EXPENSES = "Voiding needs Expenses access. Ask an admin.";
+const denied = (e: unknown) => (e as { code?: string }).code === "permission-denied";
+
 /** Voids a final run: unlocks its entries and voids its expenses in one batch. Refuses once any pay is paid out. */
 export async function voidRun(t: string, run: PayrollRun, reason: string): Promise<void> {
   const ents = await getDocs(query(col(t, "timeEntries"), where("runId", "==", run.id)));
@@ -165,7 +168,7 @@ export async function voidRun(t: string, run: PayrollRun, reason: string): Promi
   const ids = run.lines.map((l) => l.expenseId).filter((x): x is string => !!x);
   let live: DocumentSnapshot[];
   try { live = (await Promise.all(ids.map((id) => getDoc(ref(t, "expenses", id))))).filter((d) => d.exists() && d.data()!.status !== "void"); }
-  catch { throw new Error("Voiding needs Expenses access. Ask an admin."); }
+  catch (e) { throw denied(e) ? new Error(NEEDS_EXPENSES) : e; }
   if (live.some((d) => ((d.data()!.paid as number) ?? 0) > 0)) throw new Error("Some pay is already paid out. Fix it with an adjustment next period.");
   if (ents.size + live.length + 4 > MAX_BATCH) throw new Error("This run is too big to void at once. Ask for help.");
   const b = writeBatch(db);
@@ -177,5 +180,5 @@ export async function voidRun(t: string, run: PayrollRun, reason: string): Promi
   }
   audit(b, `payroll voided: ${run.periodStart} to ${run.periodEnd}`, reason, "money", "payrollRun", run.id);
   try { await b.commit(); }
-  catch (e) { throw new Error(live.length && /permission/i.test((e as Error).message) ? "Voiding needs Expenses access. Ask an admin." : (e as Error).message); }
+  catch (e) { throw live.length && denied(e) ? new Error(NEEDS_EXPENSES) : e; }
 }
