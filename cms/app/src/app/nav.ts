@@ -17,7 +17,7 @@ export function navItems(claims: Claims, license: LicenseMirror | null, matrix: 
 
 export interface SettingsItem extends NavItem { danger?: boolean }
 /** Boxes of the settings side menu. */
-export const SETTINGS_GROUPS: TabKey[][] = [["a_set", "a_menu", "a_op", "a_mem", "a_loy"], ["a_staff", "a_perm", "a_audit"], ["a_data"]];
+export const SETTINGS_GROUPS: TabKey[][] = [["a_set", "a_menu", "a_op", "a_mem", "a_loy", "a_payset"], ["a_staff", "a_perm", "a_audit"], ["a_data"]];
 /** Settings pages. Data is two: Download data, and Delete data for owners. */
 export function settingsNav(items: NavItem[], role: string): SettingsItem[] {
   return items.filter((i) => i.group === "settings").flatMap((i): SettingsItem[] => i.key !== "a_data" ? [i] : [
