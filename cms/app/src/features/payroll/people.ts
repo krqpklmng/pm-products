@@ -1,4 +1,10 @@
-import type { PayMult } from "@pm/shared";
+import type { PayMult, PaySettings } from "@pm/shared";
+
+const sorted = (o: object) => JSON.stringify(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
+/** True when the editable parts of two settings are equal (key order ignored). */
+export const samePay = (a: PaySettings, b: PaySettings) =>
+  a.period === b.period && a.otAfterMin === b.otAfterMin && sorted(a.mult) === sorted(b.mult)
+  && sorted(a.holidays) === sorted(b.holidays) && sorted(a.holidayNames) === sorted(b.holidayNames);
 
 export interface PayPerson { id: string; kind: "staff" | "coach"; name: string; designation: string }
 interface StaffDoc { id: string; name?: string; username?: string; designation?: string; deleted?: boolean; coachId?: string | null }

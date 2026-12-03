@@ -8,7 +8,7 @@ import { useTabLevel } from "@/lib/useTab";
 import { useModuleActive } from "@/lib/modules";
 import { AdminPage, SectionTitle } from "@/features/admin/AdminPage";
 import { MultFields, RateSheet, DAYS } from "./RateSheet";
-import { multText, parseMult, payPeople, type MultText, type PayPerson } from "./people";
+import { multText, parseMult, payPeople, samePay, type MultText, type PayPerson } from "./people";
 
 interface StaffDoc { name?: string; username?: string; designation?: string; deleted?: boolean; coachId?: string | null }
 const dayLabel = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -32,6 +32,7 @@ export default function PayrollSettingsPage() {
   }, [loading, settings]);
 
   const parsed = parseMult(mult), ot = Number(otH), badOt = !(ot >= 1 && ot <= 24);
+  const dirty = !parsed || badOt || !samePay(settings, { ...settings, period, mult: parsed, otAfterMin: Math.round(ot * 60), holidays: hol, holidayNames: names });
   const years = [...new Set([...Object.keys(hol).map((d) => d.slice(0, 4)), year, String(Number(todayISO().slice(0, 4)) + 1), todayISO().slice(0, 4)])].sort();
   const yearHol = Object.keys(hol).filter((d) => d.startsWith(year)).sort();
   const byId = new Map<string, PayRate>(rates.map((r) => [r.personId, r]));
@@ -76,7 +77,7 @@ export default function PayrollSettingsPage() {
           {ro ? null : <div className="p-3"><Button variant="tinted" onClick={() => setAdding(true)}><Icon name="add" />Add holiday</Button></div>}
         </Card>
       </section>
-      {ro ? null : <div className="flex items-center justify-end gap-3">{!parsed || badOt ? <span className="text-sm text-danger">Fix the highlighted fields to save.</span> : null}<Button busy={busy} disabled={!parsed || badOt} onClick={() => void save()}>Save settings</Button></div>}
+      {ro ? null : <div className="flex items-center justify-end gap-3">{!parsed || badOt ? <span className="text-sm text-danger">Fix the highlighted fields to save.</span> : dirty ? <span className="text-sm text-muted">Unsaved changes</span> : null}<Button busy={busy} disabled={!parsed || badOt || !dirty} onClick={() => void save()}>Save settings</Button></div>}
       <section>
         <SectionTitle>People and rates</SectionTitle>
         <Card className="divide-y divide-border overflow-hidden">

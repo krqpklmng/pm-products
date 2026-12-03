@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { PH_MULT } from "@pm/shared";
-import { multText, parseMult, payPeople } from "./people";
+import { multText, parseMult, payPeople, samePay } from "./people";
+
+describe("samePay", () => {
+  it("ignores key order, sees changes", () => {
+    const a = { period: "semi", mult: PH_MULT, otAfterMin: 480, nightFrom: 0, nightTo: 0, holidays: { "2026-01-01": "regular", "2026-02-02": "special" }, holidayNames: {} } as const;
+    expect(samePay(a, { ...a, holidays: { "2026-02-02": "special", "2026-01-01": "regular" } })).toBe(true);
+    expect(samePay(a, { ...a, otAfterMin: 420 })).toBe(false);
+    expect(samePay(a, { ...a, holidays: {} })).toBe(false);
+  });
+});
 
 describe("payPeople", () => {
   it("skips deleted staff and coaches already linked to a login", () => {
