@@ -284,12 +284,36 @@ describe("Payroll rules", () => {
     await assertSucceeds(setDoc(d(db, "payroll/settings"), { y: 2 }));
     await assertFails(setDoc(d(db, "timeEntries/t2"), { y: 2 }));
   });
-  it("entry with runId is locked; clearing runId alone is allowed", async () => {
-    await seed((db) => setDoc(d(db, "timeEntries/t1"), { runId: "r1", from: 840 }));
-    const db = as("owner", MODS);
-    await assertFails(updateDoc(d(db, "timeEntries/t1"), { from: 850 }));
-    await assertFails(deleteDoc(d(db, "timeEntries/t1")));
-    await assertSucceeds(updateDoc(d(db, "timeEntries/t1"), { runId: null }));
+  describe("locked entries and final runs", () => {
+    beforeEach(() => seed(async (db) => { await setDoc(d(db, "timeEntries/t1"), { runId: "r1", from: 840 }); await setDoc(d(db, "payrollRuns/r1"), { status: "final", total: 100 }); }));
+    it("entry with runId is locked: no edit, no delete, no clear while the run is final", async () => {
+      const db = as("owner", MODS);
+      await assertFails(updateDoc(d(db, "timeEntries/t1"), { from: 850 }));
+      await assertFails(deleteDoc(d(db, "timeEntries/t1")));
+      await assertFails(updateDoc(d(db, "timeEntries/t1"), { runId: null }));
+    });
+    it("voiding the run and clearing runId in one batch succeeds", async () => {
+      const db = as("owner", MODS), b = writeBatch(db);
+      b.update(d(db, "payrollRuns/r1"), { status: "void", voidReason: "x" });
+      b.update(d(db, "timeEntries/t1"), { runId: null });
+      await assertSucceeds(b.commit());
+    });
+    it("runId cannot be re-pointed", async () => {
+      const db = as("owner", MODS), b = writeBatch(db);
+      b.update(d(db, "payrollRuns/r1"), { status: "void", voidReason: "x" });
+      b.update(d(db, "timeEntries/t1"), { runId: "r2" });
+      await assertFails(b.commit());
+    });
+    it("a final run can only be voided", async () => {
+      const db = as("owner", MODS);
+      await assertFails(updateDoc(d(db, "payrollRuns/r1"), { total: 1 }));
+      await assertSucceeds(updateDoc(d(db, "payrollRuns/r1"), { status: "void", voidReason: "x" }));
+      await assertFails(updateDoc(d(db, "payrollRuns/r1"), { voidReason: "y" }));
+    });
+  });
+  it("coach-role login with a_pay view cannot read payRates", async () => {
+    await seed((db) => setDoc(d(db, "settings/permissions"), { matrix: { coach: { a_pay: "view" } } }));
+    await assertFails(getDoc(d(as("coach", MODS), "payRates/u1")));
   });
   it("no payroll module: owner cannot read", async () => {
     await assertFails(getDoc(d(as("owner", ["core", "expenses"]), "payRates/u1")));

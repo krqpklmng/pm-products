@@ -159,10 +159,16 @@ service cloud.firestore {
       function payEdit(c, key) { return isCrew(c) && live(c, 'payroll') && payLvl(c, key) == 'edit'; }
       match /payroll/{id}       { allow read: if payRead(c); allow write: if payEdit(c, 'a_payset'); }
       match /payRates/{id}      { allow read: if payRead(c); allow write: if payEdit(c, 'a_payset'); }
-      match /payrollRuns/{id}   { allow read: if payRead(c); allow create, update: if payEdit(c, 'a_pay'); allow delete: if isSuper(c); }
-      // an entry in a finalized run (runId set) is locked; only clearing runId (undo) is allowed
+      match /payrollRuns/{id}   { allow read: if payRead(c); allow create: if payEdit(c, 'a_pay');
+        // final runs may only be voided; void runs are closed; drafts are free
+        allow update: if payEdit(c, 'a_pay') && resource.data.get('status', null) != 'void'
+          && (resource.data.get('status', null) != 'final' || (request.resource.data.status == 'void' && only(['status', 'voidReason', 'voidedAt', 'updatedAt'])));
+        allow delete: if isSuper(c); }
+      // an entry in a run (runId set) is locked; it unlocks only by clearing runId while that run is being voided (same batch)
       match /timeEntries/{id}   { allow read: if payRead(c); allow create: if payEdit(c, 'a_pay') && request.resource.data.get('runId', null) == null;
-        allow update: if payEdit(c, 'a_pay') && (resource.data.get('runId', null) == null || only(['runId', 'updatedAt']));
+        allow update: if payEdit(c, 'a_pay') && (resource.data.get('runId', null) == null
+          || (only(['runId', 'updatedAt']) && request.resource.data.get('runId', null) == null
+              && getAfter(/databases/$(database)/documents/companies/$(c)/payrollRuns/$(resource.data.runId)).data.status == 'void'));
         allow delete: if payEdit(c, 'a_pay') && resource.data.get('runId', null) == null; }
 
       match /coaches/{id} {
