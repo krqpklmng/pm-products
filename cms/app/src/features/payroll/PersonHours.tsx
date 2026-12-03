@@ -86,7 +86,7 @@ export function PersonHours({ person, rate, designation, entries, start, end, se
       {locked ? <Banner kind="info" icon="lock">This period is finalized. Void the payroll to change hours.</Banner> : null}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[700px] text-sm tabular-nums">
-          <thead><tr className="text-left text-muted">{["Date", "In", "Out", "Break", "Hours", "OT", "Night", "Day", "Pay"].map((h, i) => <th key={h} className={`py-2 font-medium ${i === 0 ? "pl-2" : ""} ${[3, 4, 5, 6, 8].includes(i) ? "text-right" : ""}`}>{h}</th>)}<th className="w-20"><span className="sr-only">Source and actions</span></th></tr></thead>
+          <thead><tr className="text-left text-muted">{["Date", "In", "Out", "Break", "Hours", "OT", "Night", "Day", "Pay"].map((h, i) => <th key={h} className={`py-2 font-medium ${i === 0 ? "pl-2" : ""} ${[3, 4, 5, 6, 8].includes(i) ? "pl-3 text-right" : i === 7 ? "pl-4" : ""}`}>{h}</th>)}<th className="w-20"><span className="sr-only">Source and actions</span></th></tr></thead>
           <tbody>
             {rows.map((r, i) => {
               const e = r.entry, last = rows[i + 1]?.date !== r.date, editable = !ro && (!e || !e.runId);
@@ -108,12 +108,12 @@ export function PersonHours({ person, rate, designation, entries, start, end, se
                     <tr className={`h-11 ${r.first ? "border-t border-border" : ""}`}>
                       <td className="pl-2">{r.first ? dRow(r.date) : ""}</td>
                       <td>{cell(clock(e.from), "in")}</td><td>{cell(clock(e.to), "out")}</td>
-                      <td className="text-right">{cell(hmDash(e.breakMin), "break")}</td>
-                      <td className="text-right">{r.first ? <Z min={r.hours}>{hmDash(r.hours)}</Z> : null}</td>
-                      <td className="text-right">{r.first ? <Z min={r.ot}>{hmDash(r.ot)}</Z> : null}</td>
-                      <td className="text-right">{r.first ? <Z min={r.night}>{hmDash(r.night)}</Z> : null}</td>
-                      <td>{r.first ? (r.kind === "ordinary" ? <span className="text-muted">Ordinary</span> : <span className="rounded-full bg-fill px-2 py-0.5 text-xs font-medium">{bucketLabel(r.kind, mult)}</span>) : null}</td>
-                      <td className="text-right">{r.first ? money(r.pay) : ""}</td>
+                      <td className="pl-3 text-right">{cell(hmDash(e.breakMin), "break")}</td>
+                      <td className="pl-3 text-right">{r.first ? <Z min={r.hours}>{hmDash(r.hours)}</Z> : null}</td>
+                      <td className="pl-3 text-right">{r.first ? <Z min={r.ot}>{hmDash(r.ot)}</Z> : null}</td>
+                      <td className="pl-3 text-right">{r.first ? <Z min={r.night}>{hmDash(r.night)}</Z> : null}</td>
+                      <td className="pl-4">{r.first ? (r.kind === "ordinary" ? <span className="text-muted">Ordinary</span> : <span className="rounded-full bg-fill px-2 py-0.5 text-xs font-medium">{bucketLabel(r.kind, mult)}</span>) : null}</td>
+                      <td className="pl-3 text-right">{r.first ? money(r.pay) : ""}</td>
                       <td><span className="flex items-center justify-end gap-1"><Src e={e} />{editable && last && !(here && !edit.id) ? <Button variant="plain" className="px-2" aria-label={`Add another stint ${dShort(r.date)}`} onClick={() => open({ date: r.date, from: toHHMM(e.to), to: "", brk: "0" })}><Icon name="add" /></Button> : null}</span></td>
                     </tr>
                   )}
@@ -122,7 +122,7 @@ export function PersonHours({ person, rate, designation, entries, start, end, se
               );
             })}
           </tbody>
-          <tfoot><tr className="border-t border-border font-semibold"><td className="py-2 pl-2" colSpan={4}>Total</td><td className="text-right">{hmDash(person.minutes)}</td><td className="text-right">{hmDash(person.ot)}</td><td className="text-right">{hmDash(person.night)}</td><td /><td className="text-right">{money(person.gross)}</td><td /></tr></tfoot>
+          <tfoot><tr className="border-t border-border font-semibold"><td className="py-2 pl-2" colSpan={4}>Total</td><td className="text-right">{hmDash(person.minutes)}</td><td className="text-right">{hmDash(person.ot)}</td><td className="text-right">{hmDash(person.night)}</td><td className="pl-4" /><td className="text-right">{money(person.gross)}</td><td /></tr></tfoot>
         </table>
       </div>
       <p className="text-sm text-muted">S From schedule · M Added by hand · Edited rows show a pencil · Hours as h:mm</p>

@@ -147,6 +147,9 @@ export function runLine(entries: TimeEntry[], r: PayRate, s: PaySettings, design
   return { personId: r.personId, personName: r.personName, designation, rate: r.rate, mult: r.mult ?? s.mult, buckets: p.buckets, minutes: p.minutes, adjustments, gross: p.gross, net: p.gross + adjustments.reduce((n, a) => n + a.amount, 0), expenseId: null };
 }
 
+const MD = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const md = (d: string) => `${MD[+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}`;
+
 export function payChecks(entries: TimeEntry[], roster: { personId: string; date: string }[], rates: PayRate[], s: PaySettings): PayCheck[] {
   const out: PayCheck[] = [], worked = new Set<string>();
   const people = new Map<string, TimeEntry[]>();
@@ -157,16 +160,16 @@ export function payChecks(entries: TimeEntry[], roster: { personId: string; date
       worked.add(`${personId}|${date}`);
       const name = es[0]!.personName, sorted = [...es].sort((a, b) => a.from - b.from);
       const clock = sorted.reduce((n, e) => n + e.to - e.from, 0);
-      if (clock > 840) out.push({ personId, date, kind: "long", text: `${name} has ${hm(clock)} on ${date}.` });
-      if (sorted.some((e, i) => i > 0 && e.from < Math.max(...sorted.slice(0, i).map((x) => x.to)))) out.push({ personId, date, kind: "overlap", text: `${name} has overlapping hours on ${date}.` });
-      if (es.some((e) => e.edited?.length)) out.push({ personId, date, kind: "edited", text: `${name}'s hours on ${date} were edited.` });
+      if (clock > 840) out.push({ personId, date, kind: "long", text: `${name} has ${hm(clock)} on ${md(date)}.` });
+      if (sorted.some((e, i) => i > 0 && e.from < Math.max(...sorted.slice(0, i).map((x) => x.to)))) out.push({ personId, date, kind: "overlap", text: `${name} has overlapping hours on ${md(date)}.` });
+      if (es.some((e) => e.edited?.length)) out.push({ personId, date, kind: "edited", text: `${name}'s hours on ${md(date)} were edited.` });
       const kind = dayKind(date, r?.restDays ?? [], s.holidays);
-      if (kind !== "ordinary" && (r?.mult ?? s.mult)[kind] === 1) out.push({ personId, date, kind: "flatHoliday", text: `${name} worked a holiday or rest day on ${date} paid at the plain rate.` });
+      if (kind !== "ordinary" && (r?.mult ?? s.mult)[kind] === 1) out.push({ personId, date, kind: "flatHoliday", text: `${name} worked a holiday or rest day on ${md(date)} paid at the plain rate.` });
     }
   }
   for (const x of roster) {
     if (worked.has(`${x.personId}|${x.date}`)) continue;
-    out.push({ personId: x.personId, date: x.date, kind: "noHours", text: `${rates.find((r) => r.personId === x.personId)?.personName ?? "Someone"} was on the schedule ${x.date} with no hours.` });
+    out.push({ personId: x.personId, date: x.date, kind: "noHours", text: `${rates.find((r) => r.personId === x.personId)?.personName ?? "Someone"} was on the schedule on ${md(x.date)} with no hours.` });
   }
   return out;
 }

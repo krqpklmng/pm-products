@@ -97,17 +97,17 @@ export default function PayrollPage() {
         <>
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm tabular-nums">
-              <thead><tr className="text-left text-muted"><th className="py-2 font-medium">Person</th><th className="text-right font-medium">Regular</th><th className="text-right font-medium">OT</th><th className="text-right font-medium">Holiday / rest day</th><th className="text-right font-medium">Night</th><th className="text-right font-medium">Est. pay</th><th /></tr></thead>
+              <thead><tr className="text-left text-muted"><th className="py-2 font-medium">Person</th><th className="pl-4 text-right font-medium">Regular</th><th className="pl-4 text-right font-medium">OT</th><th className="pl-4 text-right font-medium">Holiday / rest day</th><th className="pl-4 text-right font-medium">Night</th><th className="pl-4 text-right font-medium">Est. pay</th><th /></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.personId} className="border-t border-border">
                     <td className="py-0.5"><PersonButton r={r} d={desig(r.personId)} onOpen={() => setPersonId(r.personId)} /></td>
-                    <td className="text-right">{dur(r.regular)}</td><td className="text-right">{dur(r.ot)}</td><td className="text-right">{dur(r.special)}</td><td className="text-right">{dur(r.night)}</td>
-                    <td className="text-right font-semibold">{peso(r.gross)}</td><td className="pl-3"><Chip checks={r.checks} /></td>
+                    <td className="pl-4 text-right">{dur(r.regular)}</td><td className="pl-4 text-right">{dur(r.ot)}</td><td className="pl-4 text-right">{dur(r.special)}</td><td className="pl-4 text-right">{dur(r.night)}</td>
+                    <td className="pl-4 text-right font-semibold">{peso(r.gross)}</td><td className="pl-3"><Chip checks={r.checks} /></td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot><tr className="border-t border-border font-semibold"><td className="py-2">Total</td><td className="text-right">{dur(tot.reg)}</td><td className="text-right">{dur(tot.ot)}</td><td className="text-right">{dur(tot.sp)}</td><td className="text-right">{dur(tot.night)}</td><td className="text-right">{peso(tot.pay)}</td><td /></tr></tfoot>
+              <tfoot><tr className="border-t border-border font-semibold"><td className="py-2">Total</td><td className="pl-4 text-right">{dur(tot.reg)}</td><td className="pl-4 text-right">{dur(tot.ot)}</td><td className="pl-4 text-right">{dur(tot.sp)}</td><td className="pl-4 text-right">{dur(tot.night)}</td><td className="pl-4 text-right">{peso(tot.pay)}</td><td /></tr></tfoot>
             </table>
           </div>
           <div className="divide-y divide-border md:hidden">

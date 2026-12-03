@@ -1,10 +1,12 @@
 // Sample payroll for demo mode (pure data; written by seedPayroll in demo.ts): four people, the Nov 16-30 2026 period (mockup screens A-C), one draft run.
-import type { Adjustment, PayRate, PaySettings, TimeEntry } from "@pm/shared";
+import { PH_HOLIDAYS, type Adjustment, type PayRate, type PaySettings, type TimeEntry } from "@pm/shared";
 
 const H = (h: number, m = 0) => h * 60 + m;
+// The full built-in PH list, as a venue gets it; Nov 30 is the period's holiday.
+const ph = Object.entries(PH_HOLIDAYS);
 export const DEMO_PAY_SETTINGS: Pick<PaySettings, "holidays" | "holidayNames"> = {
-  holidays: { "2026-11-30": "regular", "2026-12-08": "special" },
-  holidayNames: { "2026-11-30": "Bonifacio Day", "2026-12-08": "Feast of the Immaculate Conception" },
+  holidays: Object.fromEntries(ph.map(([d, h]) => [d, h.kind])),
+  holidayNames: Object.fromEntries(ph.map(([d, h]) => [d, h.name])),
 };
 
 type Who = { id: string; name: string; kind: "staff" | "coach"; designation: string; rate: number; restDays: number[]; coachId?: string };

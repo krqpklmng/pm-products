@@ -13,7 +13,7 @@ export function Payslip({ venue, start, end, draft, by, info }: { venue: string;
     <section className="payslip-print">
       {draft ? <div className="payslip-mark" aria-hidden>DRAFT</div> : null}
       <header className="flex items-start justify-between gap-4 border-b border-border pb-3">
-        <div><h1 className="text-lg font-semibold">{venue}</h1><p className="text-sm text-muted">Payslip · {periodLabel(start, end)}, {end.slice(0, 4)}</p></div>
+        <div><h1 className="text-lg font-semibold">{venue}</h1><p className="text-sm text-muted">Payslip · {periodLabel(start, end)}</p></div>
         <div className="text-right"><b>{l.personName}</b>{l.designation ? <p className="text-sm text-muted">{l.designation}</p> : null}</div>
       </header>
       <table className="mt-3 w-full text-sm tabular-nums">
