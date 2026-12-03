@@ -109,3 +109,37 @@ describe("POST /staff/update password reset", () => {
     expect(setPassword).toHaveBeenCalledWith("u2", "newpass1");
   });
 });
+
+describe("staff designation", () => {
+  const upd = () => ctx({ getStaff: vi.fn(async () => ({ uid: "u2", role: "cashier", active: true })), setDisabled: vi.fn(async () => {}) });
+  const written = (c: ProductCtx) => (c.writeStaff as ReturnType<typeof vi.fn>).mock.calls[0]![2];
+  it("update trims it", async () => {
+    const c = upd();
+    expect((await handleStaffUpdate(c, owner, { uid: "u2", designation: "  Front desk  " })).status).toBe(200);
+    expect(written(c).designation).toBe("Front desk");
+  });
+  it("update with empty string clears it", async () => {
+    const c = upd();
+    await handleStaffUpdate(c, owner, { uid: "u2", designation: "" });
+    expect(written(c).designation).toBe("");
+  });
+  it("update rejects 41 chars and non-strings", async () => {
+    for (const designation of ["x".repeat(41), 5 as unknown as string]) {
+      const r = await handleStaffUpdate(upd(), owner, { uid: "u2", designation });
+      expect(r.status).toBe(400);
+      expect(r.body).toMatchObject({ error: "bad_designation" });
+    }
+  });
+  it("update without it writes no designation key", async () => {
+    const c = upd();
+    await handleStaffUpdate(c, owner, { uid: "u2", name: "Z" });
+    expect("designation" in written(c)).toBe(false);
+  });
+  it("create stores it trimmed and validates", async () => {
+    const c = ctx();
+    await handleStaffCreate(c, owner, { username: "x", password: "secret12", role: "cashier", name: "X", designation: " Coach " });
+    expect(written(c).designation).toBe("Coach");
+    const r = await handleStaffCreate(ctx(), owner, { username: "x", password: "secret12", role: "cashier", name: "X", designation: "y".repeat(41) });
+    expect(r.body).toMatchObject({ error: "bad_designation" });
+  });
+});
