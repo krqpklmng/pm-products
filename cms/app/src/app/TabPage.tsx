@@ -22,6 +22,7 @@ const PermissionsPage = lazy(() => import("@/features/admin/PermissionsPage"));
 const AuditPage = lazy(() => import("@/features/admin/AuditPage"));
 const MembershipPage = lazy(() => import("@/features/admin/MembershipPage"));
 const LoyaltyPage = lazy(() => import("@/features/admin/LoyaltyPage"));
+const PayrollSettingsPage = lazy(() => import("@/features/payroll/PayrollSettingsPage"));
 const OpenPlaySettingsPage = lazy(() => import("@/features/admin/OpenPlaySettingsPage"));
 const ExpensesPage = lazy(() => import("@/features/expenses/ExpensesPage"));
 const LedgerPage = lazy(() => import("@/features/ledger/LedgerPage"));
@@ -46,6 +47,7 @@ const PAGES: Partial<Record<TabKey, () => React.ReactNode>> = {
   a_acct: () => <AccountsPage admin />,
   a_mem: () => <MembershipPage />,
   a_loy: () => <LoyaltyPage />,
+  a_payset: () => <PayrollSettingsPage />,
   op: () => <OpenPlayPage />,
   vc: () => <VouchersPage />,
   qu: () => <QueuePage />,
