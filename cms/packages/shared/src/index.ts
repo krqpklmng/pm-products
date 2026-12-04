@@ -33,3 +33,4 @@ export * from "./findings";
 export * from "./investorView";
 export * from "./growth";
 export * from "./loginCooldown";
+export * from "./consignment";
