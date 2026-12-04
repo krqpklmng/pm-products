@@ -11,9 +11,9 @@ export function useConsignMoves(consignorId: string | null, fromKey: string, toK
   return useLiveQuery<Omit<ConsignMove, "id">>(tenant ? query(col(tenant, "consignMoves"), ...by, where("dateKey", ">=", fromKey), where("dateKey", "<=", toKey)) : null, [tenant, consignorId, fromKey, toKey]).rows;
 }
 
-export function useConsignPayouts(consignorId: string | null, on = true): ConsignPayout[] {
+export function useConsignPayouts(consignorId: string | null): ConsignPayout[] {
   const tenant = useLive((s) => s.tenant);
-  return useLiveQuery<Omit<ConsignPayout, "id">>(tenant && on ? (consignorId ? query(col(tenant, "consignPayouts"), where("consignorId", "==", consignorId)) : col(tenant, "consignPayouts")) : null, [tenant, consignorId, on]).rows;
+  return useLiveQuery<Omit<ConsignPayout, "id">>(tenant ? (consignorId ? query(col(tenant, "consignPayouts"), where("consignorId", "==", consignorId)) : col(tenant, "consignPayouts")) : null, [tenant, consignorId]).rows;
 }
 
 /** Payout expenses that are fully paid. One read per id, no listener (read budget). */

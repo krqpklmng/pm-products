@@ -6,6 +6,7 @@ import { Banner, Button, Field, Icon, Sheet, toast } from "@pm/ui";
 import { db } from "@/firebase/init";
 import { col, ref, useLive } from "@/data/live";
 import { audit } from "@/data/writes";
+import { useTabLevel } from "@/lib/useTab";
 import { useSession } from "@/stores/session";
 
 type Any = { [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -88,7 +89,7 @@ const WIPES = [
   ["vouchers", "Delete vouchers data", "Removes every voucher code and the free pass log. Orders paid with a voucher stay.", ["vouchers", "voucherUses"]],
   ["ledger", "Delete ledger data", "Removes every ledger entry, account and starting balance. The Ledger goes back to setup. Orders, expenses and restocks stay.", ["ledgerEntries", "ledgerAccounts", "ledgerOpenings"]],
   ["logs", "Delete all logs", "Removes the audit log and the queue log. One new entry records that the logs were cleared.", ["auditLog", "queueLogs"]],
-  ["all", "Delete everything except items", "Keeps the menu, staff, settings, permissions and recurring bills. Deletes all other records, including the ledger. Every item's stock goes to 0 and its last cost is cleared.", EVERYTHING],
+  ["all", "Delete everything except items", "Keeps the menu, staff, settings, permissions and recurring bills. Deletes all other records, including the ledger, consignors and consignment setup. Every item's stock goes to 0 and its last cost is cleared.", EVERYTHING],
 ] as const;
 
 /** Settings › Download data (a formatted Excel file), and with ?delete, Settings › Delete data for owners (V1 Data). */
@@ -109,13 +110,13 @@ export default function DataPage() {
     const tot = Object.values(out).reduce((s, x) => s + x, 0), b = writeBatch(db); audit(b, `${w[1].toLowerCase()} (${tot} records)`, "testing", "settings", "data", w[0]); await b.commit().catch(() => {});
     setMsg(`Deleted ${tot.toLocaleString()} records.${failed.length ? ` Not finished: ${failed.join("; ")}. Run it again to finish the rest.` : ""}`); setW(null); setTyped(""); setWbusy(false);
   }
-  const P = pick;
+  const P = pick, consOn = useTabLevel("a_cons") !== "hide";
   return (
     <div className="mx-auto max-w-3xl px-5 py-5">
       {del ? null : <section className="rounded-[var(--radius-card)] border border-border p-5">
         <h2 className="text-[17px] font-semibold">Download data</h2>
         <p className="mb-4 text-[15px] text-muted">One Excel file with a sheet for each item you pick. Amounts are in pesos.</p>
-        <div className="grid gap-2 sm:grid-cols-3">{SETS.map(([k, n, h]) => { const on = P.has(k); return (
+        <div className="grid gap-2 sm:grid-cols-3">{SETS.filter(([k]) => k !== "consign" || consOn).map(([k, n, h]) => { const on = P.has(k); return (
           <button key={k} aria-pressed={on} onClick={() => { const x = new Set(P); on ? x.delete(k) : x.add(k); setPick(x); }} className={`flex items-start gap-2 rounded-[var(--radius-field)] border-2 p-3 text-left ${on ? "border-accent bg-accent-soft" : "border-border"}`}>
             <Icon name={on ? "check_box" : "check_box_outline_blank"} className={on ? "text-accent" : "text-muted"} /><span><b className="block text-[15px] font-medium">{n}</b><span className="text-[12px] text-muted">{h}</span></span></button>); })}</div>
         <div className="mt-4 flex flex-wrap items-end gap-3">

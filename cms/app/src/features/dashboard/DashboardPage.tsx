@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { getDocs, query, where } from "firebase/firestore";
-import { blockAt, consignorTotals, expBalance, hourLabel, hoursOf, isoPlus, memStatus, peso, productBlock, stockStatus, todayISO } from "@pm/shared";
+import { blockAt, expBalance, hourLabel, hoursOf, isoPlus, memStatus, peso, productBlock, stockStatus, todayISO } from "@pm/shared";
 import { Icon } from "@pm/ui";
 import { col, useLive } from "@/data/live";
 import { nCourts, startBookings, useBK } from "@/data/bookings";
@@ -9,7 +9,7 @@ import { useShiftSummary } from "@/features/shift/ShiftSheets";
 import { useLiveQuery } from "@/data/useQuery";
 import { useMembershipOn } from "@/lib/modules";
 import { bookedConflicts, useCoachSeries } from "@/data/coachAvail";
-import { useConsignPayouts, useOpenMoves, usePaidExpenseIds } from "@/data/consignData";
+import { useOpenMoves } from "@/data/consignData";
 import { useTabLevel } from "@/lib/useTab";
 
 interface O { total?: number; status: string; dateKey: string; createdAt?: { toMillis(): number } | null }
@@ -36,7 +36,7 @@ export default function DashboardPage() {
       .then(([os14, mo, lmo, bk, op]) => setD({ os14, mo, lmo, bk, op })).catch((e: Error) => setErr(e.message));
   }, [tenant, T]);
   const unpaidRs = useLiveQuery<{ total: number; status: string }>(tenant ? query(col(tenant, "restocks"), where("payment.status", "==", "unpaid")) : null, [tenant]);
-  const openExp = useLiveQuery<{ amount: number; paid: number; dueDate: string; payee?: string | null; category: string; status: string }>(tenant ? query(col(tenant, "expenses"), where("status", "in", ["unpaid", "partial"])) : null, [tenant]);
+  const openExp = useLiveQuery<{ amount: number; paid: number; dueDate: string; payee?: string | null; category: string; status: string; source?: string }>(tenant ? query(col(tenant, "expenses"), where("status", "in", ["unpaid", "partial"])) : null, [tenant]);
   const coachBk = useLiveQuery<{ coachId: string; date: string; hour: number; hours: number; coachStatus: string }>(tenant ? query(col(tenant, "coachBookings"), where("date", ">=", T), where("date", "<=", isoPlus(T, 14))) : null, [tenant, T]);
   const coachSeries = useCoachSeries(null), coaches = useLive((s) => s.coaches);
   const coachOff = coaches.map((c) => ({ c, n: bookedConflicts(coachSeries.rows.filter((x) => x.coachId === c.id), coachBk.rows.filter((b) => b.coachId === c.id && b.coachStatus !== "declined")).length })).filter((x) => x.n && !coachSeries.loading);
@@ -44,10 +44,11 @@ export default function DashboardPage() {
   const coachWait = coachBk.rows.filter((b) => b.coachStatus === "pending").length;
   const drafts = useLiveQuery<{ status: string }>(tenant ? query(col(tenant, "coachPayouts"), where("status", "==", "draft")) : null, [tenant]);
 
-  const consOn = useTabLevel("a_cons") !== "hide", consPays = useConsignPayouts(null, consOn);
-  const consPaid = usePaidExpenseIds(consPays.filter((p) => p.status === "final" && p.expenseId).map((p) => p.expenseId!));
-  const consOwe = Object.values(consignorTotals(useOpenMoves(consOn), consPays, consPaid)).filter((t) => t.owed + t.forPayment);
-  const consDue = consOwe.reduce((s, t) => s + t.owed + t.forPayment, 0), consFor = consOwe.reduce((s, t) => s + t.forPayment, 0);
+  // owed = open lines (no payout yet); for payment = unpaid consignment payout bills from the open-expenses listener (no payout reads)
+  const consOn = useTabLevel("a_cons") !== "hide", consMoves = useOpenMoves(consOn);
+  const consExp = consOn ? openExp.rows.filter((e) => e.source === "consign_payout" && e.status !== "void") : [];
+  const consFor = consExp.reduce((s, e) => s + expBalance(e), 0), consDue = consMoves.reduce((s, m) => s + m.amount, 0) + consFor;
+  const consN = new Set([...consMoves.map((m) => m.consignorName), ...consExp.map((e) => e.payee ?? "")]).size;
 
   const by = useMemo(() => { const m: Record<string, number> = {}; d?.os14.filter(ok).forEach((o) => { m[o.dateKey] = (m[o.dateKey] ?? 0) + (o.total ?? 0); }); return m; }, [d]);
   const tot = (L: O[]) => L.filter(ok).reduce((s, o) => s + (o.total ?? 0), 0);
@@ -67,7 +68,7 @@ export default function DashboardPage() {
     ...(opUn ? [[true, "payments", `${opUn} Open Play player${opUn > 1 ? "s" : ""} not paid yet`, "Settle-later slots from today's session.", "/pos/op"] as [boolean, string, string, string, string]] : []),
     ...(outs.length + lows.length ? [[!!outs.length, "inventory_2", `${outs.length + lows.length} item${outs.length + lows.length > 1 ? "s" : ""} low or out of stock`, [...outs, ...lows].slice(0, 3).map((p) => p.name).join(", "), "/admin/a_inv"] as [boolean, string, string, string, string]] : []),
     ...(rs.length ? [[false, "local_shipping", `${peso(rs.reduce((s, r) => s + r.total, 0))} owed to suppliers`, `${rs.length} unpaid restock${rs.length > 1 ? "s" : ""}`, "/admin/a_inv"] as [boolean, string, string, string, string]] : []),
-    ...(consDue ? [[false, "storefront", `${peso(consDue)} owed to consignors`, `${consOwe.length} consignor${consOwe.length > 1 ? "s" : ""}${consFor ? ` · ${peso(consFor)} for payment` : ""}`, "/admin/a_cons"] as [boolean, string, string, string, string]] : []),
+    ...(consDue ? [[false, "storefront", `${peso(consDue)} owed to consignors`, `${consN} consignor${consN > 1 ? "s" : ""}${consFor ? ` · ${peso(consFor)} for payment` : ""}`, "/admin/a_cons"] as [boolean, string, string, string, string]] : []),
     ...(od.length ? [[true, "event_busy", `${peso(od.reduce((s, e) => s + expBalance(e), 0))} in overdue bills`, od.slice(0, 3).map((e) => e.payee ?? e.category).join(", "), "/admin/a_exp"] as [boolean, string, string, string, string]] : []),
     ...(sn.length ? [[false, "event_upcoming", `${sn.length} bill${sn.length > 1 ? "s" : ""} due in ${lead} days, ${peso(sn.reduce((s, e) => s + expBalance(e), 0))}`, sn.slice(0, 3).map((e) => e.payee ?? e.category).join(", "), "/admin/a_exp"] as [boolean, string, string, string, string]] : []),
     ...coachOff.map(({ c, n }) => [false, "event_busy", `${c.name} is off but has ${n} session${n > 1 ? "s" : ""}`, "Move the sessions or ask the coach to open those hours.", "/admin/a_coach"] as [boolean, string, string, string, string]),
