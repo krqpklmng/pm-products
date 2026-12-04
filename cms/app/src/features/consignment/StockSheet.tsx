@@ -13,10 +13,12 @@ export function StockSheet({ type, consignor, onClose }: { type: Kind; consignor
   const { products, consign, consignors } = useLive();
   const mine = (cid: string) => products.filter((p) => consign[p.id]?.active && consign[p.id]!.consignorId === cid).sort((a, b) => a.name.localeCompare(b.name));
   const opts = consignors.filter((c) => c.id === consignor?.id || (c.active && mine(c.id).length));
-  const [cid, setCid] = useState(consignor?.id ?? opts[0]?.id ?? "");
+  const [pick, setCid] = useState(consignor?.id ?? "");
+  const cid = pick || opts[0]?.id || ""; // consignors may load after mount
   const items = mine(cid);
   const [date, setDate] = useState(todayISO());
-  const [rows, setRows] = useState<{ pid: string; qty: string }[]>(() => (items[0] ? [{ pid: items[0].id, qty: "" }] : []));
+  const [picked, setRows] = useState<{ pid: string; qty: string }[] | null>(null);
+  const rows = picked ?? (items[0] ? [{ pid: items[0].id, qty: "" }] : []);
   const [why, setWhy] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,7 +41,7 @@ export function StockSheet({ type, consignor, onClose }: { type: Kind; consignor
     <Sheet open onClose={onClose} title={TITLE[type]} footer={<Button className="w-full" busy={busy} disabled={!opts.length} onClick={() => void save()}>{label}</Button>}>
       {!opts.length ? <p className="text-[15px] text-muted">No consigned items yet. A manager adds them in Admin › Consignment.</p> : (
         <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Select label="Consignor" value={cid} onChange={(e) => { const v = e.target.value, f = mine(v)[0]; setCid(v); setRows(f ? [{ pid: f.id, qty: "" }] : []); setErr(""); }}>
               {opts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>

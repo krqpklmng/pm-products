@@ -29,6 +29,7 @@ const OpenPlaySettingsPage = lazy(() => import("@/features/admin/OpenPlaySetting
 const ExpensesPage = lazy(() => import("@/features/expenses/ExpensesPage"));
 const LedgerPage = lazy(() => import("@/features/ledger/LedgerPage"));
 const CoachesPage = lazy(() => import("@/features/coaches/CoachesPage"));
+const AdminConsignPage = lazy(() => import("@/features/consignment/AdminConsignPage"));
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
 const AnalyticsPage = lazy(() => import("@/features/analytics/AnalyticsPage"));
 const InvestorsPage = lazy(() => import("@/features/investors/InvestorsPage"));
@@ -58,6 +59,7 @@ const PAGES: Partial<Record<TabKey, () => React.ReactNode>> = {
   inv: () => <InventoryPage tab="inv" />,
   a_inv: () => <InventoryPage tab="a_inv" />,
   cons: () => <PosConsignPage />,
+  a_cons: () => <AdminConsignPage />,
   a_op: () => <OpenPlaySettingsPage />,
   a_exp: () => <ExpensesPage />,
   a_led: () => <LedgerPage />,

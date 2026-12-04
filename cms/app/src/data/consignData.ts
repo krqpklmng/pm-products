@@ -29,3 +29,10 @@ export function usePaidExpenseIds(expenseIds: string[]): Set<string> {
   }, [tenant, key]);
   return paid;
 }
+
+/** Moves not in a final payout (payoutId null), all consignors, for owed totals and the payout sheet. One equality filter, so no composite index.
+ * shortcut: deliveries and pull-outs stay in this set forever; add a `type in` filter if the read count grows. */
+export function useOpenMoves(): ConsignMove[] {
+  const tenant = useLive((s) => s.tenant);
+  return useLiveQuery<Omit<ConsignMove, "id">>(tenant ? query(col(tenant, "consignMoves"), where("payoutId", "==", null)) : null, [tenant]).rows;
+}
