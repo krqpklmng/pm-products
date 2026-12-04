@@ -2,7 +2,6 @@
 .stmt-root { display: none; }
 
 @media print {
-  @page { size: A4; margin: 14mm; }
   body:has(> .stmt-root) > *:not(.stmt-root) { display: none !important; }
   body:has(> .stmt-root) { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   /* index.css hides everything but receipts when printing; show the statement. */

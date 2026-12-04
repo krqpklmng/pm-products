@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { payoutState, peso, statement, todayISO, type ConsignMove, type ConsignPayout, type Consignor } from "@pm/shared";
+import { isoPlus, payoutState, peso, statement, todayISO, type ConsignMove, type ConsignPayout, type Consignor } from "@pm/shared";
 import { Button, Icon } from "@pm/ui";
 import { useLive } from "@/data/live";
 import { useSession } from "@/stores/session";
@@ -17,6 +17,7 @@ export function Statement({ consignor: c, payouts, paid, onBack }: { consignor: 
   const { products, consign, settings } = useLive();
   const brand = useSession((s) => s.branding?.name);
   const today = todayISO();
+  const oldest = isoPlus(today, -365); // bounds the moves listener to a year
   const [from, setFrom] = useState(() => firstOfLastMonth(today)), [to, setTo] = useState(today);
   const fk = from.replaceAll("-", ""), tk = to.replaceAll("-", "");
   const moves = useConsignMoves(c.id, fk, tk);
@@ -59,7 +60,7 @@ export function Statement({ consignor: c, payouts, paid, onBack }: { consignor: 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button aria-label={`Back to ${c.name}`} onClick={onBack} className="grid size-11 place-items-center rounded-full hover:bg-fill"><Icon name="arrow_back" /></button>
         <span className="text-[13px] text-muted">Period</span>
-        <input type="date" aria-label="From" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} className={field} /><span className="text-muted">to</span>
+        <input type="date" aria-label="From" value={from} min={oldest} max={to} onChange={(e) => e.target.value && setFrom(e.target.value < oldest ? oldest : e.target.value)} className={field} /><span className="text-muted">to</span>
         <input type="date" aria-label="To" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} className={field} />
         <Button className="ml-auto" onClick={() => window.print()}><Icon name="print" />Print or save as PDF</Button>
       </div>
