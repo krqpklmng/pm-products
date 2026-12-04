@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getDoc, query, where } from "firebase/firestore";
-import type { ConsignMove, ConsignPayout } from "@pm/shared";
+import { OWED_TYPES, type ConsignMove, type ConsignPayout } from "@pm/shared";
 import { col, ref, useLive } from "./live";
 import { useLiveQuery } from "./useQuery";
 
@@ -30,9 +30,9 @@ export function usePaidExpenseIds(expenseIds: string[]): Set<string> {
   return paid;
 }
 
-/** Moves not in a final payout (payoutId null), all consignors, for owed totals and the payout sheet. One equality filter, so no composite index.
- * shortcut: deliveries and pull-outs stay in this set forever; add a `type in` filter if the read count grows. */
+/** Owed-type moves not in a final payout (payoutId null), all consignors, for owed totals, the payout sheet and the unmark check.
+ * Bounded by unpaid lines: deliveries and pull-outs never get a payoutId, so they're filtered out. Index: payoutId + type. */
 export function useOpenMoves(): ConsignMove[] {
   const tenant = useLive((s) => s.tenant);
-  return useLiveQuery<Omit<ConsignMove, "id">>(tenant ? query(col(tenant, "consignMoves"), where("payoutId", "==", null)) : null, [tenant]).rows;
+  return useLiveQuery<Omit<ConsignMove, "id">>(tenant ? query(col(tenant, "consignMoves"), where("payoutId", "==", null), where("type", "in", OWED_TYPES)) : null, [tenant]).rows;
 }

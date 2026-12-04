@@ -4,7 +4,8 @@
     { "collectionGroup": "coachBookings", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "coachId", "order": "ASCENDING" }, { "fieldPath": "date", "order": "ASCENDING" } ] },
     { "collectionGroup": "coachBookings", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "coachStatus", "order": "ASCENDING" }, { "fieldPath": "date", "order": "ASCENDING" } ] },
     { "collectionGroup": "consignMoves", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "consignorId", "order": "ASCENDING" }, { "fieldPath": "dateKey", "order": "ASCENDING" } ] },
-    { "collectionGroup": "consignMoves", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "consignorId", "order": "ASCENDING" }, { "fieldPath": "payoutId", "order": "ASCENDING" }, { "fieldPath": "dateKey", "order": "ASCENDING" } ] }
+    { "collectionGroup": "consignMoves", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "consignorId", "order": "ASCENDING" }, { "fieldPath": "payoutId", "order": "ASCENDING" }, { "fieldPath": "dateKey", "order": "ASCENDING" } ] },
+    { "collectionGroup": "consignMoves", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "payoutId", "order": "ASCENDING" }, { "fieldPath": "type", "order": "ASCENDING" } ] }
   ],
   "fieldOverrides": []
 }

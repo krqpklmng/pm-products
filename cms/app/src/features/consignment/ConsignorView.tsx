@@ -30,7 +30,8 @@ export function MoveList({ moves, all }: { moves: ConsignMove[]; all?: boolean }
 }
 
 export function PayoutList({ payouts, paid, all, onOpen }: { payouts: ConsignPayout[]; paid: Set<string>; all?: boolean; onOpen: (p: ConsignPayout) => void }) {
-  const L = [...payouts].sort((a, b) => b.upToKey.localeCompare(a.upToKey));
+  // deleted drafts are voided with this reason; they were never real payouts
+  const L = payouts.filter((p) => (p as { voidReason?: string }).voidReason !== "draft deleted").sort((a, b) => b.upToKey.localeCompare(a.upToKey));
   return <ul className={box}>
     {L.map((p) => { const st = payStatus(p, paid); return (
       <li key={p.id}><button onClick={() => onOpen(p)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-bg">
