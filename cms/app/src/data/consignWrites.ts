@@ -1,4 +1,4 @@
-import { doc, increment, serverTimestamp, writeBatch, type WriteBatch } from "firebase/firestore";
+import { doc, getDoc, increment, serverTimestamp, writeBatch, type WriteBatch } from "firebase/firestore";
 import { dateKey, moveAmount, PAYOUT_MAX_LINES, peso, todayISO, unmarkBlock, type ConsignMove, type ConsignPayout, type Consignor, type MenuItem } from "@pm/shared";
 import { toast } from "@pm/ui";
 import { auth, db } from "@/firebase/init";
@@ -10,6 +10,7 @@ const meName = () => useLive.getState().staffName || null;
 const T = () => useLive.getState().tenant!;
 /** Offline-friendly: queued writes commit when back online; errors surface as a toast. */
 const send = (b: WriteBatch, what: string) => { b.commit().catch((e: Error) => toast(`${what} didn't save: ${e.message}`, "error")); };
+const okCost = (cost: number) => { if (!Number.isInteger(cost) || cost < 0) throw new Error("Enter a valid consignor price."); };
 const stockOf = (p: MenuItem) => useLive.getState().products.find((x) => x.id === p.id)?.stockQty ?? p.stockQty ?? 0;
 
 function addMove(b: WriteBatch, m: Omit<ConsignMove, "id" | "amount" | "payoutId" | "staffId" | "staffName" | "orderId" | "orderNo">) {
@@ -27,6 +28,8 @@ export async function saveConsignor(ex: Consignor | null, f: { name: string; con
 }
 
 export async function markConsigned(p: MenuItem, consignor: Consignor, cost: number) {
+  okCost(cost);
+  if (useLive.getState().consign[p.id]?.active) throw new Error("Already consigned.");
   const b = writeBatch(db), qty = stockOf(p), today = todayISO();
   b.set(ref(T(), "consignItems", p.id), { consignorId: consignor.id, consignorName: consignor.name, cost, active: true, updatedAt: serverTimestamp() });
   if (!p.trackStock) b.update(ref(T(), "products", p.id), { trackStock: true });
@@ -36,6 +39,7 @@ export async function markConsigned(p: MenuItem, consignor: Consignor, cost: num
 }
 
 export async function setConsignCost(productId: string, productName: string, cost: number) {
+  okCost(cost);
   const was = useLive.getState().consign[productId]?.cost ?? 0;
   if (was === cost) return;
   const b = writeBatch(db);
@@ -61,6 +65,7 @@ export async function recordStock(type: "delivery" | "pullout" | "damage", consi
   const { consign } = useLive.getState(), dk = date.replaceAll("-", "");
   const L = lines.filter((l) => l.qty > 0);
   if (!L.length) throw new Error("Enter a quantity.");
+  if (new Set(L.map((l) => l.product.id)).size < L.length) throw new Error("Each item once, please.");
   for (const { product: p, qty } of L) {
     const it = consign[p.id];
     if (!it?.active || it.consignorId !== consignor.id) throw new Error(`${p.name} isn't consigned by ${consignor.name}.`);
@@ -82,6 +87,7 @@ export async function recordStock(type: "delivery" | "pullout" | "damage", consi
 }
 
 export async function savePayout(ex: ConsignPayout | null, consignor: Consignor, upTo: string, moves: ConsignMove[], adjustments: { label: string; amount: number }[], final: boolean, expensesOn: boolean) {
+  if (ex && ex.status !== "draft") throw new Error("Only a draft payout can be changed.");
   if (moves.length > PAYOUT_MAX_LINES) throw new Error("Too many lines for one payout. Pick an earlier Up to date.");
   const t = T(), b = writeBatch(db), r = ex ? ref(t, "consignPayouts", ex.id) : doc(col(t, "consignPayouts"));
   const adj = adjustments.map((a) => ({ label: a.label.trim() || "Adjustment", amount: a.amount })).filter((a) => a.amount);
@@ -104,12 +110,16 @@ export async function savePayout(ex: ConsignPayout | null, consignor: Consignor,
   send(b, "Payout");
 }
 
-export async function voidPayout(p: ConsignPayout, reason: string, expensePaid: boolean) {
-  if (expensePaid) throw new Error("This payout is already paid. Void the payment in Expenses first.");
+export async function voidPayout(p: ConsignPayout, reason: string) {
   const t = T(), b = writeBatch(db);
+  if (p.expenseId) {
+    // read fresh: a partly paid expense would otherwise be voided and the lines paid twice
+    const e = (await getDoc(ref(t, "expenses", p.expenseId))).data();
+    if ((e?.paid ?? 0) > 0 || e?.status === "paid" || e?.status === "partial") throw new Error("Already paid in Expenses. Reverse the payment there first.");
+  }
   // only a final payout stamped its moves; a draft's moveIds may since belong to another payout
   if (p.status === "final") p.moveIds.forEach((id) => b.update(ref(t, "consignMoves", id), { payoutId: null }));
-  if (p.expenseId) b.update(ref(t, "expenses", p.expenseId), { status: "void", updatedAt: serverTimestamp() });
+  if (p.expenseId) b.update(ref(t, "expenses", p.expenseId), { status: "void", voidReason: reason, voidedAt: serverTimestamp(), updatedAt: serverTimestamp() });
   b.update(ref(t, "consignPayouts", p.id), { status: "void", voidReason: reason, voidedAt: serverTimestamp(), voidedBy: me(), updatedAt: serverTimestamp() });
   audit(b, `consignment payout voided: ${p.consignorName}, up to ${p.upTo}, ${peso(p.total)}`, reason, "money", "consignPayout", p.id);
   send(b, "Void");
