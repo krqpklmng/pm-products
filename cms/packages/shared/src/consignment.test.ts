@@ -24,6 +24,7 @@ describe("consignment", () => {
   it("moveAmount", () => {
     expect(moveAmount("sale", 2, 300000)).toBe(600000);
     expect(moveAmount("void", 1, 300000)).toBe(-300000);
+    expect(Object.is(moveAmount("void", 2, 0), 0)).toBe(true);
     expect(moveAmount("delivery", 5, 300000)).toBe(0);
     expect(moveAmount("pullout", 5, 300000)).toBe(0);
     expect(moveAmount("damage", 1, 40000)).toBe(40000);

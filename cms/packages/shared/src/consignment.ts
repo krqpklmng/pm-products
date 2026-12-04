@@ -24,7 +24,7 @@ export interface Statement {
 
 export function moveAmount(type: ConsignMoveType, qty: number, cost: number): number {
   if (type === "sale" || type === "damage") return qty * cost;
-  if (type === "void") return -qty * cost;
+  if (type === "void") return 0 - qty * cost; // not -qty*cost: -0 is a double in Firestore and fails `amount is int`
   return 0;
 }
 
