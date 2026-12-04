@@ -155,7 +155,8 @@ service cloud.firestore {
             || (request.resource.data.type == 'delivery' && W(c, 'consignment') && request.resource.data.amount == 0)
             || (request.resource.data.type == 'pullout' && isAdmin(c) && live(c, 'consignment') && request.resource.data.amount == 0)
             || (request.resource.data.type == 'damage' && isAdmin(c) && live(c, 'consignment') && request.resource.data.amount == request.resource.data.qty * request.resource.data.cost) );
-        allow update: if isAdmin(c) && live(c, 'consignment') && only(['payoutId']);
+        allow update: if isAdmin(c) && live(c, 'consignment') && only(['payoutId'])
+          && (resource.data.payoutId == null || request.resource.data.payoutId == null);
         allow delete: if isSuper(c);
       }
       match /consignPayouts/{id} { allow read: if isAdmin(c) && has(c, 'consignment'); allow create, update: if isAdmin(c) && live(c, 'consignment'); allow delete: if isSuper(c); }

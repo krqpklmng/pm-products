@@ -385,6 +385,13 @@ describe("Consignment rules", () => {
     await assertSucceeds(updateDoc(d(db, "consignMoves/m1"), { payoutId: "y1" }));
     await assertFails(updateDoc(d(db, "consignMoves/m1"), { amount: 1 }));
   });
+  it("payoutId can't be stamped over another payout; clearing and re-setting works", async () => {
+    const db = as("admin", MODS);
+    await assertSucceeds(updateDoc(d(db, "consignMoves/m1"), { payoutId: "y1" }));
+    await assertFails(updateDoc(d(db, "consignMoves/m1"), { payoutId: "y2" }));
+    await assertSucceeds(updateDoc(d(db, "consignMoves/m1"), { payoutId: null }));
+    await assertSucceeds(updateDoc(d(db, "consignMoves/m1"), { payoutId: "y2" }));
+  });
   describe("void and tighter sale checks", () => {
     const vm = (o: Record<string, unknown> = {}) => move({ type: "void", amount: -100, ...o });
     const voidBatch = async (db: Firestore, m: Record<string, unknown>, voidOrder = true) => {
