@@ -9,6 +9,7 @@ import { ConsignorSheet } from "./ConsignorSheet";
 import { ConsignorView, Kpis, MoveList, PayoutList } from "./ConsignorView";
 import { MarkSheet } from "./MarkSheet";
 import { PayoutDetail, PayoutSheet } from "./PayoutSheet";
+import { Statement } from "./Statement";
 import { StockSheet } from "./StockSheet";
 
 type View = "cons" | "items" | "moves" | "pays";
@@ -23,6 +24,7 @@ export default function AdminConsignPage() {
   const [view, setView] = useState<View>("cons");
   const [q, setQ] = useState("");
   const [cid, setCid] = useState<string | null>(null);
+  const [stmt, setStmt] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const today = todayISO();
   const moves30 = useConsignMoves(null, isoPlus(today, -29).replaceAll("-", ""), today.replaceAll("-", ""));
@@ -38,10 +40,12 @@ export default function AdminConsignPage() {
   const pick = (v: View) => { setView(v); setQ(""); };
   const openPay = (p: ConsignPayout) => setSheet(p.status === "draft" && edit && consignors.some((c) => c.id === p.consignorId) ? { pay: p } : { view: p });
 
+  const sc = stmt ? consignors.find((x) => x.id === stmt) : undefined;
+  if (sc) return <div className="mx-auto max-w-4xl px-5 py-5"><Statement consignor={sc} payouts={payouts} paid={paid} onBack={() => setStmt(null)} /></div>;
   const c = cid ? consignors.find((x) => x.id === cid) : undefined;
   if (c) return (
     <div className="mx-auto max-w-4xl px-5 py-5">
-      <ConsignorView consignor={c} moves30={moves30} open={open} payouts={payouts} paid={paid} edit={edit} expensesOn={expensesOn} onBack={() => setCid(null)} />
+      <ConsignorView consignor={c} moves30={moves30} open={open} payouts={payouts} paid={paid} edit={edit} expensesOn={expensesOn} onBack={() => setCid(null)} onStatement={() => setStmt(c.id)} />
     </div>
   );
   const cell = "num w-24 text-right";
@@ -56,15 +60,15 @@ export default function AdminConsignPage() {
           {edit ? <Button className="ml-auto" onClick={() => setSheet("add")}><Icon name="person_add" />Add consignor</Button> : null}
         </div>
         <ul className={box}>
-          <li className="hidden gap-3 px-4 py-2 text-[13px] text-muted sm:flex"><span className="flex-1">Consignor</span><span className={cell}>Sold, 30 days</span><span className={cell}>Owed</span><span className={cell}>For payment</span><span className={cell}>In stock</span></li>
+          <li className="hidden gap-3 px-4 py-2 text-[13px] text-muted sm:flex"><span className="flex-1">Consignor</span><span className={cell}>Sold, 30 days</span><span className={cell}>Owed</span><span className={cell}>For payment</span><span className={cell}>In stock</span><span className="w-11 sm:w-[124px]" /></li>
           {consignors.filter((x) => hit(`${x.name} ${x.contact ?? ""}`)).map((x) => { const t = totals[x.id], sold = moves30.filter((m) => m.consignorId === x.id).reduce((s, m) => s + (m.type === "sale" ? m.qty : m.type === "void" ? -m.qty : 0), 0); return (
-            <li key={x.id}><button onClick={() => setCid(x.id)} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-bg">
+            <li key={x.id} className="flex items-center pr-2"><button onClick={() => setCid(x.id)} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-left hover:bg-bg">
               <span className="min-w-0 flex-1"><b className={`block truncate font-medium ${x.active ? "" : "text-muted"}`}>{x.name}{x.active ? "" : ", inactive"}</b><span className="block truncate text-[13px] text-muted">{x.contact ?? ""}</span></span>
               <span className={`${cell} hidden sm:block`}>{sold}</span>
               <span className={cell}>{peso(t?.owed ?? 0)}<span className="block text-[12px] text-muted sm:hidden">owed</span></span>
               <span className={`${cell} hidden sm:block`}>{t?.forPayment ? peso(t.forPayment) : "—"}</span>
               <span className={`${cell} hidden sm:block`}>{stockOf(x.id)}</span>
-            </button></li>); })}
+            </button><Button variant="plain" aria-label={`Statement for ${x.name}`} className="ml-1 px-3" onClick={() => setStmt(x.id)}><Icon name="description" /><span className="hidden sm:inline">Statement</span></Button></li>); })}
           {!consignors.length ? <li className="p-8 text-center text-muted">No consignors yet.{edit ? " Add one to start." : ""}</li> : null}
         </ul>
       </> : view === "items" ? <>

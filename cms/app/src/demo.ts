@@ -193,9 +193,12 @@ export function startDemo() {
       P("pad", "Paddle Rental", "court", 10000, { modifierGroupIds: ["brand"], favorite: true }), P("balls", "Balls, 3 pack", "court", 15000, { trackStock: true, stockQty: 12, lastCost: 9800 }),
       P("cr", "Court Rental 1 hr", "court", 50000, { favorite: true }), P("tee", "PKL Dri-fit Tee", "merch", 65000, { available: false }),
       P("tourn", "Tournament entry", "events", 80000),
+      P("joola", "Joola Perseus 16mm", "merch", 450000, { trackStock: true, stockQty: 3 }), P("vang", "Selkirk Vanguard Power Air", "merch", 650000, { trackStock: true, stockQty: 1 }),
       P("mplan_m", "Monthly membership", "membership", 50000, { membershipPlanId: "m", memLenN: 1, memLenU: "months" }),
       P("pc", "Private Coaching", "court", 100000, { type: "package", needsCoach: true, coachFee: 50000, components: [{ productId: "cr", name: "Court Rental 1 hr", categoryId: "court", qty: 1, price: 50000, track: false }] }),
     ],
+    consignors: [{ id: "mr", name: "Marco Reyes", contact: "0917 555 0101", note: null, active: true }, { id: "ck", name: "Court Kicks PH", contact: "Viber group", note: null, active: true }],
+    consign: { joola: { consignorId: "mr", consignorName: "Marco Reyes", cost: 300000, active: true }, vang: { consignorId: "mr", consignorName: "Marco Reyes", cost: 480000, active: true } },
     groups: [
       { id: "sz", name: "Size", selection: "single", required: true, options: [{ id: "r", name: "Regular", priceDelta: 0 }, { id: "l", name: "Large", priceDelta: 2000 }] },
       { id: "brand", name: "Paddle brand", selection: "single", required: false, options: [{ id: "j", name: "Joola", priceDelta: 0 }, { id: "s", name: "Selkirk", priceDelta: 5000 }] },
