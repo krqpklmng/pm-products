@@ -191,7 +191,7 @@ export function setConsignCost(productId: string, productName: string, cost: num
 export function unmarkConsigned(p: MenuItem, unpaidCount: number): Promise<void>;                // throws unmarkBlock() message; sets consignItems.active=false
 export function recordStock(type: "delivery" | "pullout" | "damage", consignor: Consignor, lines: { product: MenuItem; qty: number }[], reason: string | null, date: string): Promise<void>; // moves + products.stockQty ± + stockMovements (consign_in | consign_out | consign_damage) + audit for pullout/damage
 export function savePayout(ex: ConsignPayout | null, consignor: Consignor, upTo: string, moves: ConsignMove[], adjustments: { label: string; amount: number }[], final: boolean, expensesOn: boolean): Promise<void>;
-export function voidPayout(p: ConsignPayout, reason: string, expensePaid: boolean): Promise<void>; // refuses when expensePaid
+export function voidPayout(p: ConsignPayout, reason: string): Promise<void>; // reads the expense itself; refuses when any of it is paid
 // consignData.ts
 export function useConsignMoves(consignorId: string | null, fromKey: string, toKey: string): ConsignMove[];  // all consignors when null
 export function useConsignPayouts(consignorId: string | null): ConsignPayout[];
