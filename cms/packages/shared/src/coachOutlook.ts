@@ -33,6 +33,12 @@ export function dayOutlook<T extends Copy>(copies: T[], ranges: { from: number; 
   return { sessions, now, next, open };
 }
 
+/** Sessions not yet over (accepted or waiting, not declined), soonest first. A session still running today counts. */
+export function upcomingSessions<T extends Copy>(copies: T[], today: string, nowHour: number): T[] {
+  return copies.filter((c) => c.coachStatus !== "declined" && (c.date > today || (c.date === today && c.hour + c.hours > nowHour)))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.hour - b.hour);
+}
+
 /** The week (Mon–Sun) for the coach: accepted sessions, hours, fees, the venue charge and what they receive. */
 export function weekOutlook(copies: Copy[], weekStart: string, rate: number, legacyPayRate = 0) {
   const end = addDays(weekStart, 6), L = copies.filter((c) => c.coachStatus === "accepted" && c.date >= weekStart && c.date <= end);

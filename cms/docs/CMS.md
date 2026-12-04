@@ -145,6 +145,7 @@ App ─────►│ Auth (username/email logins, custom claims)          �
 | Dec 3 | Queuing: move or swap a game between courts, assign a next match to a chosen free court, game timers count up |
 | Dec 3 | Queuing while matchmaking is stopped: Cancel or recall (next, called, or everyone incl. Rest/Hold) and Make a match (staff pick 4 players) |
 | Dec 4 | Consignment: consignors, consigned items, delivery/pull-out/damage, sale/void ledger, payouts via Expenses, statement |
+| Dec 4 | Coaches › Upcoming: booked and waiting coaching sessions for the next 14 days, by day |
 
 ### Point of Sale, Orders, Shifts (`core`)
 Menu with categories, modifier groups and options, packages (bundles), price change protected by the daily PIN (`priceLog`), cash and GCash/Maya with reference, receipt, orders with void, cash-drawer shifts with Z-report. Staff need an open shift to sell.
@@ -170,6 +171,7 @@ Menu with categories, modifier groups and options, packages (bundles), price cha
 - **Availability:** whole-hour ranges on chosen weekdays, from a start date to an optional end date, with per-day edits. Each range is Auto-accept or Needs my confirmation. Admins can edit any coach's availability.
 - **Requests:** bookings inside auto-accept hours are confirmed right away. Others are `pending` until the coach (or staff, "Approve for coach") answers. Nothing expires or auto-confirms. Declining a booking that already has a GCash payment flags it for refund.
 - **Coaching packages:** the coach fee is set per package in Menu, so package price = components + coach fee. A venue can set a fixed venue charge per coaching hour that is deducted in payouts. Payouts list booked sessions that have no order yet (they can't be paid until there is one).
+- **Upcoming** (first Coaches view): booked and waiting sessions for the next 14 days, grouped by day, finished ones dropped. Uses the Availability permission.
 - **Permissions** are split into four: Availability, Requests, Payouts, Coach profiles. Cashiers can get the first two.
 - **Coach view** (web `/{venue}/coach`, and the Android app): Home (now/next, requests, today, this week's expected earnings), Schedule, Requests, Availability, Earnings. Coaches never see client prices, other coaches, or whether a client paid.
 - **Push:** the public booking page calls `/coach/notify` after saving a pending request. The Worker sends one Expo push to the coach's registered phones.
