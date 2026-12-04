@@ -23,7 +23,7 @@ export function Statement({ consignor: c, payouts, paid, onBack }: { consignor: 
   const moves = useConsignMoves(c.id, fk, tk);
   const s = statement(moves, payouts, paid, c.id, fk, tk);
   const due = payouts.filter((p) => p.consignorId === c.id && p.upToKey >= fk && p.upToKey <= tk && payoutState(p, paid) === "for_payment").map((p) => day(p.upTo));
-  const still = products.filter((p) => consign[p.id]?.consignorId === c.id && (p.stockQty ?? 0) > 0).sort((a, b) => a.name.localeCompare(b.name));
+  const still = products.filter((p) => consign[p.id]?.active && consign[p.id]?.consignorId === c.id && (p.stockQty ?? 0) > 0).sort((a, b) => a.name.localeCompare(b.name));
   const venue = settings.venueName || brand || "";
 
   const h3 = "mb-1.5 mt-5 text-[15px] font-semibold";

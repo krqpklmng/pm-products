@@ -18,7 +18,7 @@ export function PayoutSheet({ consignor, ex, open, expensesOn, onClose }: { cons
   const [upTo, setUpTo] = useState(ex?.upTo ?? todayISO());
   const lines = unpaidMoves(open.filter((m) => m.consignorId === consignor.id), upTo.replaceAll("-", ""));
   // a draft keeps its own picks; lines after its old Up to date start ticked
-  const ticked = (m: ConsignMove) => !ex || ex.moveIds.includes(m.id) || m.dateKey > ex.upToKey;
+  const ticked = (m: ConsignMove) => !ex || ex.moveIds.includes(m.id) || m.dateKey > ex.upToKey || m.type === "void";
   const [flip, setFlip] = useState<Set<string>>(() => new Set());
   const sel = lines.filter((m) => ticked(m) !== flip.has(m.id));
   const a0 = ex?.adjustments[0];

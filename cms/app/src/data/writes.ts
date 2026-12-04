@@ -45,6 +45,9 @@ export interface Sale { items: CartLine[]; discount: OrderDiscount | null; metho
 export function commitSale(sale: Sale): { id: string; n: number; order: ReturnType<typeof buildOrder>; member: { memberId: string; expiresOn: string } | null } {
   const t = T(), { shift, staffName, products, consign } = useLive.getState();
   if (!shift) throw new Error("Open a shift first.");
+  const cl = consignLines(stockUnits(sale.items), consign, Object.fromEntries(products.map((p) => [p.id, p.name])));
+  // rules read consignItems once per distinct product; a batch gets 20 reads
+  if (new Set(cl.map((l) => l.productId)).size > 15) throw new Error("Up to 15 consigned items per sale. Split this sale.");
   const { n, no, dk, code } = nextNo(t);
   const acct = sale.account ?? null;
   if (sale.items.some((l) => l.plan) && !acct) throw new Error("A membership needs the customer's account. Pick the customer first.");
@@ -63,7 +66,6 @@ export function commitSale(sale: Sale): { id: string; n: number; order: ReturnTy
   }
   const order = buildOrder({ ...sale, customerId: acct?.id ?? null, customerName: sale.customerName || acct?.name || null, memberId: sale.memberId ?? mem?.customer.memberId ?? null,
     cashierId: me(), cashierName: staffName || auth.currentUser?.email?.split("@")[0] || null, shiftId: shift.id, orderNo: no, dateKey: dk });
-  const cl = consignLines(stockUnits(sale.items), consign, Object.fromEntries(products.map((p) => [p.id, p.name])));
   const stamp = !!sale.openPlay && !!acct && loyaltyOn() && loyaltyMarks(sale.method, order.total);
   b.set(oref, { ...order, ...(sale.openPlay ? { openPlay: sale.openPlay } : {}), ...(stamp ? { loyalty: true } : {}), ...(cl.length ? { consign: cl } : {}), createdAt: serverTimestamp(), paidAt: sale.method === "charge" ? null : serverTimestamp() });
   if (sale.method === "charge") b.update(ref(t, "customers", acct!.id), { balance: increment(order.total), updatedAt: serverTimestamp() });
