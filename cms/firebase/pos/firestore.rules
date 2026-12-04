@@ -33,6 +33,12 @@ service cloud.firestore {
 
     function lvl(c, tab) { return get(/databases/$(database)/documents/companies/$(c)/settings/permissions).data.get('matrix', {}).get(role(c), {}).get(tab, 'hide'); }
     function only(keys)  { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    // consignment sale/void move: amount is sign*qty*cost and its order is written in the same batch
+    function saleOk(c, sign) {
+      let m = request.resource.data;
+      return m.amount == sign * m.qty * m.cost
+        && existsAfter(/databases/$(database)/documents/companies/$(c)/orders/$(m.orderId));
+    }
     // public booking allowed when licensed (or when no license mirror exists yet = V1 tenant)
     function licPath(c)  { return /databases/$(database)/documents/companies/$(c)/license/current; }
     function publicBookingOn(c) {
@@ -131,6 +137,23 @@ service cloud.firestore {
                       && (request.resource.data.status == resource.data.status || request.resource.data.status == 'void');
         allow delete: if isSuper(c);
       }
+
+      // ---- consignment: sales run on core, deliveries on consignment, the rest is admin ----
+      match /consignors/{id}    { allow read: if R(c, 'core'); allow write: if isAdmin(c) && live(c, 'consignment'); }
+      match /consignItems/{id}  { allow read: if R(c, 'core'); allow write: if isAdmin(c) && live(c, 'consignment'); }
+      match /consignMoves/{id} {
+        allow read: if R(c, 'core');
+        allow create: if request.resource.data.staffId == request.auth.uid && request.resource.data.payoutId == null
+          && request.resource.data.qty is int && request.resource.data.qty > 0 && request.resource.data.cost is int && request.resource.data.cost >= 0
+          && ( (request.resource.data.type == 'sale' && W(c, 'core') && saleOk(c, 1))
+            || (request.resource.data.type == 'void' && W(c, 'core') && saleOk(c, -1))
+            || (request.resource.data.type == 'delivery' && W(c, 'consignment') && request.resource.data.amount == 0)
+            || (request.resource.data.type == 'pullout' && isAdmin(c) && live(c, 'consignment') && request.resource.data.amount == 0)
+            || (request.resource.data.type == 'damage' && isAdmin(c) && live(c, 'consignment') && request.resource.data.amount == request.resource.data.qty * request.resource.data.cost) );
+        allow update: if isAdmin(c) && live(c, 'consignment') && only(['payoutId']);
+        allow delete: if isSuper(c);
+      }
+      match /consignPayouts/{id} { allow read: if isAdmin(c) && has(c, 'consignment'); allow create, update: if isAdmin(c) && live(c, 'consignment'); allow delete: if isSuper(c); }
 
       // ---- analytics / expenses / coaches ----
       // monthly summaries are a cache: any analytics module may rebuild them, even when expired
