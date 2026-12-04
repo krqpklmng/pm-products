@@ -33,11 +33,16 @@ service cloud.firestore {
 
     function lvl(c, tab) { return get(/databases/$(database)/documents/companies/$(c)/settings/permissions).data.get('matrix', {}).get(role(c), {}).get(tab, 'hide'); }
     function only(keys)  { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
-    // consignment sale/void move: amount is sign*qty*cost and its order is written in the same batch
+    // consignment sale/void move. sale: its order is created in this batch and the consignor is the item's own.
+    // void: the order flips to 'void' in this batch. cost is not matched to the item (offline sales may sync after a price edit).
     function saleOk(c, sign) {
       let m = request.resource.data;
-      return m.amount == sign * m.qty * m.cost
-        && existsAfter(/databases/$(database)/documents/companies/$(c)/orders/$(m.orderId));
+      let o = /databases/$(database)/documents/companies/$(c)/orders/$(m.orderId);
+      return m.amount is int && m.amount == sign * m.qty * m.cost
+        && (sign == 1
+          ? (!exists(o) && existsAfter(o)
+             && m.consignorId == get(/databases/$(database)/documents/companies/$(c)/consignItems/$(m.productId)).data.consignorId)
+          : (exists(o) && get(o).data.status != 'void' && getAfter(o).data.status == 'void'));
     }
     // public booking allowed when licensed (or when no license mirror exists yet = V1 tenant)
     function licPath(c)  { return /databases/$(database)/documents/companies/$(c)/license/current; }
