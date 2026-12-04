@@ -143,7 +143,7 @@ export function ExpenseView({ r, edit, onClose, onEdit }: { r: Row; edit: boolea
     <Sheet open onClose={() => { setRev(null); setVoiding(false); }} title={rev ? `Reverse ${peso(rev.amount)} payment` : "Void expense"} footer={<Button variant="danger" className="w-full" disabled={!why.trim()} onClick={async () => {
       try {
         if (rev) { await reversePay(r, rev, why.trim()); toast("Payment reversed"); }
-        else { const b = writeBatch(db); b.update(ref(tenant!, "expenses", r.id), { status: "void", voidReason: why.trim(), voidedAt: serverTimestamp(), updatedAt: serverTimestamp() }); flagStale(b, r.dateKey); if (r.payoutId) b.update(ref(tenant!, "coachPayouts", r.payoutId), { status: "void", voidReason: why.trim(), updatedAt: serverTimestamp() }); audit(b, `expense voided: ${r.payee ?? r.category} ${peso(r.amount)}`, why.trim(), "money", "expense", r.id); await b.commit(); toast("Expense voided"); }
+        else { const b = writeBatch(db); b.update(ref(tenant!, "expenses", r.id), { status: "void", voidReason: why.trim(), voidedAt: serverTimestamp(), updatedAt: serverTimestamp() }); flagStale(b, r.dateKey); if (r.payoutId && r.source === "coach_payout") b.update(ref(tenant!, "coachPayouts", r.payoutId), { status: "void", voidReason: why.trim(), updatedAt: serverTimestamp() }); audit(b, `expense voided: ${r.payee ?? r.category} ${peso(r.amount)}`, why.trim(), "money", "expense", r.id); await b.commit(); toast("Expense voided"); }
         onClose();
       } catch (x) { toast((x as Error).message, "error"); }
     }}>{rev ? "Reverse payment" : "Void expense"}</Button>}>
