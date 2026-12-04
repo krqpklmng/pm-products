@@ -21,6 +21,7 @@ export const POS_TABS = [
   ["ord", "Orders", "receipt_long"],
   ["vc", "Vouchers", "confirmation_number"],
   ["inv", "Inventory", "inventory_2"],
+  ["cons", "Consignment", "storefront"],
   ["sched", "Schedule", "calendar_month"],
 ] as const;
 export const ADMIN_TABS = [
@@ -30,6 +31,7 @@ export const ADMIN_TABS = [
   ["a_acct", "Accounts", "groups"],
   ["a_shift", "Shifts", "schedule"],
   ["a_inv", "Inventory", "inventory_2"],
+  ["a_cons", "Consignment", "storefront"],
   ["a_coach", "Coaches", "sports"],
   ["a_exp", "Expenses", "payments"],
   ["a_pay", "Payroll", "request_quote"],
@@ -53,8 +55,8 @@ export const SETTINGS_TABS: AdminTab[] = ["a_set", "a_menu", "a_op", "a_mem", "a
 
 /** Which licensed module each tab belongs to. */
 export const TAB_MODULE: Record<TabKey, string> = {
-  pos: "core", op: "openPlay", qu: "queuing", bk: "bookings", acct: "accounts", ord: "core", vc: "vouchers", inv: "inventory", sched: "core",
-  a_dash: "core", a_an: "analytics", a_ord: "core", a_acct: "accounts", a_shift: "core", a_inv: "inventory",
+  pos: "core", op: "openPlay", qu: "queuing", bk: "bookings", acct: "accounts", ord: "core", vc: "vouchers", inv: "inventory", cons: "consignment", sched: "core",
+  a_dash: "core", a_an: "analytics", a_ord: "core", a_acct: "accounts", a_shift: "core", a_inv: "inventory", a_cons: "consignment",
   a_coach: "coaches", a_exp: "expenses", a_led: "ledger", a_invr: "investor", a_set: "core", a_menu: "core", a_op: "openPlay", a_mem: "membership", a_loy: "loyalty", a_pay: "payroll", a_payset: "payroll",
   a_staff: "core", a_perm: "core", a_audit: "core", a_data: "core",
 };
@@ -72,6 +74,7 @@ export const POS_MODULES = [
   ["publicBooking", "Online booking page", "Customers request bookings online", false],
   ["vouchers", "Vouchers", "Free pass codes and logs", false],
   ["inventory", "Inventory", "Stock, restocks and suppliers", false],
+  ["consignment", "Consignment", "Consigned items, consignor payouts and statements", false],
   ["coaches", "Coaches", "Coach sessions and weekly payouts", false],
   ["expenses", "Expenses", "Bills, recurring expenses and payments", false],
   ["payroll", "Payroll", "Hours, overtime, holiday pay and payslips", false],
@@ -92,7 +95,7 @@ export const DEFAULTS: Record<Role, Partial<Record<TabKey, Level>>> = {
   cashier: { ...all(P, "edit"), vc: "view", sched: "view", ...all(A, "hide") },
   stacker: { ...all(P, "hide"), op: "edit", qu: "edit", sched: "view", ...all(A, "hide") },
   coach: { ...all(P, "hide"), ...all(A, "hide") },
-  admin: { ...all(P, "edit"), ...all(A, "hide"), a_dash: "edit", a_inv: "edit", a_menu: "edit", a_ord: "edit", a_acct: "edit", a_shift: "edit", a_audit: "view", a_coach: "view", a_op: "edit", a_led: "view", a_invr: "view" },
+  admin: { ...all(P, "edit"), ...all(A, "hide"), a_dash: "edit", a_inv: "edit", a_cons: "edit", a_menu: "edit", a_ord: "edit", a_acct: "edit", a_shift: "edit", a_audit: "view", a_coach: "view", a_op: "edit", a_led: "view", a_invr: "view" },
   owner: { ...all(P, "edit"), ...all(A, "edit"), a_staff: "hide", a_perm: "hide", a_data: "hide" },
   superadmin: { ...all(P, "edit"), ...all(A, "edit") },
 };
@@ -132,6 +135,7 @@ const bestState = (L: readonly string[], f: (m: string) => ModSt): ModSt => L.ma
 
 export function access(tab: TabKey, role: string, matrix: Matrix | undefined, license: LicenseMirror | null | undefined, nowMs: number): Level {
   if (tab === "a_coach") return COACH_KEYS.map(([k]) => coachAccess(k, role, matrix, license, nowMs)).reduce<Level>(maxLevel, "hide");
+  if (tab === "a_cons" && !isManager(role)) return "hide"; // managers only, whatever the matrix says
   const any = TAB_ANY[tab], st = any ? bestState(any, (m) => moduleState(license, m, nowMs)) : moduleState(license, TAB_MODULE[tab], nowMs);
   if (st === "absent") return "hide";
   const p = perm(matrix, role, tab);

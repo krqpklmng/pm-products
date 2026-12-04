@@ -167,7 +167,7 @@ export function startDemo() {
   // once a day (or on every ?shot), the first visit to Analytics seeds the sample year
   if (location.pathname.endsWith("a_an") && (shot || localStorage.getItem("pm-demo-month") !== `${todayISO()}:${SEED_V}`)) seedMonth();
   const now = Date.now(), day = 86_400_000, s = (ms: number) => Math.floor(ms / 1000);
-  const mods = ["core", "accounts", "openPlay", "queuing", "bookings", "vouchers", "inventory", "analytics", "expenses", "coaches", "membership", "loyalty", "ledger", "investor", "ownerAnalytics", "growth", "payroll"];
+  const mods = ["core", "accounts", "openPlay", "queuing", "bookings", "vouchers", "inventory", "consignment", "analytics", "expenses", "coaches", "membership", "loyalty", "ledger", "investor", "ownerAnalytics", "growth", "payroll"];
   useSession.setState({
     loading: false,
     user: { uid: "demo", email: "maria@pkl.pos" } as never,
