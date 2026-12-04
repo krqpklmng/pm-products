@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { collection, doc, onSnapshot, query, where, type Unsubscribe } from "firebase/firestore";
-import type { Account, CoachProfile, Category, MenuItem, ModifierGroup, PinDoc, OrderDoc } from "@pm/shared";
+import type { Account, CoachProfile, Category, ConsignItem, Consignor, MenuItem, ModifierGroup, PinDoc, OrderDoc } from "@pm/shared";
 import { db } from "@/firebase/init";
 import { onSignedOut } from "@/lib/signOutHooks";
 
@@ -37,13 +37,15 @@ interface Live {
   shiftMoves: { from: string | null; to: string | null; amount: number; fee?: number; status: string }[];
   /** coach profiles (crew with the Coaches module) */
   coaches: CoachProfile[];
+  /** consignment: items by productId (inactive kept so late sales still resolve) and consignors */
+  consign: Record<string, ConsignItem>; consignors: Consignor[];
   staffName: string; ready: { menu: boolean; shift: boolean };
   error: string | null;
 }
 export const useLive = create<Live>(() => ({
   tenant: null, categories: [], products: [], groups: [], settings: {}, pin: null, shift: null, shiftOrders: [], pending: 0,
   customers: [], shiftSettlements: [], shiftReversals: [], memberLast: 0, shiftDues: [], shiftRestockPay: [], shiftExpensePay: [], shiftMoves: [],
-  coaches: [], staffName: "", ready: { menu: false, shift: false }, error: null,
+  coaches: [], consign: {}, consignors: [], staffName: "", ready: { menu: false, shift: false }, error: null,
 }));
 
 export const DEFAULT_PRESETS: DiscountPreset[] = [{ id: "snr", label: "Senior/PWD 20%", type: "percent", value: 20, active: true }];
@@ -83,6 +85,10 @@ export function startLive(tenant: string, uid: string) {
     onSnapshot(ref(tenant, "counters", "members"), (s) => useLive.setState((st) => ({ memberLast: Math.max(st.memberLast, (s.data()?.last as number) ?? 0) })), () => {}),
     onSnapshot(col(tenant, "coaches"), (s) => {
       useLive.setState({ coaches: s.docs.map((d) => ({ ...(d.data() as Omit<CoachProfile, "id">), id: d.id, uid: (d.data().uid as string | null) ?? null })).sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)) });
+    }, () => {}),
+    onSnapshot(col(tenant, "consignItems"), (s) => useLive.setState({ consign: Object.fromEntries(s.docs.map((d) => [d.id, d.data() as ConsignItem])) }), () => {}),
+    onSnapshot(col(tenant, "consignors"), (s) => {
+      useLive.setState({ consignors: s.docs.map((d) => ({ ...(d.data() as Omit<Consignor, "id">), id: d.id })).sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name)) });
     }, () => {}),
     onSnapshot(ref(tenant, "staff", uid), (s) => useLive.setState({ staffName: (s.data()?.name as string) ?? "" }), () => {}),
     onSnapshot(query(col(tenant, "shifts"), where("status", "==", "open")), (s) => {
