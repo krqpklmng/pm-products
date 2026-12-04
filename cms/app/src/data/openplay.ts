@@ -21,6 +21,8 @@ export interface ActiveSession {
   id: string; dateKey: string; session: string; label: string; time?: string; status: "active" | "ended"; courts?: Record<string, CourtState>;
   settings?: Partial<QSettings>; partnerCounts?: Record<string, number>; opponentCounts?: Record<string, number>; leader?: { uid: string; name: string; at: number } | null;
   /** Matchmaking stopped at (ms): no new matches, the remaining ones finish. */
+  /** Standings show on the TV until this time (ms), from "Show on TV". */
+  boardUntil?: number | null;
   stoppedAt?: number | null; courtLog?: { at: number; open: number }[]; activatedAt?: { toMillis(): number } | null; endedAt?: { toMillis(): number } | null;
 }
 export interface QueueLog { id: string; text: string; byName?: string; createdAt?: { toMillis(): number } | null; sessionId?: string | null }

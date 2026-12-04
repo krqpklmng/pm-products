@@ -4,6 +4,8 @@ export interface QPlayer {
   key: string; name: string; lv: number; pref: "same" | "near" | "any"; status: QStatus;
   waitSince: number; frozen: number; holdUntil: number; games: number; pairId: string | null; gs: number;
   avatar?: string | null; cid?: string | null; level?: string | null;
+  /** Leaves after the game they play next (or are playing now). */
+  lastGame?: boolean;
 }
 export interface QSettings {
   TEAM_MODE: "teams" | "next4"; GAME_MODE: "timed" | "open"; CAP_MIN: number; READY_DEPTH: number | null; GAMES_W: number;
@@ -146,23 +148,40 @@ export function planTick(i: { players: QPlayer[]; matches: QMatch[]; settings: Q
   const releaseHolds = players.filter((p) => p.status === "hold" && p.holdUntil && now >= p.holdUntil).map((p) => { p.status = "available"; return p.key; });
   const active = i.matches.filter((m) => ["ready", "called", "playing"].includes(m.status));
   const cancel: string[] = [], onCourt = new Set(active.filter((m) => m.status !== "ready").flatMap((m) => [...m.team1, ...m.team2]));
+  const X = ctxOf(players, S, i.partnerCounts, i.opponentCounts, now, i.matches);
+  // a player who left, rests, is on hold or checked out in a match that hasn't started: put the best available player in their place
+  const replace: { id: string; out: string; in: string; team1: string[]; team2: string[]; tier: number; called: boolean }[] = [];
+  if (!i.stopped) for (const m0 of active.filter((x) => x.status === "ready" || x.status === "called")) {
+    let m = m0;
+    const gone = (k: string) => pm[k]?.status !== "available" || active.some((x) => x.id !== m0.id && x.status !== "ready" && [...x.team1, ...x.team2].includes(k));
+    const outs = [...m.team1, ...m.team2].filter(gone);   // includes players no longer checked in
+    if (!outs.length) continue;
+    const mine: typeof replace = [];
+    for (const out of outs) {
+      const r = rankReplacements(m, out, players, active.map((x) => (x.id === m.id ? m : x)), X)[0];
+      if (!r) break;
+      mine.push({ id: m.id, out, in: r.p.key, team1: r.team1, team2: r.team2, tier: r.tier, called: m.status === "called" });
+      m = { ...m, team1: r.team1, team2: r.team2, tier: r.tier };
+    }
+    if (mine.length === outs.length) { replace.push(...mine); active[active.indexOf(m0)] = m; }
+    else cancel.push(m0.id);
+  }
   // matchmaking stopped: keep every lined-up match, staff fill or discard the incomplete ones
   const hold = new Set(i.stopped ? active.filter((m) => m.status === "ready" && matchShort(m, players, active).length).map((m) => m.id) : []);
-  if (!i.stopped) for (const m of active.filter((x) => x.status === "ready")) {
+  if (!i.stopped) for (const m of active.filter((x) => x.status === "ready" && !cancel.includes(x.id) && !replace.some((y) => y.id === x.id))) {
     const ps = [...m.team1, ...m.team2].map((k) => pm[k]);
     if (ps.some((p) => !p || p.status !== "available" || onCourt.has(p.key)) || (!m.manual && (ps.some((p) => !p!.lv) || (m.tier === 1 ? !isValid(ps as QPlayer[], now, S) : !isLoose(ps as QPlayer[])) || !!m.noTeams !== (S.TEAM_MODE === "next4")))) cancel.push(m.id);
   }
   const live = active.filter((m) => !cancel.includes(m.id));
   const used = new Set(live.flatMap((m) => [...m.team1, ...m.team2]));
   const pool = players.filter((p) => p.status === "available" && p.lv && !used.has(p.key));
-  const X = ctxOf(players, S, i.partnerCounts, i.opponentCounts, now, i.matches);
   // courts with no match on them that can take a new one
   const courts = i.courts ?? Array.from({ length: i.openCourts }, (_, k) => ({ n: k + 1, open: true })), taken = new Set(live.filter((m) => m.status !== "ready").map((m) => m.court));
   const free = courts.filter((c) => c.open && !("closing" in c && c.closing) && !taken.has(c.n)).map((c) => c.n);
   const rested = free.filter((n) => !i.matches.some((m) => m.status === "done" && m.court === n && now - (m.endedAt ?? 0) < FREE_GRACE));
   const call: { id: string; court: number }[] = [];
   if (S.AUTO_CALL) live.filter((m) => m.status === "ready" && !m.noAuto && !hold.has(m.id)).sort((a, b) => a.formedAt - b.formedAt).forEach((m) => { const n = rested[call.length]; if (n != null) call.push({ id: m.id, court: n }); });
-  if (i.stopped) return { releaseHolds, cancel, create: [] as { team1: string[]; team2: string[]; tier: number; noTeams: boolean; court?: number }[], call };
+  if (i.stopped) return { releaseHolds, cancel, replace, create: [] as { team1: string[]; team2: string[]; tier: number; noTeams: boolean; court?: number }[], call };
   const left = rested.slice(call.length);
   const depth = S.READY_DEPTH || Math.ceil(i.openCourts / 2) || 1, waiting = live.filter((m) => m.status === "ready").length - call.length;
   // matches needed now for idle courts, then a few lined up ahead
@@ -177,7 +196,7 @@ export function planTick(i: { players: QPlayer[]; matches: QMatch[]; settings: Q
     create.push({ team1: r.t1.map((p) => p.key), team2: r.t2.map((p) => p.key), tier: r.tier ?? 1, noTeams: !!r.noTeams, ...(S.AUTO_CALL && now_ && left.length ? { court: left.shift()! } : {}) });
     keys.forEach((k) => pool.splice(pool.findIndex((p) => p.key === k), 1));
   }
-  return { releaseHolds, cancel, create, call };
+  return { releaseHolds, cancel, replace, create, call };
 }
 
 export interface Replacement { p: QPlayer; team1: string[]; team2: string[]; tier: 1 | 2; recent: boolean; wait: number; games: number; levelGap: number | null; partner: { name: string; times: number } | null }
@@ -213,7 +232,7 @@ export const LV_RANK: Record<string, number> = { Beginner: 1, Novice: 2, "Low In
 export interface PaidSlot { name: string; session: string; checkedIn?: boolean; checkedOut?: boolean; cid?: string | null; handle?: string | null; avatar?: string | null; checkedInAt?: number | { toMillis(): number } | null; [k: string]: unknown }
 /** Rest, hold, left and back times, for reports. */
 export interface QEvent { s: "rest" | "hold" | "left" | "back"; at: number }
-export interface QueueDoc { status?: QStatus; waitSince?: number; frozenWaitMs?: number; holdUntil?: number; games?: number; pairId?: string | null; ev?: QEvent[] }
+export interface QueueDoc { lastGame?: boolean; status?: QStatus; waitSince?: number; frozenWaitMs?: number; holdUntil?: number; games?: number; pairId?: string | null; ev?: QEvent[] }
 interface RosterAccount { id: string; name: string; reclubHandle?: string | null; level?: string | null; pref?: "same" | "near" | "any"; avatar?: string | null }
 
 export type AutoOut = "left" | "done" | "end";
@@ -236,7 +255,7 @@ export function roster(paid: Record<string, PaidSlot>, queue: Record<string, Que
     const c = customers.find((x) => x.id === v.cid) ?? customers.find((x) => v.handle && x.reclubHandle === v.handle) ?? customers.find((x) => x.name === v.name);
     const q = queue[key] ?? {}, at = v.checkedInAt, ci = typeof at === "number" ? at : at?.toMillis?.() ?? now;
     return { key, name: v.name, avatar: c?.avatar ?? v.avatar ?? null, cid: c?.id ?? null, level: c?.level ?? null, lv: LV_RANK[c?.level ?? ""] ?? 0, pref: c?.pref ?? "near",
-      status: q.status ?? "available", waitSince: q.waitSince ?? ci, frozen: q.frozenWaitMs ?? 0, holdUntil: q.holdUntil ?? 0, games: q.games ?? 0, pairId: q.pairId ?? null, gs: 0 };
+      ...(q.lastGame ? { lastGame: true } : {}), status: q.status ?? "available", waitSince: q.waitSince ?? ci, frozen: q.frozenWaitMs ?? 0, holdUntil: q.holdUntil ?? 0, games: q.games ?? 0, pairId: q.pairId ?? null, gs: 0 };
   });
   const gc: Record<string, number> = {};
   L.forEach((p) => { if (p.pairId && p.status !== "left") gc[p.pairId] = (gc[p.pairId] ?? 0) + 1; });

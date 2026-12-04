@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queue standings mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded" rel="stylesheet">
+<style>
+/* Mockup for 2026-12-05-queue-standings-design.md. Staff Queue page toolbar + Standings sheet, tablet and phone. */
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 Inter,sans-serif;color:#111827;background:#e5e7eb;padding:20px}
+h2{font-size:13px;font-weight:600;color:#6b7280;margin:0 0 8px}
+.wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;max-width:1200px;margin:0 auto;align-items:start}
+.ms{font-family:'Material Symbols Rounded';font-size:20px;line-height:1;font-weight:400}
+.tool{display:flex;flex-wrap:wrap;gap:8px;background:#fff;border-radius:14px;padding:12px;margin-bottom:16px}
+.ctl{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;background:#f3f4f6;font-weight:500;font-size:15px}
+.ctl.new{background:#eaf6ee;color:#15803d;outline:2px dashed #15803d;outline-offset:2px}
+.sheet{background:#fff;border-radius:22px;box-shadow:0 10px 30px rgb(0 0 0/.12);overflow:hidden}
+.sh-h{display:flex;justify-content:space-between;align-items:flex-start;padding:20px 20px 8px}
+.sh-h b{font-size:22px;display:block}.sh-h small{color:#6b7280;font-size:14px}
+.x{width:36px;height:36px;border-radius:50%;background:#f3f4f6;display:grid;place-items:center;color:#6b7280;flex:none}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:600;color:#6b7280;text-align:right;padding:8px 10px;border-bottom:1px solid #e5e7eb}
+th:nth-child(2){text-align:left}
+td{padding:8px 10px;border-bottom:1px solid #f3f4f6;text-align:right;white-space:nowrap}
+td.nm{text-align:left;white-space:normal}
+.rk{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:700;font-size:14px;color:#374151}
+.r1{background:#fcd977;color:#7a4b00}.r2{background:#dfe3e8;color:#4b5563}.r3{background:#f8c9b0;color:#8a3a12}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.av{width:32px;height:32px;border-radius:50%;background:#e5e7eb;display:grid;place-items:center;font-size:12px;font-weight:700;color:#4b5563;flex:none}
+.who b{font-weight:600}
+.lv{display:inline-grid;place-items:center;min-width:26px;height:20px;padding:0 6px;border-radius:99px;font-size:11px;font-weight:700;border:1px solid rgb(17 24 39/.14);margin-left:6px;vertical-align:1px}
+.left{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:#f3f4f6;color:#6b7280;font-size:12px;font-weight:600}
+tr.gone td{color:#6b7280}
+.w{font-weight:700;color:#15803d}
+.foot{padding:12px 20px 18px;color:#6b7280;font-size:13px}
+.phone{width:375px;max-width:100%;margin:0 auto;border:10px solid #111827;border-radius:36px;background:#f5f6f7;overflow:hidden}
+.phone .sheet{border-radius:22px 22px 0 0;margin-top:60px;box-shadow:none}
+.ph-row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #f3f4f6}
+.ph-row .who{flex:1}
+.ph-row small{display:block;color:#6b7280;font-size:12px}
+.ph-row .wl{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.empty{margin-top:24px}
+.empty p{padding:28px 20px;text-align:center;color:#6b7280}
+.empty .ms{font-size:40px;color:#15803d;display:block;margin-bottom:8px}
+.q{max-width:1200px;margin:20px auto 0;background:#fff;border-radius:14px;padding:14px 16px;font-size:14px}
+.q b{display:block;margin-bottom:4px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h2>Queue page toolbar (new button, shown when Record results is on)</h2>
+    <div class="tool">
+      <span class="ctl">− 4 courts +</span>
+      <span class="ctl"><span class="ms">tv</span>TV display</span>
+      <span class="ctl"><span class="ms">settings</span>TV settings</span>
+      <span class="ctl new"><span class="ms">leaderboard</span>Standings</span>
+      <span class="ctl"><span class="ms">tune</span>Queue settings</span>
+    </div>
+    <h2>Standings sheet (tablet)</h2>
+    <div class="sheet">
+      <div class="sh-h"><div><b>Standings</b><small>Evening 1 · so far</small></div><span class="x ms">close</span></div>
+      <table>
+        <thead><tr><th style="width:52px">#</th><th>Player</th><th>W</th><th>L</th><th>Games</th><th>Win %</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+      <p class="foot">Based on 18 games with a result. 2 games ended without one. Most wins first; with the same wins, fewer games ranks higher.</p>
+    </div>
+  </div>
+
+  <div>
+    <h2>Phone (375 px)</h2>
+    <div class="phone"><div class="sheet">
+      <div class="sh-h"><div><b>Standings</b><small>Evening 1 · so far</small></div><span class="x ms">close</span></div>
+      <div id="ph"></div>
+      <p class="foot">Based on 18 games with a result. 2 ended without one.</p>
+    </div></div>
+    <div class="sheet empty">
+      <div class="sh-h"><div><b>Standings</b><small>Evening 1 · so far</small></div><span class="x ms">close</span></div>
+      <p><span class="ms">leaderboard</span>No results yet. Standings show after the first game ends with a winner.</p>
+    </div>
+  </div>
+</div>
+
+<div class="q"><b>Open questions</b>1. "Show on TV" button that shows these standings on the TV for 20 seconds? · 2. One list for everyone, or tabs per level?</div>
+
+<script>
+{
+  const LV = { B: ['#fff', '#1f2937'], N: ['#2f80ed', '#fff'], LI: ['#f5c400', '#1f2937'], HI: ['#ff6600', '#fff'], A: ['#d62828', '#fff'] };
+  const rows = [['Mia Santos', 'A', 5, 1], ['Kat Navarro', 'A', 5, 2], ['Eli Go', 'HI', 4, 1], ['Jon Mendoza', 'HI', 4, 1], ['Juan dela Cruz', 'LI', 3, 2, true], ['Diane Uy', 'LI', 3, 3], ['Ben Reyes', 'N', 2, 3], ['Gab Sy', 'N', 2, 4], ['Mara Cruz', 'B', 1, 3, true], ['Olive Reyes', 'B', 0, 4]];
+  // rank: most wins, then fewer games; ties share a rank
+  let prev = null;
+  const R = rows.map((x, i) => { const g = x[2] + x[3], r = prev && prev.w === x[2] && prev.g === g ? prev.r : i + 1; prev = { w: x[2], g, r }; return { n: x[0], l: x[1], w: x[2], lo: x[3], g, r, left: !!x[4] }; });
+  const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
+  const rk = (r) => el('span', 'rk' + (r <= 3 ? ' r' + r : ''), String(r));
+  const who = (p, extra) => {
+    const d = el('div', 'who'), av = el('span', 'av', p.n.split(' ').map((w) => w[0]).slice(0, 2).join('')), box = el('div'), b = el('b', '', p.n), lv = el('i', 'lv', p.l);
+    lv.style.background = LV[p.l][0]; lv.style.color = LV[p.l][1]; lv.style.fontStyle = 'normal';
+    box.append(b, lv); if (p.left) box.append(el('span', 'left', 'Left')); if (extra) box.append(el('small', '', extra));
+    d.append(av, box); return d;
+  };
+  const tb = document.getElementById('tb');
+  R.forEach((p) => {
+    const tr = el('tr', p.left ? 'gone' : ''), a = el('td'), b = el('td', 'nm');
+    a.append(rk(p.r)); b.append(who(p));
+    tr.append(a, b, el('td', 'w', p.w), el('td', '', p.lo), el('td', '', p.g), el('td', '', Math.round(p.w / p.g * 100) + '%'));
+    tb.append(tr);
+  });
+  const ph = document.getElementById('ph');
+  R.slice(0, 7).forEach((p) => {
+    const d = el('div', 'ph-row'); d.append(rk(p.r), who(p, `${p.g} games · ${Math.round(p.w / p.g * 100)}%`), el('span', 'wl', `${p.w}–${p.lo}`)); ph.append(d);
+  });
+}
+</script>
+</body>
+</html>

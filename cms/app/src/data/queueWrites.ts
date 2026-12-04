@@ -58,10 +58,15 @@ export function tick() {
   if (!a || !isLeader() || lock) return;
   const now = Date.now(), P = players(now);
   const r = planTick({ players: P, matches: useOP.getState().matches.filter((m) => m.sessionId === a.id), settings: settingsOf(), openCourts: courtsOf().filter((c) => c.open).length, courts: courtsOf(), partnerCounts: a.partnerCounts ?? {}, opponentCounts: a.opponentCounts ?? {}, now, stopped: !!a.stoppedAt });
-  if (!r.releaseHolds.length && !r.cancel.length && !r.create.length && !r.call.length) return;
+  if (!r.releaseHolds.length && !r.cancel.length && !r.replace.length && !r.create.length && !r.call.length) return;
   const b = writeBatch(db), t = T();
   r.releaseHolds.forEach((k) => qSet(b, k, { status: "available", holdUntil: 0, ...qEv("back", now) }));
   r.cancel.forEach((id) => b.update(ref(t, "queueMatches", id), { status: "cancelled", endedAt: now }));
+  // several players out of one match come as several steps; the last one has the final teams
+  const fin = new Map(r.replace.map((x) => [x.id, x]));
+  fin.forEach((x) => b.update(ref(t, "queueMatches", x.id), { team1: x.team1, team2: x.team2, tier: x.tier, relaxed: x.tier === 2, ...(x.called ? { calledAt: now } : {}) }));
+  const nm = (k: string) => P.find((p) => p.key === k)?.name ?? "?", why: Record<string, string> = { left: "left", rest: "is resting", hold: "is on hold" };
+  r.replace.forEach((x) => { const o = P.find((p) => p.key === x.out); qLog(b, `Auto-replaced ${nm(x.out)} with ${nm(x.in)} ${x.called ? `on court ${useOP.getState().matches.find((m) => m.id === x.id)?.court}. Called again` : "in a lined-up match"} (${nm(x.out)} ${o ? why[o.status] ?? "is in another game" : "checked out"})`); });
   let slot = now;
   r.call.forEach((c) => { b.update(ref(t, "queueMatches", c.id), { status: "called", court: c.court, calledAt: now }); qLog(b, `Called to court ${c.court}: ${names(useOP.getState().matches.find((m) => m.id === c.id)!, P)} (auto)`); });
   r.create.forEach(({ court, ...m }) => {
@@ -109,8 +114,9 @@ export function start(m: QMatch) {
 export function end(m: QMatch, thenCall = false, won: string[] | null = null) {
   if (!guard()) return;
   const a = useOP.getState().active!, now = Date.now(), P = players(now), pm = Object.fromEntries(P.map((p) => [p.key, p])), keys = [...m.team1, ...m.team2], b = writeBatch(db), t = T();
-  const prev = keys.map((k) => ({ k, waitSince: pm[k]?.waitSince ?? now, games: pm[k]?.games ?? 0, status: pm[k]?.status ?? "available" }));
-  keys.forEach((k) => { const p = pm[k]; if (p) qSet(b, k, { status: p.status === "left" ? "left" : "available", waitSince: now, games: p.games + 1 }); });
+  const prev = keys.map((k) => ({ k, waitSince: pm[k]?.waitSince ?? now, games: pm[k]?.games ?? 0, status: pm[k]?.status ?? "available", lastGame: !!pm[k]?.lastGame }));
+  // a player on their last game leaves now
+  keys.forEach((k) => { const p = pm[k]; if (p) qSet(b, k, { status: p.status === "left" || p.lastGame ? "left" : "available", waitSince: now, games: p.games + 1, ...(p.lastGame ? { lastGame: false, ...qEv("left", now) } : {}) }); });
   b.update(ref(t, "queueMatches", m.id), { status: "done", endedAt: now, won });
   const inc = (sign: number) => { const { pc, oc } = endGameCounts(m, sign); const f = (o: Record<string, number>) => Object.fromEntries(Object.keys(o).map((k) => [k, increment(sign)])); return { partnerCounts: f(pc), opponentCounts: f(oc) }; };
   const cs = courtsOf().find((c) => c.n === m.court);
@@ -119,10 +125,22 @@ export function end(m: QMatch, thenCall = false, won: string[] | null = null) {
   toast(`Game ended on court ${m.court}`, "ok", () => {
     const busy = new Set(liveMatches().filter((x) => x.status !== "ready").flatMap((x) => [...x.team1, ...x.team2]));
     if (liveMatches().some((x) => x.court === m.court && x.status !== "ready") || keys.some((k) => busy.has(k))) return toast("A new match was already called, so this game can't be reopened.", "error");
-    const u = writeBatch(db); prev.forEach((p) => qSet(u, p.k, { waitSince: p.waitSince, games: p.games, status: p.status }));
+    const u = writeBatch(db); prev.forEach((p) => qSet(u, p.k, { waitSince: p.waitSince, games: p.games, status: p.status, ...(p.lastGame ? { lastGame: true, ...qEv("back", Date.now()) } : {}) }));
     u.update(ref(t, "queueMatches", m.id), { status: "playing", endedAt: null, won: null }); u.set(ref(t, "openPlayActive", a.id), inc(-1), { merge: true }); send(u, "Undo");
   });
   if (thenCall && m.court) setTimeout(() => call(m.court!), 500);
+}
+/** Re-announces a called match: a new calledAt makes the TV show its pop-up again. */
+/** Puts the standings on the TV for 20 seconds (the queue device publishes them). */
+export function showStandingsOnTv() {
+  if (!guard()) return;
+  const b = writeBatch(db); b.update(ref(T(), "openPlayActive", useOP.getState().active!.id), { boardUntil: Date.now() + 20_000 }); qLog(b, "Standings shown on the TV"); send(b, "Show on TV");
+  toast("Standings are on the TV for 20 seconds", "ok");
+}
+export function callAgain(m: QMatch) {
+  if (!guard() || m.status !== "called") return;
+  const b = writeBatch(db); b.update(ref(T(), "queueMatches", m.id), { calledAt: Date.now() }); qLog(b, `Called again to court ${m.court}: ${names(m)}`); send(b, "Call again");
+  toast(`Called again to court ${m.court}`, "ok");
 }
 export function uncall(m: QMatch) { if (!guard()) return; const b = writeBatch(db); b.update(ref(T(), "queueMatches", m.id), { status: "ready", court: null, calledAt: null, noAuto: true }); send(b, "Undo call"); }
 export function discard(m: QMatch) {
@@ -213,11 +231,17 @@ export function manualMatch(keys: string[]) {
   toast("Match added as Next #1", "ok", () => { const u = writeBatch(db); u.update(m, { status: "cancelled", endedAt: Date.now() }); send(u, "Undo"); });
 }
 
-export type QAction = "rest" | "hold" | "left" | "back";
+export type QAction = "rest" | "hold" | "left" | "back" | "last" | "notlast";
 export function setStatus(key: string, st: QAction) {
   if (!guard()) return;
   const p = players().find((x) => x.key === key); if (!p) return;
   const now = Date.now(), S = settingsOf(), b = writeBatch(db);
+  if (st === "last" || st === "notlast") {
+    if (p.status !== "available") return;
+    qSet(b, key, { lastGame: st === "last" }); qLog(b, `${p.name}: ${st === "last" ? "last game" : "last game cancelled"}`); send(b, "Player");
+    return;
+  }
+  if (p.lastGame) qSet(b, key, { lastGame: false });   // any other status change cancels last game
   if (p.status === "available" || p.status === "hold") {
     if (st === "rest") qSet(b, key, { status: "rest", frozenWaitMs: Math.round(waitMin(p, now) * 60000), restSince: now, holdUntil: 0, ...qEv(st, now) });
     else if (st === "hold") qSet(b, key, { status: "hold", holdUntil: now + S.HOLD_MAX_MIN * 60000, ...qEv(st, now) });
@@ -270,7 +294,10 @@ export function currentDisplay() {
   if (!a) return null;
   const S = settingsOf(), keys = new Set(Object.values(paid).filter((p) => p.session === a.session).map((p) => p.key));
   manual.filter((m) => m.session === a.session).forEach((m) => keys.add(opKey(dateKey(), a.session, { name: m.name, handle: null })));
-  return displayState({ label: a.label, venue: String(useLive.getState().settings.businessName ?? ""), mode: S.GAME_MODE, cap: S.CAP_MIN, confirmed: keys.size, courts: courtsOf(), matches: liveMatches(), players: players(), stopped: !!a.stoppedAt });
+  const st = displayState({ label: a.label, venue: String(useLive.getState().settings.businessName ?? ""), mode: S.GAME_MODE, cap: S.CAP_MIN, confirmed: keys.size, courts: courtsOf(), matches: liveMatches(), players: players(), stopped: !!a.stoppedAt });
+  // "Show on TV": the TV shows the top 10 until boardUntil, then goes back to the courts by itself
+  const board = a.boardUntil && a.boardUntil > Date.now() && useOP.getState().cfg.recordResults ? leaderboard(a.label, useOP.getState().matches.filter((m) => m.sessionId === a.id), players()) : null;
+  return board?.rows.length ? { ...st, board, boardUntil: a.boardUntil! } : st;
 }
 
 let lastDisplay = "", lastAt = 0, retry: ReturnType<typeof setTimeout> | undefined;

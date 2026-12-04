@@ -7,11 +7,19 @@ export interface DisplayCourt { n: number; closing: boolean; status: "free" | "c
 /** waitFrom: the four players' average wait, as a start time, so the TV can count up on its own. */
 export interface DisplayNext { t1: DisplayPlayer[]; t2: DisplayPlayer[]; noTeams: boolean; waitFrom: number }
 export interface DisplayCounts { confirmed: number; checkedIn: number; playing: number; waiting: number; resting: number; left: number }
-export interface DisplayState { v: 2; active: boolean; label: string; venue: string; mode: string; cap: number; courts: DisplayCourt[]; next: DisplayNext[]; readyCount: number; stopped?: boolean; counts: DisplayCounts; levels: Record<string, number> }
+export interface DisplayState { v: 2; active: boolean; label: string; venue: string; mode: string; cap: number; courts: DisplayCourt[]; next: DisplayNext[]; readyCount: number; stopped?: boolean; counts: DisplayCounts; levels: Record<string, number>;
+  /** Standings staff put on the TV mid-session ("Show on TV"), shown until boardUntil. */
+  board?: Board; boardUntil?: number }
 
 /** TV look, saved in companies/{t}/public/tv. */
-export interface TvSettings { theme: "light" | "dark"; layout: "auto" | "rows" | "cols"; showNext: boolean; showWait: boolean; logo: string | null }
-export const DEFAULT_TV: TvSettings = { theme: "light", layout: "auto", showNext: true, showWait: true, logo: null };
+export interface TvSettings { theme: "light" | "dark"; layout: "auto" | "rows" | "cols"; showNext: boolean; showWait: boolean; logo: string | null; callPopup: boolean }
+export const DEFAULT_TV: TvSettings = { theme: "light", layout: "auto", showNext: true, showWait: true, logo: null, callPopup: true };
+
+/** Courts called since the last snapshot (a new calledAt, so "Call again" counts), in court order. Nothing on the first snapshot. */
+export function newCalls(prev: DisplayCourt[] | null, next: DisplayCourt[]): DisplayCourt[] {
+  if (!prev) return [];
+  return next.filter((c) => c.status === "called" && c.calledAt != null && prev.find((p) => p.n === c.n)?.calledAt !== c.calledAt).sort((a, b) => a.n - b.n);
+}
 
 /** Stripe colors that tell groups apart. All readable as text on white. */
 export const GROUP_COLORS = ["#7c3aed", "#0e7490", "#be185d", "#b45309", "#1d4ed8", "#4d7c0f"];
@@ -32,18 +40,28 @@ export const tvName = (n: string) => { const s = n.trim().replace(/\s+/g, " "); 
 /** End-of-session leaderboard: wins over games with a recorded result. Ranked by wins, then fewer games; full ties share a rank. */
 export interface BoardRow { n: string; a: string | null; w: number; g: number; r: number }
 export interface Board { label: string; games: number; rows: BoardRow[] }
-export function leaderboard(label: string, matches: QMatch[], players: { key: string; name: string; avatar?: string | null }[], top = 10): Board {
-  const done = matches.filter((m) => m.status === "done" && m.won?.length), pm = Object.fromEntries(players.map((p) => [p.key, p])), t: Record<string, { w: number; g: number }> = {};
+export interface StandRow { key: string; name: string; avatar: string | null; level: string | null; left: boolean; w: number; l: number; g: number; pct: number; r: number }
+/** Session standings from games with a result: most wins, then fewer games, then name. Ties share a rank. Games without a result count for nobody. */
+export function standings(matches: QMatch[], players: { key: string; name: string; avatar?: string | null; level?: string | null; status?: string }[]): { games: number; noResult: number; rows: StandRow[] } {
+  const ended = matches.filter((m) => m.status === "done"), done = ended.filter((m) => m.won?.length), pm = Object.fromEntries(players.map((p) => [p.key, p])), t: Record<string, { w: number; g: number }> = {};
   done.forEach((m) => [...m.team1, ...m.team2].forEach((k) => { const x = (t[k] ??= { w: 0, g: 0 }); x.g++; if (m.won!.includes(k)) x.w++; }));
-  const rows = Object.entries(t).filter(([k]) => pm[k]).map(([k, x]) => ({ n: tvName(pm[k]!.name), a: pm[k]!.avatar?.startsWith("https://") ? pm[k]!.avatar! : null, ...x, r: 0 }))
-    .sort((a, b) => b.w - a.w || a.g - b.g || a.n.localeCompare(b.n));
+  const rows = Object.entries(t).filter(([k]) => pm[k]).map(([k, x]): StandRow => ({ key: k, name: pm[k]!.name, avatar: pm[k]!.avatar ?? null, level: pm[k]!.level ?? null, left: pm[k]!.status === "left", ...x, l: x.g - x.w, pct: Math.round((x.w / x.g) * 100), r: 0 }))
+    .sort((a, b) => b.w - a.w || a.g - b.g || a.name.localeCompare(b.name));
   rows.forEach((x, i) => { const p = rows[i - 1]; x.r = p && p.w === x.w && p.g === x.g ? p.r : i + 1; });
-  return { label, games: done.length, rows: rows.slice(0, top) };
+  return { games: done.length, noResult: ended.length - done.length, rows };
+}
+/** TV leaderboard: the top of the standings, with short names and only https photos (the display document is public). */
+export function leaderboard(label: string, matches: QMatch[], players: { key: string; name: string; avatar?: string | null }[], top = 10): Board {
+  const s = standings(matches, players);
+  return { label, games: s.games, rows: s.rows.slice(0, top).map((x) => ({ n: tvName(x.name), a: x.avatar?.startsWith("https://") ? x.avatar : null, w: x.w, g: x.g, r: x.r })) };
 }
 
 /** Grid columns for n courts. "auto" picks the count that gives the biggest cards in a w × h area. */
 export function tvCols(n: number, layout: TvSettings["layout"], w: number, h: number): number {
   if (layout !== "auto") return n <= 1 ? 1 : n <= 4 ? 2 : 3;
+  // owner's picks: 2 side by side, 4 as 2 by 2, 3 and 5 as one column of wide rows
+  if (n === 2 || n === 4) return 2;
+  if (n === 3 || n === 5) return 1;
   let best = 1, size = -1;
   for (let c = 1; c <= n; c++) { const s = Math.min(w / c / 1.35, h / Math.ceil(n / c)); if (s > size + 1) { size = s; best = c; } }
   return best;

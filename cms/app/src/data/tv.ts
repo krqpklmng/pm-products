@@ -18,7 +18,7 @@ export function useTvSettings(tenant?: string | null): TvSettings | null {
 }
 export async function saveTvSettings(tenant: string, tv: TvSettings) {
   if (DEMO) { demo = tv; return; }
-  await setDoc(ref(tenant, "public", "tv"), { theme: tv.theme, layout: tv.layout, showNext: tv.showNext, showWait: tv.showWait, logo: tv.logo, updatedAt: serverTimestamp() });
+  await setDoc(ref(tenant, "public", "tv"), { theme: tv.theme, layout: tv.layout, showNext: tv.showNext, showWait: tv.showWait, logo: tv.logo, callPopup: tv.callPopup, updatedAt: serverTimestamp() });
 }
 /** Shrinks a logo so it fits in the settings document. */
 export async function readLogo(file: File): Promise<string> {

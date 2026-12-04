@@ -276,13 +276,13 @@ export function startDemo() {
   conf.slice(0, 10).forEach((p, i) => {
     const k = key(p.handle, p.name);
     paid[k] = { key: k, name: p.name, handle: p.handle, session: "E1", label: "Evening 1", dateKey: dk, payMethod: i === 3 ? "charge" : i === 5 ? "voucher" : i % 2 ? "gcash_maya" : "cash", orderNo: `20261123-A1B2-00${20 + i}`, checkedIn: i !== 3 && i < 9, checkedInAt: ts(now - (60 - i * 4) * 60000), cid: ["c1", "c2", "c3", "c4"][i] ?? null };
-    queue[k] = { status: i === 7 ? "rest" : "available", games: i % 3, waitSince: now - (30 - i * 3) * 60000 };
+    queue[k] = { status: i === 7 ? "rest" : "available", games: i % 3, waitSince: now - (30 - i * 3) * 60000, ...(i === 0 ? { lastGame: true } : {}) };
   });
   const lv = ["Novice", "Low Intermediate", "High Intermediate", "Advanced"];
   useLive.setState((st) => ({ customers: [...st.customers, ...conf.slice(4, 10).map((p, i) => ({ id: `x${i}`, name: p.name, reclubHandle: p.handle, level: lv[i % 4], balance: 0, creditLimit: 200000 }))] as never }));
   const k = (i: number) => key(conf[i]!.handle, conf[i]!.name);
   useOP.setState({
-    demo: true, tenant: "pkl", loaded: true, cfg: { clubUrl: "https://reclub.co/clubs/@pkl", limits: { E1: { cap: 24, day: dk, title: "Evening 1", hour: 16, start: "2026-11-23T16:00:00+08:00" } } }, sel: "E1",
+    demo: true, tenant: "pkl", loaded: true, cfg: { clubUrl: "https://reclub.co/clubs/@pkl", recordResults: true, limits: { E1: { cap: 24, day: dk, title: "Evening 1", hour: 16, start: "2026-11-23T16:00:00+08:00" } } }, sel: "E1",
     sessions: [{ code: "M1", day: dk, hour: 7, start: "2026-11-23T07:00:00+08:00", title: "Morning Open Play", time: "7:00 AM", url: "x" }, { code: "E1", day: dk, hour: 16, start: "2026-11-23T16:00:00+08:00", title: "Evening 1", time: "4:00 PM", url: "x" }, { code: "E2", day: dk, hour: 18, start: "2026-11-23T18:00:00+08:00", title: "Evening 2", time: "6:00 PM", url: "x" }],
     data: { E1: { fee: 15000, at: now, sections: { confirmed: { players: conf }, waitlisted: { players: [pl("Kim Ty", "kimt")] } }, hosts: [pl("Coach Rico", "rico")] } },
     paid: paid as never, queue: queue as never,
@@ -290,6 +290,12 @@ export function startDemo() {
     matches: [
       { id: "m1", sessionId: "act1", status: "playing", court: 1, team1: [k(0), k(1)], team2: [k(2), k(4)], tier: 1, formedAt: 1, startedAt: now - 9 * 60000, mode: "timed", limit: 15 },
       { id: "m2", sessionId: "act1", status: "called", court: 2, team1: [k(5), k(6)], team2: [k(8), k(9)], tier: 1, formedAt: 2, calledAt: now - 30000 },
+      // earlier games with a result, so Standings has rows
+      { id: "d1", sessionId: "act1", status: "done", court: 1, team1: [k(0), k(5)], team2: [k(6), k(8)], tier: 1, formedAt: 0, startedAt: now - 70 * 60000, endedAt: now - 55 * 60000, won: [k(0), k(5)] },
+      { id: "d2", sessionId: "act1", status: "done", court: 2, team1: [k(1), k(2)], team2: [k(4), k(6)], tier: 1, formedAt: 0, startedAt: now - 68 * 60000, endedAt: now - 52 * 60000, won: [k(4), k(6)] },
+      { id: "d3", sessionId: "act1", status: "done", court: 1, team1: [k(0), k(6)], team2: [k(1), k(8)], tier: 1, formedAt: 0, startedAt: now - 50 * 60000, endedAt: now - 36 * 60000, won: [k(0), k(6)] },
+      { id: "d4", sessionId: "act1", status: "done", court: 2, team1: [k(5), k(2)], team2: [k(4), k(9)], tier: 1, formedAt: 0, startedAt: now - 48 * 60000, endedAt: now - 33 * 60000, won: null },
+      { id: "d5", sessionId: "act1", status: "done", court: 3, team1: [k(4), k(5)], team2: [k(2), k(8)], tier: 1, formedAt: 0, startedAt: now - 32 * 60000, endedAt: now - 18 * 60000, won: [k(4), k(5)] },
       { id: "m3", sessionId: "act1", status: "playing", court: 4, team1: [k(1), k(6)], team2: [k(0), k(2)], tier: 2, formedAt: 3, startedAt: now - 14 * 60000, mode: "timed", limit: 15 },
     ] as never,
     logs: [{ id: "l1", text: "Called to court 2: Diane U. / Eli G. vs Gab S. / Hana O.", byName: "Maria", createdAt: ts(now - 30000), sessionId: "act1" }],

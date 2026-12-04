@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV court layout mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Auto court layout for the CMS TV display: 2 = 2 columns 1 row, 4 = 2x2, 3 or 5 = one column (wide rows). Tokens from display.css. */
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,sans-serif;background:#d1d5db;padding:16px}
+.bar{display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.bar button{font:600 14px Inter;min-height:40px;padding:0 16px;border:1px solid #9ca3af;border-radius:10px;background:#fff;cursor:pointer}
+.bar button[aria-pressed=true]{background:#15803d;border-color:#15803d;color:#fff}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:1300px;margin:0 auto}
+figure{margin:0}figcaption{font:600 14px Inter;color:#374151;margin:0 0 6px}
+.screen{width:100%;container-type:inline-size;aspect-ratio:16/9;margin:0 auto;border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgb(0 0 0/.25)}
+.tv{--u:1cqw;--bg:#f5f6f7;--sf:#fff;--tx:#111827;--mu:#6b7280;--ln:rgb(17 24 39/.1);--ok:#15803d;--call:#e39a2d;height:100%;display:flex;flex-direction:column;gap:calc(1*var(--u));padding:calc(1.1*var(--u));background:var(--bg);color:var(--tx)}
+.tv.dark{--bg:#0d1511;--sf:#16201b;--tx:#f3f6f4;--mu:#a3afa8;--ln:rgb(255 255 255/.12);--ok:#4ade80;--call:#f59e0b}
+.hd{display:flex;align-items:center;gap:calc(1*var(--u));font-size:calc(2.1*var(--u));font-weight:700}
+.hd i{width:calc(3.8*var(--u));height:calc(3.8*var(--u));border-radius:calc(.9*var(--u));background:#15803d}
+.hd span{margin-left:auto;font-size:calc(2.2*var(--u))}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 25%;gap:calc(1*var(--u))}
+.courts{display:grid;gap:calc(1*var(--u));min-height:0}
+.ct,.next{border:calc(.15*var(--u)) solid var(--ln);border-radius:calc(1.1*var(--u));background:var(--sf);min-height:0;min-width:0}
+.ct{display:flex;flex-direction:column;padding:calc(1*var(--u)) calc(1.2*var(--u))}
+.ct.s-called{border-color:var(--call)}.ct.s-playing{border-color:var(--ok)}
+.ch{display:flex;justify-content:space-between;align-items:center;font-size:calc(1.8*var(--u));font-weight:700}
+.tm{color:var(--ok);font-size:calc(2.4*var(--u));font-variant-numeric:tabular-nums}
+.badge{padding:calc(.2*var(--u)) calc(.9*var(--u));border-radius:99px;background:var(--call);color:#231400;font-size:calc(1.1*var(--u));font-weight:600}
+.teams{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.pl{display:flex;align-items:center;gap:calc(.8*var(--u));padding:calc(.28*var(--u)) 0;font-size:calc(2*var(--u));line-height:1.3;min-width:0}
+.pl b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{flex:none;display:grid;place-items:center;width:calc(2.8*var(--u));height:calc(2.8*var(--u));border-radius:50%;background:var(--bg);color:var(--mu);font-size:calc(.9*var(--u));font-weight:700}
+.lv{flex:none;display:inline-grid;place-items:center;min-width:calc(2.3*var(--u));height:calc(1.6*var(--u));padding:0 calc(.5*var(--u));border-radius:99px;font-size:calc(1*var(--u));font-weight:700;border:1px solid rgb(17 24 39/.14)}
+.vs{text-align:center;font-size:calc(1*var(--u));color:var(--mu)}
+.free{margin:auto;font-size:calc(1.6*var(--u));color:var(--mu)}
+
+/* one column (3 or 5 courts): each court is a wide row — court | team 1 | vs | team 2 | timer */
+.one .ct{flex-direction:row;align-items:center;gap:calc(1.6*var(--u));padding:calc(.6*var(--u)) calc(1.4*var(--u))}
+.one .ch{flex-direction:column;align-items:flex-start;gap:calc(.3*var(--u));width:calc(11*var(--u));flex:none}
+.one .ch .nm{font-size:calc(2.2*var(--u))}
+.one .teams{flex-direction:row;align-items:center;gap:calc(1.4*var(--u))}
+.one .team{flex:1;min-width:0;display:flex;flex-direction:column}
+.one.n5 .pl{font-size:calc(1.7*var(--u));padding:calc(.1*var(--u)) 0}
+.one.n5 .av{width:calc(2.3*var(--u));height:calc(2.3*var(--u))}
+.one .vs{flex:none;font-size:calc(1.3*var(--u))}
+.one .free{margin:0;flex:1;text-align:center}
+.one .tm{font-size:calc(2.6*var(--u))}
+
+.next{display:flex;flex-direction:column;gap:calc(.7*var(--u));padding:calc(1*var(--u))}
+.next h2{font-size:calc(1.7*var(--u))}
+.slot{flex:1;border-radius:calc(.8*var(--u));background:var(--bg);padding:calc(.6*var(--u)) calc(.8*var(--u));display:flex;flex-direction:column;justify-content:center}
+.slot .pl{font-size:calc(1.4*var(--u));padding:0}.slot .av{width:calc(1.9*var(--u));height:calc(1.9*var(--u));font-size:calc(.65*var(--u))}
+.slot .vs{font-size:calc(.8*var(--u))}
+.lg{display:flex;gap:calc(1.4*var(--u));font-size:calc(1.05*var(--u));color:var(--mu)}
+.note{max-width:1280px;margin:12px auto 0;font:14px/1.5 Inter;color:#374151;text-align:center}
+</style>
+</head>
+<body>
+<div class="bar"><button id="dk">Light / dark</button></div>
+<div class="grid4" id="all"></div>
+
+<script>
+{
+  const LV = { B: ['#fff', '#1f2937'], N: ['#2f80ed', '#fff'], LI: ['#f5c400', '#1f2937'], HI: ['#ff6600', '#fff'], A: ['#d62828', '#fff'] };
+  const names = [['Juan dela Cruz', 'LI'], ['Mia Santos', 'A'], ['Ben Reyes', 'N'], ['Carlo Tan', 'N'], ['Diane Uy', 'LI'], ['Eli Go', 'HI'], ['Gab Sy', 'N'], ['Hana Ong', 'LI'], ['Ivy Lim', 'HI'], ['Jon Mendoza', 'HI'], ['Kat Navarro', 'A'], ['Leo Ocampo', 'HI'], ['Mara Cruz', 'B'], ['Nico Tan', 'N'], ['Olive Reyes', 'B'], ['Paolo Sy', 'N'], ['Quinn Lee', 'LI'], ['Rica Dizon', 'LI'], ['Sam Uy', 'HI'], ['Tess Ong', 'LI']];
+  const st = ['playing', 'called', 'playing', 'free', 'playing'], tm = ['9:02', '', '13:48', '', '4:15'];
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const pl = ([n, l]) => { const d = el('div', 'pl'); const lv = el('i', 'lv', l); lv.style.background = LV[l][0]; lv.style.color = LV[l][1]; lv.style.fontStyle = 'normal'; d.append(el('span', 'av', n.split(' ').map((w) => w[0]).slice(0, 2).join('')), el('b', '', n), lv); return d; };
+  const team = (ps) => { const d = el('div', 'team'); ps.forEach((p) => d.append(pl(p))); return d; };
+  const cols = (n) => (n === 2 || n === 4 ? 2 : n === 3 || n === 5 ? 1 : n); // the new Auto rule
+  const CAP = { 2: '2 courts: two columns, one row', 3: '3 courts: one column of wide rows', 4: '4 courts: 2 by 2', 5: '5 courts: one column, names a bit smaller' };
+  function draw(n) {
+    const fig = el('figure'), cap = el('figcaption', '', CAP[n]), scr = el('div', 'screen'), tv = el('div', 'tv');
+    const hd = el('div', 'hd'); hd.append(el('i'), document.createTextNode('Evening Open Play'), el('span', '', '8:42 PM'));
+    const main = el('div', 'main'), box = el('div', 'courts'), nx = el('aside', 'next'); nx.append(el('h2', '', 'Up next'));
+    const c = cols(n), one = c === 1;
+    box.className = 'courts' + (one ? ' one n' + n : '');
+    box.style.gridTemplateColumns = `repeat(${c}, minmax(0,1fr))`;
+    box.style.gridTemplateRows = `repeat(${Math.ceil(n / c)}, minmax(0,1fr))`;
+    box.replaceChildren(...Array.from({ length: n }, (_, i) => {
+      const s = st[i], ct = el('section', 'ct s-' + s), h = el('div', 'ch');
+      h.append(el('span', 'nm', 'Court ' + (i + 1)), s === 'playing' ? el('span', 'tm', tm[i]) : el('span', 'badge', s === 'called' ? 'Called' : 'Free'));
+      if (s === 'free') { h.lastChild.style.background = 'var(--bg)'; h.lastChild.style.color = 'var(--mu)'; }
+      ct.append(h);
+      if (s === 'free') ct.append(el('p', 'free', 'Free'));
+      else { const t = el('div', 'teams'), p = names.slice(i * 4, i * 4 + 4); t.append(team(p.slice(0, 2)), el('div', 'vs', 'vs'), team(p.slice(2))); ct.append(t); }
+      return ct;
+    }));
+    [0, 1, 2].forEach((k) => { const sl = el('div', 'slot'), p = names.slice((k + 2) * 4 % 20, (k + 2) * 4 % 20 + 4); sl.append(team(p.slice(0, 2)), el('div', 'vs', 'vs'), team(p.slice(2))); nx.append(sl); });
+    const lg = el('div', 'lg'); ['Beginner', 'Novice', 'Low Intermediate', 'High Intermediate', 'Advanced'].forEach((x) => lg.append(el('span', '', x)));
+    main.append(box, nx); tv.append(hd, main, lg); scr.append(tv); fig.append(cap, scr);
+    document.getElementById('all').append(fig);
+  }
+  document.getElementById('dk').addEventListener('click', () => document.querySelectorAll('.tv').forEach((t) => t.classList.toggle('dark')));
+  [2, 3, 4, 5].forEach(draw);
+}
+</script>
+</body>
+</html>

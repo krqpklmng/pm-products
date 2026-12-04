@@ -46,14 +46,16 @@ describe("queue rules (V1 engine)", () => {
 });
 
 describe("planTick", () => {
-  it("releases expired holds, cancels invalid ready matches and fills to depth", () => {
+  it("releases expired holds, replaces a player who left and fills to depth", () => {
     const players = [P("a", 3), P("b", 3), P("c", 3), P("d", 3), P("e", 3, 5, { status: "hold", holdUntil: NOW - 1 }), P("f", 3), P("g", 3), P("h", 3), P("x", 3, 1, { status: "left" })];
     const matches = [{ id: "m0", status: "ready" as const, team1: ["x", "a"], team2: ["b", "c"], tier: 1, noTeams: false, court: null, formedAt: 1 }];
     const r = planTick({ players, matches, settings: DEFAULT_QS, openCourts: 4, partnerCounts: {}, opponentCounts: {}, now: NOW });
     expect(r.releaseHolds).toEqual(["e"]);
-    expect(r.cancel).toEqual(["m0"]);
-    expect(r.create).toHaveLength(2); // depth = ceil(4/2) = 2 ready matches; 8 available players
-    const keys = r.create.flatMap((m) => [...m.team1, ...m.team2]);
+    expect(r.cancel).toEqual([]);
+    expect(r.replace).toHaveLength(1);
+    expect(r.replace[0]).toMatchObject({ id: "m0", out: "x", called: false });
+    expect(r.create).toHaveLength(1); // depth = ceil(4/2) = 2 ready matches, m0 is one of them
+    const keys = [...r.create.flatMap((m) => [...m.team1, ...m.team2]), ...r.replace[0]!.team1, ...r.replace[0]!.team2];
     expect(new Set(keys).size).toBe(8);
     expect(keys).not.toContain("x");
   });

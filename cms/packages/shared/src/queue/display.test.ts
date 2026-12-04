@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayState, groupColors, leaderboard, tvCols, tvName } from "./display";
+import { displayState, groupColors, leaderboard, newCalls, standings, tvCols, tvName, type DisplayCourt } from "./display";
 import type { QMatch, QPlayer } from "./engine";
 
 const NOW = 100 * 60000;
@@ -38,5 +38,37 @@ describe("TV display state", () => {
   it("court columns", () => {
     expect([2, 4, 6].map((n) => tvCols(n, "auto", 1400, 850))).toEqual([2, 2, 3]);
     expect([1, 3, 5].map((n) => tvCols(n, "rows", 1, 1))).toEqual([1, 2, 3]);
+    expect([2, 3, 4, 5].map((n) => tvCols(n, "auto", 1920, 1080))).toEqual([2, 1, 2, 1]);
+  });
+});
+
+describe("newCalls (TV call pop-up)", () => {
+  const C = (n: number, status: DisplayCourt["status"], calledAt: number | null): DisplayCourt => ({ n, closing: false, status, t1: [], t2: [], noTeams: false, startedAt: null, calledAt, mode: null, limit: null });
+  it("first snapshot shows nothing", () => { expect(newCalls(null, [C(1, "called", 5)])).toEqual([]); });
+  it("free to called is new; same calledAt is not", () => {
+    expect(newCalls([C(1, "free", null)], [C(1, "called", 5)]).map((c) => c.n)).toEqual([1]);
+    expect(newCalls([C(1, "called", 5)], [C(1, "called", 5)])).toEqual([]);
+  });
+  it("call again (new calledAt) is new; called to playing is not", () => {
+    expect(newCalls([C(1, "called", 5)], [C(1, "called", 9)]).map((c) => c.n)).toEqual([1]);
+    expect(newCalls([C(1, "called", 5)], [C(1, "playing", 5)])).toEqual([]);
+  });
+  it("several at once come in court order", () => {
+    expect(newCalls([C(3, "free", null), C(1, "free", null)], [C(3, "called", 7), C(1, "called", 7)]).map((c) => c.n)).toEqual([1, 3]);
+  });
+});
+
+describe("standings (Queue page)", () => {
+  const M = (id: string, t1: string[], t2: string[], won: string[] | null, status: QMatch["status"] = "done"): QMatch => ({ id, status, court: 1, team1: t1, team2: t2, tier: 1, formedAt: 1, won });
+  const ps = ["a", "b", "c", "d", "e"].map((k) => ({ key: k, name: k.toUpperCase() + " Player", level: "Novice", status: k === "e" ? "left" : "available" }));
+  it("wins, losses, win %, ties share a rank; no-result and unfinished games count for nobody", () => {
+    const s = standings([M("1", ["a", "b"], ["c", "d"], ["a", "b"]), M("2", ["a", "c"], ["b", "e"], ["b", "e"]), M("3", ["a", "d"], ["b", "c"], null), M("4", ["a", "b"], ["c", "d"], null, "playing")], ps);
+    expect(s).toMatchObject({ games: 2, noResult: 1 });
+    expect(s.rows.map((r) => [r.key, r.w, r.l, r.pct, r.r])).toEqual([["b", 2, 0, 100, 1], ["e", 1, 0, 100, 2], ["a", 1, 1, 50, 3], ["d", 0, 1, 0, 4], ["c", 0, 2, 0, 5]]);
+    expect(s.rows.find((r) => r.key === "e")!.left).toBe(true);
+  });
+  it("same wins: fewer games ranks higher; same wins and games share a rank", () => {
+    const s = standings([M("1", ["a", "b"], ["c", "d"], ["a", "b"]), M("2", ["c", "d"], ["a", "e"], ["c", "d"])], ps);
+    expect(s.rows.map((r) => [r.key, r.r])).toEqual([["b", 1], ["a", 2], ["c", 2], ["d", 2], ["e", 5]]);
   });
 });
