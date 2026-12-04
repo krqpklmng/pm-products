@@ -5,6 +5,8 @@ export const HELP_MAP: Record<string, string> = {
   a_an: "analytics",
   a_audit: "audit-log",
   a_coach: "coaches",
+  cons: "consignment",
+  a_cons: "consignment",
   bk: "court-bookings",
   a_dash: "dashboard",
   a_data: "data",

@@ -112,6 +112,7 @@ App ─────►│ Auth (username/email logins, custom claims)          �
 | `publicBooking` | Online booking page | Customers request bookings online |
 | `vouchers` | Vouchers | Free pass codes and logs |
 | `inventory` | Inventory | Stock, restocks, suppliers |
+| `consignment` | Consignment | Consignors, consigned items, payouts, statements |
 | `coaches` | Coaches | Coach profiles, availability, requests, payouts |
 | `expenses` | Expenses | Bills, recurring expenses, payments |
 | `ledger` | Ledger | Accounts, money movement, reimbursements |
@@ -143,6 +144,7 @@ App ─────►│ Auth (username/email logins, custom claims)          �
 | Dec 3 | Payroll: hours, OT, holiday pay, runs and payslips; staff designation |
 | Dec 3 | Queuing: move or swap a game between courts, assign a next match to a chosen free court, game timers count up |
 | Dec 3 | Queuing while matchmaking is stopped: Cancel or recall (next, called, or everyone incl. Rest/Hold) and Make a match (staff pick 4 players) |
+| Dec 4 | Consignment: consignors, consigned items, delivery/pull-out/damage, sale/void ledger, payouts via Expenses, statement |
 
 ### Point of Sale, Orders, Shifts (`core`)
 Menu with categories, modifier groups and options, packages (bundles), price change protected by the daily PIN (`priceLog`), cash and GCash/Maya with reference, receipt, orders with void, cash-drawer shifts with Z-report. Staff need an open shift to sell.
@@ -184,6 +186,15 @@ Managers assign shifts (half-hour steps within operating hours, stored as minute
 - **Permissions:** `a_pay` (hours, runs, payslips) and `a_payset` (rates, multipliers, holidays), both under module `payroll`; owners and superadmins by default, other roles hidden until the owner grants them in Permissions. Rules gate writes by license.
 - **Manual steps:** deploy the rules and the Worker (§7), and add module `payroll` in the Licensing Console for each client that buys it.
 
+### Consignment (`consignment`)
+- **What it is:** goods other people leave to sell. Each consigned product has one consignor and a fixed **consignor price** (`consignItems/{productId}`, never on the public `products` doc). Nothing is owed until it sells. Spec: `docs/superpowers/specs/2026-12-04-consignment-design.md`.
+- **Ledger:** every sale, void, delivery, pull-out and damage writes one `consignMoves` doc. Sales Record adds `sale` lines in the same batch as the order (the order keeps a `consign` snapshot, so a void reverses the same price, offline too). Sale/void lines are written whatever the license state, so sales never fail. The rules check the order is created (or voided) in the same batch. Damaged or lost items are paid by the venue at the consignor price.
+- **Tabs:** POS `cons` (consigned stock, record a delivery) and admin `a_cons` (consignors, items and prices, stock moves, pull-outs, damage, payouts, statements). `a_cons` is managers only (admin, owner, superadmin) whatever the matrix says.
+- **Payouts:** pick a consignor and an "up to" date, tick lines, add adjustments, save a draft or **Finalize**. Finalize stamps `payoutId` on the lines and creates one unpaid expense (category "Consignment payouts", `source: "consign_payout"`) to pay from Expenses. A line is "for payment" until that expense is fully paid. With Expenses off, the payout counts as paid. Consignment expenses can't be edited or voided from Expenses ("Void it from Consignment."). Voiding a payout is refused once any of it is paid.
+- **Statement:** per consignor and period, print or save as PDF. Shows the consignor price only, never the selling price.
+- **Elsewhere:** Dashboard shows "owed to consignors" (owed plus for payment) to managers. Menu shows "Consigned by X". Inventory hides Restock and Adjust for consigned items. Data download has a Consignment set.
+- **Manual steps:** deploy rules and indexes (`cd firebase`, then `firebase deploy --only firestore`), and add module `consignment` (name "Consignment") in the Licensing Console, then to each client that buys it. No Worker deploy.
+
 ### Inventory, Expenses, Ledger
 - **Inventory:** stock, restocks, suppliers, adjustments, stock history (`stockMovements`, needs its index).
 - **Expenses:** bills, recurring expenses, payments.
@@ -216,6 +227,7 @@ Everything lives under `companies/{tenant}/`:
 | Open Play and queue | `openPlayActive`, `openPlayPaid`, `openPlayManual`, `queuePlayers`, `queueMatches`, `queueLogs`, `public` (display feed) |
 | Bookings | `courtBookings`, `busy`, `bookingMedia`, `bookingLost` |
 | Coaches | `coaches`, `coachPublic`, `coachAvailability`, `coachBookings`, `coachEarnings`, `coachPayouts`, `payouts` |
+| Consignment | `consignors`, `consignItems/{productId}`, `consignMoves`, `consignPayouts`; orders get an optional `consign` snapshot |
 | Stock and money | `stockMovements`, `restocks`, `expenses`, `recurringExpenses`, `expensePayments`, `ledgerAccounts`, `ledgerEntries`, `ledgerOpenings` |
 | Investor and reports | `investors`, `capital`, `assets`, `loans`, `taxes`, `reports` (monthly summaries), `reportFlags` |
 

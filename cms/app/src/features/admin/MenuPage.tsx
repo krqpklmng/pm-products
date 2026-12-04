@@ -81,7 +81,7 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
     groups: item?.modifierGroupIds ?? [], sortOrder: String(item?.sortOrder ?? ""), isPkg: item?.type === "package", needsCoach: !!item?.needsCoach, coachFee: item?.coachFee != null ? fromCentavos(item.coachFee) : "",
     memberPrice: item?.memberPrice != null ? fromCentavos(item.memberPrice) : "",
   });
-  const memOn = useMembershipOn();
+  const memOn = useMembershipOn(), con = useLive((s) => (item ? s.consign[item.id] : undefined));
   const [comps, setComps] = useState<{ productId: string; qty: string; price: string }[]>((item?.components ?? []).map((c) => ({ productId: c.productId, qty: String(c.qty), price: fromCentavos(c.price) })));
   const [busy, setBusy] = useState(false);
   const fee = v.isPkg && v.needsCoach && v.coachFee.trim() !== "" ? toCentavos(v.coachFee) : null, feeOk = !v.isPkg || !v.needsCoach || (fee != null && Number.isFinite(fee) && fee >= 0);
@@ -122,6 +122,7 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
       footer={ro ? <Button onClick={onClose}>Close</Button> : <>{item ? <Button variant="plain" className="mr-auto text-danger" onClick={() => void remove()}>Remove</Button> : null}<Button variant="plain" onClick={onClose}>Cancel</Button><Button busy={busy} disabled={!valid} onClick={() => void submit()}>{item ? "Save item" : "Add item"}</Button></>}>
       <fieldset disabled={ro} className="space-y-4">
         <Field label="Name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
+        {con?.active ? <p className="flex items-center gap-2 text-[14px] text-muted"><Icon name="storefront" size={18} />Consigned by {con.consignorName}. Change it in Consignment.</p> : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <Select label="Category" value={v.categoryId} onChange={(e) => setV({ ...v, categoryId: e.target.value })}>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
           {v.isPkg ? <div><p className="mb-1.5 text-sm font-medium text-muted">Price</p><p className="flex min-h-11 items-center text-lg font-semibold num">{peso(pkgTotal)}</p></div>

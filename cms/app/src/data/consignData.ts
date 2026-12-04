@@ -11,9 +11,9 @@ export function useConsignMoves(consignorId: string | null, fromKey: string, toK
   return useLiveQuery<Omit<ConsignMove, "id">>(tenant ? query(col(tenant, "consignMoves"), ...by, where("dateKey", ">=", fromKey), where("dateKey", "<=", toKey)) : null, [tenant, consignorId, fromKey, toKey]).rows;
 }
 
-export function useConsignPayouts(consignorId: string | null): ConsignPayout[] {
+export function useConsignPayouts(consignorId: string | null, on = true): ConsignPayout[] {
   const tenant = useLive((s) => s.tenant);
-  return useLiveQuery<Omit<ConsignPayout, "id">>(tenant ? (consignorId ? query(col(tenant, "consignPayouts"), where("consignorId", "==", consignorId)) : col(tenant, "consignPayouts")) : null, [tenant, consignorId]).rows;
+  return useLiveQuery<Omit<ConsignPayout, "id">>(tenant && on ? (consignorId ? query(col(tenant, "consignPayouts"), where("consignorId", "==", consignorId)) : col(tenant, "consignPayouts")) : null, [tenant, consignorId, on]).rows;
 }
 
 /** Payout expenses that are fully paid. One read per id, no listener (read budget). */
@@ -32,7 +32,7 @@ export function usePaidExpenseIds(expenseIds: string[]): Set<string> {
 
 /** Owed-type moves not in a final payout (payoutId null), all consignors, for owed totals, the payout sheet and the unmark check.
  * Bounded by unpaid lines: deliveries and pull-outs never get a payoutId, so they're filtered out. Index: payoutId + type. */
-export function useOpenMoves(): ConsignMove[] {
+export function useOpenMoves(on = true): ConsignMove[] {
   const tenant = useLive((s) => s.tenant);
-  return useLiveQuery<Omit<ConsignMove, "id">>(tenant ? query(col(tenant, "consignMoves"), where("payoutId", "==", null), where("type", "in", OWED_TYPES)) : null, [tenant]).rows;
+  return useLiveQuery<Omit<ConsignMove, "id">>(tenant && on ? query(col(tenant, "consignMoves"), where("payoutId", "==", null), where("type", "in", OWED_TYPES)) : null, [tenant, on]).rows;
 }

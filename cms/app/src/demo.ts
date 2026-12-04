@@ -157,9 +157,39 @@ function seedPayroll() {
   b.commit().catch(() => {});
 }
 
+/** Consignment ledger in the offline cache: deliveries, sales with their orders, a damage and a final payout whose expense isn't paid yet.
+ * Owed ₱21,400 (Marco ₱15,600, Court Kicks ₱4,200, Dink ₱1,600), ₱6,000 for payment, 14 items in stock, as in the mockup. */
+function seedConsign() {
+  const b = writeBatch(db), C = (n: string, id: string) => doc(db, "companies", "pkl", n, id), T = todayISO();
+  const who = { mr: "Marco Reyes", ck: "Court Kicks PH", da: "Dink Apparel" } as const;
+  const item = { joola: ["Joola Perseus 16mm", "mr", 300000, 450000], vang: ["Selkirk Vanguard Power Air", "mr", 480000, 650000], asics: ["Asics Gel-Renma, size 9", "ck", 420000, 520000], shirt: ["Dri-fit shirt, black, M", "da", 40000, 60000] } as const;
+  let n = 0;
+  const mv = (type: "delivery" | "sale" | "damage", pid: keyof typeof item, qty: number, ago: number, x: { reason?: string; payoutId?: string; staff?: string } = {}) => {
+    const [productName, cid, cost, price] = item[pid], date = isoPlus(T, -ago), dk = date.replaceAll("-", ""), id = `demo-cm-${++n}`, line = { productId: pid, productName, consignorId: cid, consignorName: who[cid], qty, cost };
+    let orderId: string | null = null, orderNo: string | null = null;
+    if (type === "sale") {
+      orderId = `demo-co-${n}`; orderNo = `${dk}-D-${String(140 + n).padStart(4, "0")}`;
+      b.set(C("orders", orderId), { dateKey: dk, orderNo, createdAt: Timestamp.fromMillis(Date.parse(`${date}T15:12:00+08:00`)), status: "paid", subtotal: qty * price, total: qty * price, discount: null, discountAmount: 0, payment: { method: "cash" }, cashierName: x.staff ?? "Ana", customerName: null,
+        items: [{ lineId: "a", productId: pid, name: productName, categoryId: "merch", unitPrice: price, qty, modifiers: [], note: null, lineTotal: qty * price }], consign: [line] });
+    }
+    b.set(C("consignMoves", id), { type, ...line, amount: type === "delivery" ? 0 : qty * cost, orderId, orderNo, date, dateKey: dk, reason: x.reason ?? null, payoutId: x.payoutId ?? null, staffId: "demo", staffName: x.staff ?? "Ana", createdAt: Timestamp.fromMillis(Date.parse(`${date}T15:12:00+08:00`)) });
+    return id;
+  };
+  mv("delivery", "joola", 7, 24); mv("delivery", "vang", 3, 24); mv("delivery", "asics", 3, 20, { staff: "Ken" }); mv("delivery", "shirt", 12, 15, { staff: "Ken" });
+  const paidLine = mv("sale", "joola", 2, 22, { payoutId: "demo-cp-1" });
+  mv("sale", "joola", 1, 6); mv("sale", "vang", 2, 3); mv("sale", "joola", 1, 0);
+  mv("sale", "asics", 1, 2, { staff: "Ken" }); mv("sale", "shirt", 1, 10); mv("sale", "shirt", 2, 5);
+  mv("damage", "shirt", 1, 1, { reason: "Torn on display", staff: "Ken" });
+  const upTo = isoPlus(T, -4), ts = Timestamp.now();
+  b.set(C("consignPayouts", "demo-cp-1"), { consignorId: "mr", consignorName: who.mr, upTo, upToKey: upTo.replaceAll("-", ""), moveIds: [paidLine], adjustments: [], linesTotal: 600000, total: 600000, status: "final", expenseId: "demo-ce-1", createdBy: "demo", createdByName: "Maria", createdAt: ts, updatedAt: ts, finalizedAt: ts });
+  b.set(C("expenses", "demo-ce-1"), { date: upTo, dateKey: upTo.replaceAll("-", ""), dueDate: isoPlus(T, 3), dueKey: isoPlus(T, 3).replaceAll("-", ""), category: "Consignment payouts", payee: who.mr, description: `Consignment up to ${upTo}, 1 line`, amount: 600000, paid: 0, status: "unpaid", source: "consign_payout", payoutId: "demo-cp-1", refNo: null, note: null, createdBy: "demo", createdByName: "Maria", createdAt: ts, updatedAt: ts });
+  b.commit().catch(() => {});
+}
+
 export function startDemo() {
   seedCoaches();
   seedPayroll();
+  seedConsign();
   if (location.search.includes("loyalty")) seedLoyalty();
   seedInvestors(isoPlus(todayISO(), -425));
   const shot = new URLSearchParams(location.search).get("shot");
@@ -194,11 +224,13 @@ export function startDemo() {
       P("cr", "Court Rental 1 hr", "court", 50000, { favorite: true }), P("tee", "PKL Dri-fit Tee", "merch", 65000, { available: false }),
       P("tourn", "Tournament entry", "events", 80000),
       P("joola", "Joola Perseus 16mm", "merch", 450000, { trackStock: true, stockQty: 3 }), P("vang", "Selkirk Vanguard Power Air", "merch", 650000, { trackStock: true, stockQty: 1 }),
+      P("asics", "Asics Gel-Renma, size 9", "merch", 520000, { trackStock: true, stockQty: 2 }), P("shirt", "Dri-fit shirt, black, M", "merch", 60000, { trackStock: true, stockQty: 8 }),
       P("mplan_m", "Monthly membership", "membership", 50000, { membershipPlanId: "m", memLenN: 1, memLenU: "months" }),
       P("pc", "Private Coaching", "court", 100000, { type: "package", needsCoach: true, coachFee: 50000, components: [{ productId: "cr", name: "Court Rental 1 hr", categoryId: "court", qty: 1, price: 50000, track: false }] }),
     ],
-    consignors: [{ id: "mr", name: "Marco Reyes", contact: "0917 555 0101", note: null, active: true }, { id: "ck", name: "Court Kicks PH", contact: "Viber group", note: null, active: true }],
-    consign: { joola: { consignorId: "mr", consignorName: "Marco Reyes", cost: 300000, active: true }, vang: { consignorId: "mr", consignorName: "Marco Reyes", cost: 480000, active: true } },
+    consignors: [{ id: "mr", name: "Marco Reyes", contact: "0917 555 0101", note: null, active: true }, { id: "ck", name: "Court Kicks PH", contact: "Viber group", note: null, active: true }, { id: "da", name: "Dink Apparel", contact: "dink.apparel@example.com", note: null, active: true }],
+    consign: { joola: { consignorId: "mr", consignorName: "Marco Reyes", cost: 300000, active: true }, vang: { consignorId: "mr", consignorName: "Marco Reyes", cost: 480000, active: true },
+      asics: { consignorId: "ck", consignorName: "Court Kicks PH", cost: 420000, active: true }, shirt: { consignorId: "da", consignorName: "Dink Apparel", cost: 40000, active: true } },
     groups: [
       { id: "sz", name: "Size", selection: "single", required: true, options: [{ id: "r", name: "Regular", priceDelta: 0 }, { id: "l", name: "Large", priceDelta: 2000 }] },
       { id: "brand", name: "Paddle brand", selection: "single", required: false, options: [{ id: "j", name: "Joola", priceDelta: 0 }, { id: "s", name: "Selkirk", priceDelta: 5000 }] },

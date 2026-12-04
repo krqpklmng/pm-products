@@ -17,6 +17,7 @@ const PM: Record<string, string> = { cash: "Cash", gcash_maya: "GCash / Maya", c
 const SETS = [
   ["orders", "Orders", "One row per order"], ["items", "Order items", "One row per item sold"], ["payments", "Account payments", "Payments on charged orders"],
   ["restocks", "Restocks", "Deliveries and their cost"], ["expenses", "Expenses", "Bills and their payments"], ["payouts", "Coach payouts", "Weekly payouts"],
+  ["consign", "Consignment", "Consignors, stock moves and payouts"],
   ["bookings", "Court bookings", "One row per court-hour"], ["openplay", "Open Play", "One row per player slot"], ["audit", "Audit log", "Every sensitive action"],
 ] as const;
 type DS = (typeof SETS)[number][0];
@@ -40,6 +41,16 @@ async function build(tenant: string, pick: DS[], from: string, to: string, voids
   if (pick.includes("payouts")) { const L = (await g("coachPayouts", "weekKey", dk(isoPlus(from, -6)), dk(to))).filter((p) => p.status !== "void");
     out.push({ name: "Coach payouts", cols: [["Week of", "t"], ["Coach", "t"], ["Sessions", "n"], ["Sessions total", "m"], ["Adjustments", "m"], ["Total", "m"], ["Status", "t"]],
       rows: L.map((p) => [p.weekStart, p.coachName, (p.sessions ?? []).length, m(p.sessionsTotal), m((p.adjustments ?? []).reduce((s: number, a: Any) => s + a.amount, 0)), m(p.total), p.status === "final" ? "Final" : "Draft"]) }); }
+  if (pick.includes("consign")) {
+    const { consignors, consign, products } = useLive.getState(), name = (id: string) => products.find((p) => p.id === id)?.name ?? id;
+    out.push({ name: "Consignors", cols: [["Consignor", "t"], ["Contact", "t"], ["Active", "t"], ["Items", "t"]],
+      rows: consignors.map((c) => [c.name, c.contact ?? "", c.active ? "Yes" : "No", Object.entries(consign).filter(([, i]) => i.active && i.consignorId === c.id).map(([id, i]) => `${name(id)} @ ${(i.cost / 100).toFixed(2)}`).join("; ")]) });
+    const M = (await g("consignMoves", "dateKey", dk(from), dk(to))).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+    out.push({ name: "Consignment moves", cols: [["Date", "t"], ["Type", "t"], ["Consignor", "t"], ["Item", "t"], ["Qty", "n"], ["Consignor price", "m"], ["Amount", "m"], ["Order no.", "t"], ["Reason", "t"], ["Staff", "t"], ["In a payout", "t"]],
+      rows: M.map((x) => [x.date, x.type, x.consignorName, x.productName, x.qty, m(x.cost), m(x.amount), x.orderNo ?? "", x.reason ?? "", x.staffName ?? "", x.payoutId ? "Yes" : "No"]) });
+    const P = (await g("consignPayouts", "upToKey", dk(from), dk(to))).filter((p) => p.status !== "void");
+    out.push({ name: "Consignment payouts", cols: [["Up to", "t"], ["Consignor", "t"], ["Lines", "n"], ["Lines total", "m"], ["Adjustments", "m"], ["Total", "m"], ["Status", "t"]],
+      rows: P.map((p) => [p.upTo, p.consignorName, (p.moveIds ?? []).length, m(p.linesTotal), m(p.total - p.linesTotal), m(p.total), p.status === "final" ? "Final" : "Draft"]) }); }
   if (pick.includes("bookings")) { const L = await g("courtBookings", "date", from, to);
     out.push({ name: "Court bookings", cols: [["Date", "t"], ["Hour", "n"], ["Court", "n"], ["Customer", "t"], ["Item", "t"], ["Coach", "t"], ["Status", "t"], ["Order no.", "t"], ["Mobile", "t"]],
       rows: L.sort((a, b) => (a.date + a.hour).localeCompare(b.date + b.hour)).map((x) => [x.date, x.hour, x.court, x.customerName ?? "", x.product ?? "", x.coachName ?? "", x.status, x.orderNo ?? "", x.phone ?? ""]) }); }
@@ -70,7 +81,7 @@ async function wipe(tenant: string, names: string[]) {
   }
   return { out, failed };
 }
-const EVERYTHING = ["orders", "settlements", "openPlayPaid", "counters", "customers", "duesPayments", "vouchers", "voucherUses", "restocks", "stockMovements", "shifts", "courtBookings", "busy", "openPlayActive", "openPlayManual", "queuePlayers", "queueMatches", "queueLogs", "expenses", "expensePayments", "coachPayouts", "memberships", "auditLog", "ledgerEntries", "ledgerAccounts", "ledgerOpenings"];
+const EVERYTHING = ["orders", "settlements", "openPlayPaid", "counters", "customers", "duesPayments", "vouchers", "voucherUses", "restocks", "stockMovements", "shifts", "courtBookings", "busy", "openPlayActive", "openPlayManual", "queuePlayers", "queueMatches", "queueLogs", "expenses", "expensePayments", "coachPayouts", "memberships", "auditLog", "ledgerEntries", "ledgerAccounts", "ledgerOpenings", "consignMoves", "consignPayouts", "consignItems", "consignors"];
 const WIPES = [
   ["orders", "Delete all orders", "Removes every order, payments on charged orders, Open Play payment records and order counters. Account balances go back to ₱0. Stock, shifts and accounts stay.", ["orders", "settlements", "openPlayPaid", "counters"]],
   ["accounts", "Delete all accounts", "Removes every customer account, their dues payments and memberships. Past orders keep the customer's name.", ["customers", "duesPayments", "memberships"]],
