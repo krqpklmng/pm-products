@@ -13,19 +13,19 @@ export function PlayerSheet({ p, playing, onClose, onLevel }: { p: QPlayer; play
   const btns: [QAction, string, string][] = p.status === "left" ? [["back", "Back in the queue", "primary"]]
     : p.status === "rest" ? [["back", "Back from rest", "primary"], ["left", "Mark as left", "plain"]]
     : p.status === "hold" ? [["back", "Release hold", "primary"], ["rest", "Rest", "tinted"], ["left", "Mark as left", "plain"]]
-    : [["rest", "Rest (wait time pauses)", "tinted"], ["hold", "Hold for a few minutes", "tinted"], ["left", "Mark as left", "plain"]];
+    : [[p.lastGame ? "notlast" : "last", p.lastGame ? "Cancel last game" : "Mark as last game", "tinted"], ["rest", "Rest (wait time pauses)", "tinted"], ["hold", "Hold for a few minutes", "tinted"], ["left", "Mark as left", "plain"]];
   return (
     <Sheet open onClose={onClose} title={p.name}
-      footer={<div className="grid gap-2">{btns.map(([k, l, v]) => <Button key={k} variant={v as "primary"} disabled={playing && k !== "left"} className={`w-full ${k === "left" ? "!text-danger" : ""}`} onClick={() => act(k)}>{l}</Button>)}</div>}>
+      footer={<div className="grid gap-2">{btns.map(([k, l, v]) => <Button key={k} variant={v as "primary"} disabled={playing && !["left", "last", "notlast"].includes(k)} className={`w-full ${k === "left" ? "!text-danger" : ""}`} onClick={() => act(k)}>{l}</Button>)}</div>}>
       <div className="flex items-center gap-3">
         <Avatar name={p.name} src={p.avatar} size={52} />
-        <div className="text-[15px]"><div>{p.level ?? <span className="text-warn">No level yet</span>}</div><div className="text-muted">{statusLabel(p)}, {p.games} game{p.games === 1 ? "" : "s"}{p.pairId ? ", in a group" : ""}</div></div>
+        <div className="text-[15px]"><div>{p.level ?? <span className="text-warn">No level yet</span>}</div><div className="text-muted">{statusLabel(p)}, {p.games} game{p.games === 1 ? "" : "s"}{p.pairId ? ", in a group" : ""}{p.lastGame && p.status === "available" ? ", last game" : ""}</div></div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         {p.cid ? <Button variant="tinted" onClick={onLevel}>{p.level ? "Change level" : "Add level"}</Button> : null}
         {p.pairId ? <Button variant="plain" onClick={() => { ungroup(p.key); onClose(); }}>Ungroup</Button> : null}
       </div>
-      {playing ? <p className="mt-3 text-[14px] text-muted">This player is on a court now.</p> : null}
+      {playing ? <p className="mt-3 text-[14px] text-muted">This player is on a court now.{p.lastGame ? " They leave after this game." : ""}</p> : null}
     </Sheet>
   );
 }

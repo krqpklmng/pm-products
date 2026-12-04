@@ -69,3 +69,52 @@
 .tv-pod .who > span { width: calc(7 * var(--u)) !important; height: calc(7 * var(--u)) !important; font-size: calc(2.4 * var(--u)) !important; }
 .tv-pod .p1 .who > span { width: calc(8.5 * var(--u)) !important; height: calc(8.5 * var(--u)) !important; font-size: calc(2.9 * var(--u)) !important; }
 .tv-list > div > span { width: calc(3.2 * var(--u)) !important; height: calc(3.2 * var(--u)) !important; font-size: calc(1.1 * var(--u)) !important; }
+/* Call pop-up: green court block left, who's called right, bar runs down over 6 s. */
+.tv { position: relative; --on-ok: #fff; } .tv.dark { --on-ok: #052e16; }
+.tv-cp { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: rgb(10 14 12 / 0.72); animation: tv-cp-fade 0.3s both; }
+.tv-cp-card { position: relative; display: flex; width: calc(86 * var(--u)); height: calc(40 * var(--u)); border-radius: calc(1.8 * var(--u)); overflow: hidden; background: var(--sf); box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgb(0 0 0 / 0.35); animation: tv-cp-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.tv-cp-court { width: 32%; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--ok); color: var(--on-ok); animation: tv-cp-slide 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.tv-cp-court small { font-size: calc(2.4 * var(--u)); font-weight: 700; letter-spacing: 0.06em; }
+.tv-cp-court b { font-size: calc(19 * var(--u)); font-weight: 900; line-height: 0.95; letter-spacing: -0.04em; }
+.tv-cp-who { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: calc(2.4 * var(--u)) calc(2.6 * var(--u)) 0; }
+.tv-cp-k { display: flex; align-items: center; gap: calc(0.8 * var(--u)); font-size: calc(2 * var(--u)); font-weight: 700; color: var(--ok); }
+.tv-cp-k .ms { font-size: calc(2.6 * var(--u)) !important; }
+.tv-cp-teams { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; animation: tv-cp-in 0.5s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.tv-cp-teams .tv-player { font-size: calc(3.2 * var(--u)); padding: calc(0.2 * var(--u)) 0; }
+.tv-cp-teams .tv-player b { font-weight: 700; }
+.tv-cp-teams .tv-player > span { width: calc(4.2 * var(--u)) !important; height: calc(4.2 * var(--u)) !important; font-size: calc(1.4 * var(--u)) !important; }
+.tv-cp-teams .tv-lv { min-width: calc(3.2 * var(--u)); height: calc(2.2 * var(--u)); font-size: calc(1.3 * var(--u)); }
+.tv-cp-teams .tv-vs { text-align: left; padding-left: calc(5.6 * var(--u)); font-size: calc(1.4 * var(--u)); }
+.tv-cp-foot { display: flex; justify-content: space-between; align-items: center; padding: calc(1.3 * var(--u)) 0; border-top: 1px solid var(--ln); font-size: calc(1.6 * var(--u)); color: var(--mu); }
+.tv-cp-foot b { color: var(--tx); }
+.tv-cp-bar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(0.45 * var(--u)); background: var(--ok); transform-origin: left; animation: tv-cp-drain 6s linear forwards; }
+@keyframes tv-cp-fade { from { opacity: 0; } }
+@keyframes tv-cp-pop { from { transform: scale(0.95); } }
+@keyframes tv-cp-slide { from { transform: translateX(-100%); } }
+@keyframes tv-cp-in { from { opacity: 0; transform: translateX(calc(2 * var(--u))); } }
+@keyframes tv-cp-drain { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .tv-cp, .tv-cp * { animation: none !important; } }
+/* One column (3 or 5 courts, Auto): each court is a wide row — court and timer, team 1, vs, team 2. */
+.tv-team { display: flex; flex-direction: column; min-width: 0; }
+.tv-courts.one .tv-court { flex-direction: row; align-items: center; gap: calc(1.6 * var(--u)); padding: calc(0.6 * var(--u)) calc(1.4 * var(--u)); }
+.tv-courts.one .tv-court > header { flex-direction: column; align-items: flex-start; justify-content: center; gap: calc(0.3 * var(--u)); width: calc(11 * var(--u)); flex: none; font-size: calc(2.2 * var(--u)); }
+.tv-courts.one .tv-court > header > span:first-child small { display: block; margin-left: 0; }
+.tv-courts.one .tv-timer { font-size: calc(2.6 * var(--u)); }
+.tv-courts.one .tv-teams { flex-direction: row; align-items: center; gap: calc(1.4 * var(--u)); }
+.tv-courts.one .tv-team { flex: 1; }
+.tv-courts.one .tv-vs { flex: none; font-size: calc(1.3 * var(--u)); }
+.tv-courts.one .tv-free { margin: 0; flex: 1; }
+.tv-courts.n5 .tv-player { font-size: calc(1.7 * var(--u)); padding-top: calc(0.1 * var(--u)); padding-bottom: calc(0.1 * var(--u)); }
+.tv-courts.n5 .tv-player > span { width: calc(2.3 * var(--u)) !important; height: calc(2.3 * var(--u)) !important; }
+/* Two courts side by side: room for bigger names. */
+.tv-courts.big .tv-player { font-size: calc(2.8 * var(--u)); padding-top: calc(0.5 * var(--u)); padding-bottom: calc(0.5 * var(--u)); }
+.tv-courts.big .tv-player > span { width: calc(3.8 * var(--u)) !important; height: calc(3.8 * var(--u)) !important; font-size: calc(1.2 * var(--u)) !important; }
+.tv-courts.big .tv-lv { min-width: calc(3 * var(--u)); height: calc(2.1 * var(--u)); font-size: calc(1.3 * var(--u)); }
+.tv-courts.big .tv-vs { font-size: calc(1.4 * var(--u)); }
+.tv-courts.one .tv-timer small { display: inline; margin-left: calc(0.5 * var(--u)); }
+.tv-courts.n5 .tv-court > header { font-size: calc(1.9 * var(--u)); gap: 0; }
+.tv-courts.n5 .tv-timer { font-size: calc(2.2 * var(--u)); }
+.tv-courts.one .tv-court > header { width: calc(14 * var(--u)); }
+.tv-courts.one .tv-timer { white-space: nowrap; }
+/* "Show on TV" standings over the courts; call pop-ups still show on top. */
+.tv-boardov { position: absolute; inset: 0; z-index: 5; }

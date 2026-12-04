@@ -25,6 +25,7 @@ export function TvSettingsSheet({ tenant, tv, onClose }: { tenant: string; tv: T
         <div><Label>Court layout</Label><Segmented label="Court layout" value={v.layout} onChange={(layout) => setV({ ...v, layout })} options={[["auto", "Auto"], ["rows", "Rows"], ["cols", "Columns"]]} />
           <p className="mt-1.5 text-[13px] text-muted">{v.layout === "auto" ? "Fits the courts to the screen." : v.layout === "rows" ? "Courts 1 and 2 side by side." : "Court 2 below court 1."}</p></div>
         <div><Label>Up next</Label><Segmented label="Up next" value={v.showNext ? "1" : "0"} onChange={(x) => setV({ ...v, showNext: x === "1" })} options={[["1", "Show"], ["0", "Hide"]]} /></div>
+        <div><Label>Pop-up when players are called</Label><Segmented label="Pop-up when players are called" value={v.callPopup ? "1" : "0"} onChange={(x) => setV({ ...v, callPopup: x === "1" })} options={[["1", "Show"], ["0", "Hide"]]} /></div>
         <div><Label>Average wait</Label><Segmented label="Average wait" value={v.showWait ? "1" : "0"} onChange={(x) => setV({ ...v, showWait: x === "1" })} options={[["1", "Show"], ["0", "Hide"]]} /></div>
         <div><Label>Logo</Label>
           <div className="flex flex-wrap items-center gap-3">

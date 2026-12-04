@@ -5,6 +5,7 @@ import { DEFAULT_TV, gameClock, GROUP_COLORS, LEVELS, tvCols, type Board, type D
 import { Icon } from "@pm/ui";
 import { ref } from "@/data/live";
 import { useTvSettings } from "@/data/tv";
+import { CallPopup } from "./CallPopup";
 import { Avatar } from "@/features/openplay/Avatar";
 import { mmss, useNow } from "@/features/queue/useNow";
 import "./display.css";
@@ -18,7 +19,7 @@ export function DisplayPage() {
   const tv = useTvSettings(tenant);
   const now = useNow(1000);
   const size = useSize();
-  useEffect(() => (import.meta.env.MODE === "demo" ? void import("@/data/queueWrites").then((q) => setD({ ...q.currentDisplay()!, at: Date.now() }))
+  useEffect(() => (import.meta.env.MODE === "demo" ? demoFeed(setD)
     : tenant ? onSnapshot(ref(tenant, "public", "display"), (s) => setD((s.data() as Doc) ?? { active: false, at: 0 }), () => setD("err")) : undefined), [tenant]);
   useEffect(() => { document.title = "Queue display"; }, []);
 
@@ -41,7 +42,7 @@ export function DisplayPage() {
         <div className="tv-clock num">{new Date(now).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}{now - view.at > 60_000 ? <small>Reconnecting…</small> : null}</div>
       </header>
       <div className={`tv-main ${look.showNext ? "" : "solo"}`}>
-        <div className="tv-courts" style={look.layout === "cols" ? { gridAutoFlow: "column", gridTemplateRows: `repeat(${Math.ceil(n / cols)}, minmax(0, 1fr))`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        <div className={`tv-courts${cols === 1 && n > 1 ? ` one n${n}` : n === 2 && cols === 2 ? " big" : ""}`} style={look.layout === "cols" ? { gridAutoFlow: "column", gridTemplateRows: `repeat(${Math.ceil(n / cols)}, minmax(0, 1fr))`, gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
           {view.courts.map((x) => <Court key={x.n} c={x} now={now} />)}
         </div>
         {look.showNext ? (
@@ -63,8 +64,22 @@ export function DisplayPage() {
         {LEVELS.map(([l, , , bg, fg]) => <span key={l}><i className="tv-lv" style={{ background: bg, color: fg }}>{view.levels[l] ?? 0}</i>{l}</span>)}
         {view.levels.none ? <span><i className="tv-lv">{view.levels.none}</i>No level</span> : null}
       </footer>
+      {view.board && now < (view.boardUntil ?? 0) ? <div className="tv-boardov"><Leaderboard b={view.board} dark={look.theme === "dark"} /></div> : null}
+      {look.callPopup ? <CallPopup courts={view.courts} /> : null}
     </div>
   );
+}
+
+/** Demo: re-read the sample queue every 2 s, and re-call the called courts every 20 s so the call pop-up shows. */
+function demoFeed(set: (d: Doc) => void) {
+  let n = 0;
+  const read = () => Promise.all([import("@/data/queueWrites"), import("@/data/openplay")]).then(([q, { useOP }]) => {
+    if (++n % 10 === 0) useOP.setState((s) => ({ matches: s.matches.map((m) => (m.status === "called" ? { ...m, calledAt: Date.now() } : m)) }));
+    set({ ...q.currentDisplay()!, at: Date.now() });
+  });
+  void read();
+  const t = setInterval(read, 2000);
+  return () => clearInterval(t);
 }
 
 function useSize() {
@@ -88,10 +103,10 @@ function Court({ c, now }: { c: DisplayCourt; now: number }) {
 }
 
 function Teams({ m }: { m: { t1: DisplayPlayer[]; t2: DisplayPlayer[]; noTeams: boolean } }) {
-  return <div className="tv-teams">{m.t1.map((p, i) => <Player key={i} p={p} />)}{m.noTeams ? null : <div className="tv-vs">vs</div>}{m.t2.map((p, i) => <Player key={i} p={p} />)}</div>;
+  return <div className="tv-teams"><div className="tv-team">{m.t1.map((p, i) => <Player key={i} p={p} />)}</div>{m.noTeams ? null : <div className="tv-vs">vs</div>}<div className="tv-team">{m.t2.map((p, i) => <Player key={i} p={p} />)}</div></div>;
 }
 
-function Player({ p }: { p: DisplayPlayer }) {
+export function Player({ p }: { p: DisplayPlayer }) {
   const L = LEVELS.find((x) => x[0] === p.l);
   return <div className="tv-player" data-group={p.g ?? undefined} style={p.g == null ? undefined : { ["--g" as string]: GROUP_COLORS[p.g] }}><Avatar name={p.n} src={p.a} /><b>{p.n}</b>{L ? <i className="tv-lv" style={{ background: L[3], color: L[4] }}>{L[1]}</i> : null}</div>;
 }
