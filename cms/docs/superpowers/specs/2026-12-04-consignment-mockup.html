@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Consignment</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0">
+<style>
+:root{--accent:#15803d;--fill:#f2f3f5;--bg:#f5f6f7;--ink:#111827;--muted:#6b7280;--line:rgb(17 24 39/.07);--border:rgb(17 24 39/.08);--danger:#dc2626;--warn:#b45309}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+.ms{font-family:"Material Symbols Rounded";font-size:20px;vertical-align:-5px}
+.note{background:#fffbeb;border-bottom:1px solid #fde68a;padding:8px 20px;font-size:13px;color:#78350f}
+.screens{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--bg)}
+.screens button{border:1px solid var(--border);background:#fff;min-height:40px;padding:0 14px;border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
+.screens button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.screen{display:none}.screen.on{display:block}
+.top{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--border)}
+.top b{font-size:18px}.top .ms{color:var(--muted)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px}
+.seg{display:inline-flex;background:var(--fill);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap;max-width:100%}
+.seg button{border:0;background:none;min-height:40px;padding:0 14px;border-radius:9px;font:inherit;font-weight:500;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.08)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}.sp{flex:1}
+.btn{border:1px solid var(--border);background:#fff;min-height:44px;padding:0 16px;border-radius:12px;font:inherit;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:var(--ink)}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.tint{background:#ecfdf3;border-color:#ecfdf3;color:var(--accent)}
+.btn.plain{border-color:transparent;background:none}.btn.danger{color:var(--danger)}
+.search{flex:1;min-width:200px;min-height:44px;border-radius:12px;border:0;background:var(--fill);padding:0 14px;font:inherit}
+.muted{color:var(--muted)}.sm{font-size:13px}.num{font-variant-numeric:tabular-nums}.r{text-align:right}
+.warn{color:var(--warn)}.ok{color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--bg);border-radius:14px;padding:12px 16px}.kpi .v{font-size:22px;font-weight:600}
+.list{border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:60px}.li+.li{border-top:1px solid var(--line)}
+.li .main{flex:1;min-width:0}.li .main b{font-weight:500;display:block}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:6px;background:var(--fill);color:var(--muted)}
+.tag.low{background:#fef3c7;color:#92400e}
+table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:500;color:var(--muted);text-align:left;font-size:13px;padding:8px 10px;border-bottom:1px solid var(--border)}
+td{padding:10px;border-bottom:1px solid var(--line)}
+.layout{display:grid;grid-template-columns:1fr 400px;gap:20px;align-items:start}
+.sheet{border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 30px rgb(0 0 0/.08);background:#fff;overflow:hidden}
+.sheet h2{font-size:17px;margin:0;padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.sheet h2 .ms{margin-left:auto;color:var(--muted)}
+.sheet .body{padding:16px 18px;display:grid;gap:14px}.sheet .foot{padding:14px 18px;border-top:1px solid var(--line);display:grid;gap:8px}
+label.f{display:grid;gap:6px;font-size:14px;font-weight:500}
+.inp{min-height:44px;border-radius:12px;border:0;background:var(--fill);padding:0 12px;font:inherit;width:100%}
+.qty{display:grid;grid-template-columns:1fr 84px 32px;gap:8px;align-items:center}
+.chk{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 14px}.chk+.chk{border-top:1px solid var(--line)}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+.banner{border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+.banner.info{background:var(--bg)}.banner.warn{background:#fffbeb;color:#78350f}
+.dash{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;max-width:520px}
+.dash .ms{color:var(--muted)}
+.paper{max-width:720px;margin:0 auto;border:1px solid var(--border);border-radius:4px;padding:36px 40px;box-shadow:0 4px 20px rgb(0 0 0/.06)}
+.paper h1{font-size:20px;margin:0}.paper h3{font-size:14px;margin:22px 0 6px}
+.paper .tot td{font-weight:600;border-bottom:0;border-top:1px solid var(--ink)}
+.callout{font-size:13px;color:var(--muted);border-left:3px solid #fde68a;padding:4px 10px;margin:10px 0}
+@media (max-width:860px){.layout{grid-template-columns:1fr}.kpis{grid-template-columns:1fr}.paper{padding:20px}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<div class="note">Mockup for owner review. Sample data. Not the final code. The consignor price is never shown on public pages or in Sales Record.</div>
+<nav class="screens" aria-label="Screens">
+  <button aria-pressed="true" data-s="s1">1. POS: Consignment (cashier)</button>
+  <button aria-pressed="false" data-s="s2">2. Record delivery</button>
+  <button aria-pressed="false" data-s="s3">3. Admin: Consignors</button>
+  <button aria-pressed="false" data-s="s4">4. Admin: Items</button>
+  <button aria-pressed="false" data-s="s5">5. Pull-out / damaged</button>
+  <button aria-pressed="false" data-s="s6">6. Create payout</button>
+  <button aria-pressed="false" data-s="s7">7. Statement (PDF)</button>
+  <button aria-pressed="false" data-s="s8">8. Dashboard, Menu, Inventory</button>
+</nav>
+
+<!-- 1 POS -->
+<section class="screen on" id="s1">
+  <div class="top"><span class="ms">storefront</span><b>Consignment</b></div>
+  <div class="wrap">
+    <div class="bar"><input class="search" placeholder="Search item or consignor"><button class="btn pri"><span class="ms">add</span>Record delivery</button></div>
+    <div class="list">
+      <div class="li"><div class="main"><b>Joola Perseus 16mm</b><span class="sm muted">Consignor: Marco Reyes</span></div><span class="num">3 on hand</span></div>
+      <div class="li"><div class="main"><b>Selkirk Vanguard Power Air</b><span class="sm muted">Consignor: Marco Reyes</span></div><span class="tag low">1 on hand</span></div>
+      <div class="li"><div class="main"><b>Asics Gel-Renma, size 9</b><span class="sm muted">Consignor: Court Kicks PH</span></div><span class="num">2 on hand</span></div>
+      <div class="li"><div class="main"><b>Dri-fit shirt, black, M</b><span class="sm muted">Consignor: Dink Apparel</span></div><span class="num">8 on hand</span></div>
+      <div class="li"><div class="main"><b>Paddle bag, olive</b><span class="sm muted">Consignor: Dink Apparel</span></div><span class="tag">0 on hand</span></div>
+    </div>
+    <p class="callout">The cashier sees items, consignors and stock only. No prices or amounts owed. Selling stays in Sales Record with no extra step.</p>
+  </div>
+</section>
+
+<!-- 2 Delivery -->
+<section class="screen" id="s2">
+  <div class="top"><span class="ms">storefront</span><b>Consignment</b></div>
+  <div class="wrap layout">
+    <div class="list hide-sm" style="opacity:.45">
+      <div class="li"><div class="main"><b>Joola Perseus 16mm</b><span class="sm muted">Marco Reyes</span></div><span>3 on hand</span></div>
+      <div class="li"><div class="main"><b>Selkirk Vanguard Power Air</b><span class="sm muted">Marco Reyes</span></div><span>1 on hand</span></div>
+    </div>
+    <div class="sheet">
+      <h2>Record delivery<span class="ms">close</span></h2>
+      <div class="body">
+        <label class="f">Consignor<select class="inp"><option>Marco Reyes</option></select></label>
+        <label class="f">Date<input class="inp" value="Dec 4, 2026"></label>
+        <div><div class="sm" style="font-weight:500;margin-bottom:6px">Items</div>
+          <div style="display:grid;gap:8px">
+            <div class="qty"><select class="inp"><option>Joola Perseus 16mm</option></select><input class="inp num" value="2" aria-label="Qty"><span class="ms muted">delete</span></div>
+            <div class="qty"><select class="inp"><option>Selkirk Vanguard Power Air</option></select><input class="inp num" value="3" aria-label="Qty"><span class="ms muted">delete</span></div>
+          </div>
+          <button class="btn plain" style="padding-left:0;color:var(--accent)"><span class="ms">add</span>Add item</button>
+        </div>
+        <div class="banner info"><span class="ms">info</span><span>Only this consignor's items are listed. A new item is added by a manager in Admin › Consignment › Items.</span></div>
+      </div>
+      <div class="foot"><button class="btn pri">Save delivery, 5 items</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 Consignors -->
+<section class="screen" id="s3">
+  <div class="top"><span class="ms">storefront</span><b>Consignment</b></div>
+  <div class="wrap">
+    <div class="seg" role="group"><button aria-pressed="true">Consignors</button><button>Items</button><button>Stock moves</button><button>Payouts</button></div>
+    <div class="kpis" style="margin-top:16px">
+      <div class="kpi"><div class="sm muted">Owed, no payout yet</div><div class="v num">₱21,400</div></div>
+      <div class="kpi"><div class="sm muted">For payment</div><div class="v num">₱6,000</div><div class="sm muted">1 payout not yet paid in Expenses</div></div>
+      <div class="kpi"><div class="sm muted">Stock in the venue</div><div class="v num">14 items</div><div class="sm muted">₱38,900 at consignor price</div></div>
+    </div>
+    <div class="bar"><input class="search" placeholder="Search consignor"><button class="btn"><span class="ms">person_add</span>Add consignor</button></div>
+    <table>
+      <thead><tr><th>Consignor</th><th class="r">Sold, 30 days</th><th class="r">Owed</th><th class="r hide-sm">For payment</th><th class="r hide-sm">In stock</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><b style="font-weight:500">Marco Reyes</b><div class="sm muted">0917 555 0101</div></td><td class="r num">5</td><td class="r num">₱15,600</td><td class="r num hide-sm">₱6,000</td><td class="r num hide-sm">4</td><td class="r"><button class="btn">Statement</button></td></tr>
+        <tr><td><b style="font-weight:500">Court Kicks PH</b><div class="sm muted">Viber group</div></td><td class="r num">1</td><td class="r num">₱4,200</td><td class="r num hide-sm">—</td><td class="r num hide-sm">2</td><td class="r"><button class="btn">Statement</button></td></tr>
+        <tr><td><b style="font-weight:500">Dink Apparel</b><div class="sm muted">dink.apparel@example.com</div></td><td class="r num">4</td><td class="r num">₱1,600</td><td class="r num hide-sm">—</td><td class="r num hide-sm">8</td><td class="r"><button class="btn">Statement</button></td></tr>
+      </tbody>
+    </table>
+    <p class="callout">Tap a consignor to see their items, moves and payouts. "Create payout" is on that page.</p>
+  </div>
+</section>
+
+<!-- 4 Items -->
+<section class="screen" id="s4">
+  <div class="top"><span class="ms">storefront</span><b>Consignment</b></div>
+  <div class="wrap layout">
+    <div>
+      <div class="seg" role="group"><button>Consignors</button><button aria-pressed="true">Items</button><button>Stock moves</button><button>Payouts</button></div>
+      <div class="bar"><input class="search" placeholder="Search item"><button class="btn"><span class="ms">add</span>Mark a product consigned</button></div>
+      <table>
+        <thead><tr><th>Item</th><th class="hide-sm">Consignor</th><th class="r">Consignor price</th><th class="r">Selling price</th><th class="r">On hand</th></tr></thead>
+        <tbody>
+          <tr><td>Joola Perseus 16mm</td><td class="hide-sm">Marco Reyes</td><td class="r num">₱3,000</td><td class="r num muted">₱3,800</td><td class="r num">3</td></tr>
+          <tr><td>Selkirk Vanguard Power Air</td><td class="hide-sm">Marco Reyes</td><td class="r num">₱4,800</td><td class="r num muted">₱5,900</td><td class="r num">1</td></tr>
+          <tr><td>Asics Gel-Renma, size 9</td><td class="hide-sm">Court Kicks PH</td><td class="r num">₱4,200</td><td class="r num muted">₱5,200</td><td class="r num">2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sheet">
+      <h2>Mark a product consigned<span class="ms">close</span></h2>
+      <div class="body">
+        <label class="f">Product<select class="inp"><option>Paddle bag, olive</option></select><span class="sm muted" style="font-weight:400">New items are added in Menu first.</span></label>
+        <label class="f">Consignor<select class="inp"><option>Dink Apparel</option></select></label>
+        <label class="f">Consignor price<input class="inp num" value="₱1,200"><span class="sm muted" style="font-weight:400">What you owe for each one sold. Discounts don't change it.</span></label>
+        <div class="banner info"><span class="ms">inventory_2</span><span>This product has <b>3 in stock</b>. They'll be recorded as opening stock from Dink Apparel.</span></div>
+      </div>
+      <div class="foot"><button class="btn pri">Mark consigned</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 Pull-out / damaged -->
+<section class="screen" id="s5">
+  <div class="top"><span class="ms">storefront</span><b>Consignment</b></div>
+  <div class="wrap layout">
+    <div>
+      <div class="seg" role="group"><button>Consignors</button><button>Items</button><button aria-pressed="true">Stock moves</button><button>Payouts</button></div>
+      <div class="bar"><button class="btn"><span class="ms">undo</span>Pull-out</button><button class="btn"><span class="ms">report</span>Damaged or lost</button></div>
+      <div class="list">
+        <div class="li"><span class="ms ok">point_of_sale</span><div class="main"><b>Sold 1 × Joola Perseus 16mm</b><span class="sm muted">Order #0142 · Dec 4, 3:12 PM · Ana</span></div><span class="num">+₱3,000</span></div>
+        <div class="li"><span class="ms muted">local_shipping</span><div class="main"><b>Delivery 5 items</b><span class="sm muted">Marco Reyes · Dec 4 · Ana</span></div><span class="muted">—</span></div>
+        <div class="li"><span class="ms warn">report</span><div class="main"><b>Damaged 1 × Dri-fit shirt, black, M</b><span class="sm muted">"Torn on display" · Dec 3 · Ken</span></div><span class="num">+₱400</span></div>
+        <div class="li"><span class="ms muted">undo</span><div class="main"><b>Voided 1 × Asics Gel-Renma, size 9</b><span class="sm muted">Order #0131 · Dec 2 · Ken</span></div><span class="num">−₱4,200</span></div>
+      </div>
+    </div>
+    <div class="sheet">
+      <h2>Damaged or lost<span class="ms">close</span></h2>
+      <div class="body">
+        <label class="f">Item<select class="inp"><option>Dri-fit shirt, black, M (Dink Apparel)</option></select></label>
+        <label class="f">How many<input class="inp num" value="1"></label>
+        <label class="f">What happened<input class="inp" value="Torn on display"></label>
+        <div class="banner warn"><span class="ms">info</span><span>The venue pays for it. <b>₱400</b> is added to what you owe Dink Apparel, and it shows on their statement.</span></div>
+      </div>
+      <div class="foot"><button class="btn pri">Record, owe ₱400</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 Payout -->
+<section class="screen" id="s6">
+  <div class="top"><span class="ms">arrow_back</span><b>Marco Reyes</b></div>
+  <div class="wrap layout">
+    <div class="list hide-sm" style="opacity:.45"><div class="li"><div class="main"><b>Payouts</b><span class="sm muted">Nov 30 · ₱6,000 · For payment</span></div></div></div>
+    <div class="sheet">
+      <h2>Create payout, Marco Reyes<span class="ms">close</span></h2>
+      <div class="body">
+        <label class="f">Up to<input class="inp" value="Dec 4, 2026"></label>
+        <div class="list">
+          <label class="chk"><input type="checkbox" checked><span style="flex:1">Nov 28 · Sold 1 × Perseus 16mm<br><span class="sm muted">#0101</span></span><span class="num">₱3,000</span></label>
+          <label class="chk"><input type="checkbox" checked><span style="flex:1">Dec 1 · Sold 2 × Vanguard Power Air<br><span class="sm muted">#0127</span></span><span class="num">₱9,600</span></label>
+          <label class="chk"><input type="checkbox" checked><span style="flex:1">Dec 4 · Sold 1 × Perseus 16mm<br><span class="sm muted">#0142</span></span><span class="num">₱3,000</span></label>
+        </div>
+        <div><div class="sm" style="font-weight:500;margin-bottom:6px">Adjustment (optional)</div>
+          <div class="qty" style="grid-template-columns:1fr 110px"><input class="inp" placeholder="Label"><input class="inp num" placeholder="₱0"></div></div>
+        <div class="banner info"><span class="ms">payments</span><span>Finalize makes an unpaid expense, "Consignment payouts, Marco Reyes". Pay it from Expenses.</span></div>
+      </div>
+      <div class="foot"><button class="btn pri">Finalize ₱15,600 payout</button><button class="btn tint">Save draft</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 Statement -->
+<section class="screen" id="s7">
+  <div class="wrap">
+    <div class="bar"><label class="sm muted">Period</label><input class="inp" style="width:auto" value="Nov 1 – Dec 4, 2026"><span class="sp"></span><button class="btn"><span class="ms">print</span>Print</button><button class="btn pri"><span class="ms">download</span>Download PDF</button></div>
+    <div class="paper">
+      <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><h1>Consignment statement</h1><div class="muted">The Paddle House Recreational Hub</div></div><div class="r"><b>Marco Reyes</b><div class="muted sm">Nov 1 – Dec 4, 2026</div></div></div>
+      <h3>Sold</h3>
+      <table><thead><tr><th>Date</th><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>
+        <tr><td>Nov 12</td><td>Joola Perseus 16mm</td><td class="r">2</td><td class="r num">₱3,000</td><td class="r num">₱6,000</td></tr>
+        <tr><td>Nov 28</td><td>Joola Perseus 16mm</td><td class="r">1</td><td class="r num">₱3,000</td><td class="r num">₱3,000</td></tr>
+        <tr><td>Dec 1</td><td>Selkirk Vanguard Power Air</td><td class="r">2</td><td class="r num">₱4,800</td><td class="r num">₱9,600</td></tr>
+        <tr><td>Dec 4</td><td>Joola Perseus 16mm</td><td class="r">1</td><td class="r num">₱3,000</td><td class="r num">₱3,000</td></tr></tbody></table>
+      <h3>Damaged or lost (paid by the venue)</h3><p class="muted sm" style="margin:0">None</p>
+      <h3>Summary</h3>
+      <table><tbody>
+        <tr><td>Total for the period</td><td class="r num">₱21,600</td></tr>
+        <tr><td>Paid</td><td class="r num">₱0</td></tr>
+        <tr><td>For payment (payout Nov 30)</td><td class="r num">₱6,000</td></tr>
+        <tr class="tot"><td>Balance</td><td class="r num">₱15,600</td></tr></tbody></table>
+      <h3>Still in the venue</h3>
+      <table><tbody><tr><td>Joola Perseus 16mm</td><td class="r">3</td></tr><tr><td>Selkirk Vanguard Power Air</td><td class="r">1</td></tr></tbody></table>
+      <p class="sm muted" style="margin-top:24px">Delivered: 10 · Sold: 6 · Pulled out: 0 · Damaged: 0</p>
+    </div>
+    <p class="callout" style="max-width:720px;margin:12px auto">Only the consignor price is shown. The venue's selling price and markup never appear.</p>
+  </div>
+</section>
+
+<!-- 8 Small touches -->
+<section class="screen" id="s8">
+  <div class="wrap" style="display:grid;gap:28px">
+    <div><div class="sm muted" style="margin-bottom:8px">Dashboard, next to "owed to suppliers"</div>
+      <div class="dash"><span class="ms">storefront</span><div style="flex:1"><b style="font-weight:500">₱27,400 owed to consignors</b><div class="sm muted">3 consignors · ₱6,000 for payment</div></div><span class="ms">chevron_right</span></div></div>
+    <div><div class="sm muted" style="margin-bottom:8px">Menu › product sheet (read-only line)</div>
+      <div class="dash"><span class="ms">sell</span><div style="flex:1"><b style="font-weight:500">Joola Perseus 16mm</b><div class="sm muted">Consigned by Marco Reyes. Change it in Consignment.</div></div></div></div>
+    <div><div class="sm muted" style="margin-bottom:8px">Inventory › Adjust count, on a consigned item</div>
+      <div class="banner warn" style="max-width:520px"><span class="ms">info</span><span>This item is consigned. Use Consignment for pull-outs and damaged or lost items.</span></div></div>
+    <div><div class="sm muted" style="margin-bottom:8px">Inventory › Restock: consigned items aren't listed.</div></div>
+  </div>
+</section>
+
+<script>
+document.querySelectorAll(".screens button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".screens button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === b.dataset.s));
+  scrollTo(0, 0);
+}));
+</script>
+</body>
+</html>
