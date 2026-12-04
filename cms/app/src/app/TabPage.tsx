@@ -9,6 +9,7 @@ import { VouchersPage } from "@/features/vouchers/VouchersPage";
 import { QueuePage } from "@/features/queue/QueuePage";
 import { BookingsPage } from "@/features/bookings/BookingsPage";
 import { InventoryPage } from "@/features/inventory/InventoryPage";
+import { PosConsignPage } from "@/features/consignment/PosConsignPage";
 import { useTabLevel } from "@/lib/useTab";
 import type { TabKey } from "@pm/shared";
 
@@ -56,6 +57,7 @@ const PAGES: Partial<Record<TabKey, () => React.ReactNode>> = {
   bk: () => <BookingsPage />,
   inv: () => <InventoryPage tab="inv" />,
   a_inv: () => <InventoryPage tab="a_inv" />,
+  cons: () => <PosConsignPage />,
   a_op: () => <OpenPlaySettingsPage />,
   a_exp: () => <ExpensesPage />,
   a_led: () => <LedgerPage />,
