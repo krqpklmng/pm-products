@@ -1,7 +1,7 @@
 import { flagStale } from "./reports";
 import { bookingUndo, bookingWrites } from "./bookings";
 import { deleteField, doc, getDocs, increment, query, serverTimestamp, where, writeBatch, type WriteBatch } from "firebase/firestore";
-import { buildOrder, creditSpent, dateKey, loyaltyMarks, peso, hashPin, membershipPeriods, newPin, orderNumber, stockUnits, todayISO, total, type Account, type CartLine, type CreditOverride, type OrderDiscount, type PayMethod, type ShiftTotals } from "@pm/shared";
+import { buildOrder, consignLines, creditSpent, moveAmount, voidLines, type ConsignLine, dateKey, loyaltyMarks, peso, hashPin, membershipPeriods, newPin, orderNumber, stockUnits, todayISO, total, type Account, type CartLine, type CreditOverride, type OrderDiscount, type PayMethod, type ShiftTotals } from "@pm/shared";
 import { auth, db } from "@/firebase/init";
 import { deviceCode } from "@/lib/device";
 import { loyaltyOn } from "@/lib/modules";
@@ -43,8 +43,11 @@ export interface Sale { items: CartLine[]; discount: OrderDiscount | null; metho
 
 /** Records a paid sale like V1: order, device counter, stock movements, override audit. Returns the order for the receipt. */
 export function commitSale(sale: Sale): { id: string; n: number; order: ReturnType<typeof buildOrder>; member: { memberId: string; expiresOn: string } | null } {
-  const t = T(), { shift, staffName, products } = useLive.getState();
+  const t = T(), { shift, staffName, products, consign } = useLive.getState();
   if (!shift) throw new Error("Open a shift first.");
+  const cl = consignLines(stockUnits(sale.items), consign, Object.fromEntries(products.map((p) => [p.id, p.name])));
+  // rules read consignItems once per distinct product; a batch gets 20 reads
+  if (new Set(cl.map((l) => l.productId)).size > 15) throw new Error("Up to 15 consigned items per sale. Split this sale.");
   const { n, no, dk, code } = nextNo(t);
   const acct = sale.account ?? null;
   if (sale.items.some((l) => l.plan) && !acct) throw new Error("A membership needs the customer's account. Pick the customer first.");
@@ -64,7 +67,7 @@ export function commitSale(sale: Sale): { id: string; n: number; order: ReturnTy
   const order = buildOrder({ ...sale, customerId: acct?.id ?? null, customerName: sale.customerName || acct?.name || null, memberId: sale.memberId ?? mem?.customer.memberId ?? null,
     cashierId: me(), cashierName: staffName || auth.currentUser?.email?.split("@")[0] || null, shiftId: shift.id, orderNo: no, dateKey: dk });
   const stamp = !!sale.openPlay && !!acct && loyaltyOn() && loyaltyMarks(sale.method, order.total);
-  b.set(oref, { ...order, ...(sale.openPlay ? { openPlay: sale.openPlay } : {}), ...(stamp ? { loyalty: true } : {}), createdAt: serverTimestamp(), paidAt: sale.method === "charge" ? null : serverTimestamp() });
+  b.set(oref, { ...order, ...(sale.openPlay ? { openPlay: sale.openPlay } : {}), ...(stamp ? { loyalty: true } : {}), ...(cl.length ? { consign: cl } : {}), createdAt: serverTimestamp(), paidAt: sale.method === "charge" ? null : serverTimestamp() });
   if (sale.method === "charge") b.update(ref(t, "customers", acct!.id), { balance: increment(order.total), updatedAt: serverTimestamp() });
   const used = creditSpent(order);
   if (used) b.update(ref(t, "customers", acct!.id), { credit: increment(-used), updatedAt: serverTimestamp() });
@@ -81,6 +84,7 @@ export function commitSale(sale: Sale): { id: string; n: number; order: ReturnTy
     b.update(ref(t, "products", u.productId), u.track ? { stockQty: increment(-u.qty), sold: true } : { sold: true });
     if (u.track) b.set(doc(col(t, "stockMovements")), { productId: u.productId, type: "sale", qtyChange: -u.qty, qtyAfter: (p?.stockQty ?? 0) - u.qty, reason: null, orderId: oref.id, staffId: me(), createdAt: serverTimestamp(), dateKey: dk });
   }
+  for (const line of cl) b.set(doc(col(t, "consignMoves")), { type: "sale", ...line, amount: moveAmount("sale", line.qty, line.cost), orderId: oref.id, orderNo: no, date: todayISO(), dateKey: dk, reason: null, payoutId: null, staffId: me(), staffName: staffName || null, createdAt: serverTimestamp() });
   send(b, `Order #${String(n).padStart(4, "0")}`);
   return { id: oref.id, n, order, member: mem?.customer ?? null };
 }
@@ -100,7 +104,7 @@ export function closeShift(s: Shift, counted: number, expected: number, note: st
 /** Void (daily PIN): undoes stock, balance, credit, Open Play slot, court-hours and memberships like V1 orderUndo.
  *  `slot`: an unpaid Open Play slot being cancelled (no PIN, own audit text). */
 export function voidOrder(o: Order, reason: string, slot?: { key: string; summary: string }) {
-  const t = T(), b = writeBatch(db), { products } = useLive.getState();
+  const t = T(), b = writeBatch(db), { products, staffName } = useLive.getState();
   if (slot) dropSlot(b, slot.key);
   b.update(ref(t, "orders", o.id), { status: "void", voidedAt: serverTimestamp(), voidReason: reason });
   flagStale(b, o.dateKey);
@@ -111,6 +115,7 @@ export function voidOrder(o: Order, reason: string, slot?: { key: string; summar
     b.update(ref(t, "products", l.productId), { stockQty: increment(l.qty) });
     b.set(doc(col(t, "stockMovements")), { productId: l.productId, type: "void_return", qtyChange: l.qty, qtyAfter: (p?.stockQty ?? 0) + l.qty, reason, orderId: o.id, staffId: me(), createdAt: serverTimestamp(), dateKey: dateKey() });
   }
+  for (const line of voidLines((o as { consign?: ConsignLine[] }).consign)) b.set(doc(col(t, "consignMoves")), { type: "void", ...line, amount: moveAmount("void", line.qty, line.cost), orderId: o.id, orderNo: o.orderNo ?? null, date: todayISO(), dateKey: dateKey(), reason, payoutId: null, staffId: me(), staffName: staffName || null, createdAt: serverTimestamp() });
   if (o.payment?.method === "charge" && o.customerId) b.update(ref(t, "customers", o.customerId), { balance: increment(-o.total), updatedAt: serverTimestamp() });
   if (creditSpent(o) && o.customerId) b.update(ref(t, "customers", o.customerId), { credit: increment(creditSpent(o)), updatedAt: serverTimestamp() });
   const op = (o as { openPlay?: { key?: string } }).openPlay;

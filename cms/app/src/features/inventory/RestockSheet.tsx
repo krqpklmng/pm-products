@@ -31,9 +31,9 @@ export function SourcePicker({ v, set }: { v: PayFrom | ""; set: (s: PayFrom) =>
 
 /** New or edited restock: items with unit cost, other charges, payment (V1 rsSheet). */
 export function RestockSheet({ ex, preId, onClose }: { ex: Restock | null; preId?: string; onClose: () => void }) {
-  const { products, shift } = useLive();
+  const { products, shift, consign } = useLive();
   const op = ex?.payment, lock = !!ex && op?.status === "paid" && op.source === "drawer" && op.shiftId !== shift?.id;
-  const tracked = products.filter((p) => p.trackStock && p.type !== "package");
+  const tracked = products.filter((p) => p.trackStock && p.type !== "package" && !consign[p.id]?.active);
   const pre = preId ? tracked.find((p) => p.id === preId) : null;
   const [date, setDate] = useState(ex?.date ?? todayISO());
   const [supplier, setSupplier] = useState(ex?.supplier ?? "");

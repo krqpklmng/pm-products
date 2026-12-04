@@ -76,6 +76,7 @@ export async function voidRestock(r: Restock, reason: string) {
   b.commit().catch((e: Error) => toast(e.message, "error"));
 }
 export function adjustStock(p: { id: string; name: string; stockQty?: number | null }, type: "spoilage" | "correction", qty: number, reason: string) {
+  if (useLive.getState().consign[p.id]?.active) throw new Error("This item is consigned. Use Consignment for pull-outs and damaged or lost items.");
   const cur = p.stockQty ?? 0, delta = type === "spoilage" ? -qty : qty - cur;
   if (!delta) throw new Error("That's the same as the current count.");
   const b = writeBatch(db);

@@ -27,6 +27,17 @@ describe("permissions", () => {
     expect(access("a_loy", "owner", undefined, lic({ loyalty: NOW + 1000 }), NOW)).toBe("edit");
     expect(access("a_loy", "admin", undefined, lic({ loyalty: NOW + 1000 }), NOW)).toBe("hide");
   });
+  it("consignment tabs", () => {
+    const L = lic({ core: NOW + 1000, consignment: NOW + 1000 });
+    expect(access("cons", "cashier", undefined, L, NOW)).toBe("edit");
+    expect(access("a_cons", "cashier", undefined, L, NOW)).toBe("hide");
+    expect(access("a_cons", "cashier", { cashier: { a_cons: "edit" } }, L, NOW)).toBe("hide"); // managers only
+    expect(access("a_cons", "stacker", { stacker: { a_cons: "view" } }, L, NOW)).toBe("hide");
+    expect(access("a_cons", "admin", undefined, L, NOW)).toBe("edit");
+    expect(access("cons", "stacker", undefined, L, NOW)).toBe("hide");
+    expect(access("cons", "admin", undefined, lic({ core: NOW + 1000 }), NOW)).toBe("hide");
+    expect(access("cons", "cashier", undefined, lic({ core: NOW + 1000, consignment: NOW - 1 }), NOW)).toBe("view");
+  });
   it("expired module caps at view", () => {
     expect(access("inv", "cashier", undefined, lic({ inventory: NOW - 1 }), NOW)).toBe("view");
   });

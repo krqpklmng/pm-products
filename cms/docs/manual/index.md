@@ -12,7 +12,7 @@ Plain-language guides for every part of CMS. Pick the page for the tab you are o
 ## What you can do
 1. New here? Start with **Getting started**.
 2. Cashier or stacker: Sales Record, Open Play, Queuing, Court Bookings, Accounts.
-3. Manager: Menu, Staff, Permissions, Inventory, Expenses, Coaches.
+3. Manager: Menu, Staff, Permissions, Inventory, Consignment, Expenses, Coaches.
 4. Owner or investor: Analytics, Ledger, Investors.
 
 ## Settings

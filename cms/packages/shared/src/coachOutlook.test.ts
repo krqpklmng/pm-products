@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookedOnly, copyFee, dayOutlook, venueChargeLine, weekOutlook } from "./coachOutlook";
+import { bookedOnly, copyFee, dayOutlook, upcomingSessions, venueChargeLine, weekOutlook } from "./coachOutlook";
 
 const C = (id: string, date: string, hour: number, hours = 1, coachStatus = "accepted", fee?: number) => ({ id, coachId: "m", date, hour, hours, coachStatus, ...(fee != null ? { fee } : {}) });
 
@@ -43,5 +43,9 @@ describe("coach money and outlook", () => {
   it("week outlook: fees, venue charge and what the coach receives", () => {
     const L = [C("a", "2026-12-02", 7, 1, "accepted", 50000), C("b", "2026-12-02", 9, 1, "accepted", 50000), C("c", "2026-12-05", 9, 2, "accepted", 130000), C("p", "2026-12-03", 9, 1, "pending", 80000), C("old", "2026-11-29", 9, 1, "accepted", 50000)];
     expect(weekOutlook(L, "2026-11-30", 10000)).toEqual({ sessions: 3, hours: 4, fees: 230000, charge: 40000, net: 190000 });
+  });
+  it("upcoming: drops declined and finished, keeps running, soonest first", () => {
+    const L = [C("next", "2026-12-05", 8), C("done", "2026-12-04", 8), C("run", "2026-12-04", 9, 2), C("wait", "2026-12-04", 15, 1, "pending"), C("no", "2026-12-04", 16, 1, "declined"), C("past", "2026-12-03", 18)];
+    expect(upcomingSessions(L, "2026-12-04", 10).map((c) => c.id)).toEqual(["run", "wait", "next"]);
   });
 });

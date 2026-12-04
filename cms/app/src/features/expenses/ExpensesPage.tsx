@@ -143,7 +143,7 @@ export function ExpenseView({ r, edit, onClose, onEdit }: { r: Row; edit: boolea
     <Sheet open onClose={() => { setRev(null); setVoiding(false); }} title={rev ? `Reverse ${peso(rev.amount)} payment` : "Void expense"} footer={<Button variant="danger" className="w-full" disabled={!why.trim()} onClick={async () => {
       try {
         if (rev) { await reversePay(r, rev, why.trim()); toast("Payment reversed"); }
-        else { const b = writeBatch(db); b.update(ref(tenant!, "expenses", r.id), { status: "void", voidReason: why.trim(), voidedAt: serverTimestamp(), updatedAt: serverTimestamp() }); flagStale(b, r.dateKey); if (r.payoutId) b.update(ref(tenant!, "coachPayouts", r.payoutId), { status: "void", voidReason: why.trim(), updatedAt: serverTimestamp() }); audit(b, `expense voided: ${r.payee ?? r.category} ${peso(r.amount)}`, why.trim(), "money", "expense", r.id); await b.commit(); toast("Expense voided"); }
+        else { const b = writeBatch(db); b.update(ref(tenant!, "expenses", r.id), { status: "void", voidReason: why.trim(), voidedAt: serverTimestamp(), updatedAt: serverTimestamp() }); flagStale(b, r.dateKey); if (r.payoutId && r.source === "coach_payout") b.update(ref(tenant!, "coachPayouts", r.payoutId), { status: "void", voidReason: why.trim(), updatedAt: serverTimestamp() }); audit(b, `expense voided: ${r.payee ?? r.category} ${peso(r.amount)}`, why.trim(), "money", "expense", r.id); await b.commit(); toast("Expense voided"); }
         onClose();
       } catch (x) { toast((x as Error).message, "error"); }
     }}>{rev ? "Reverse payment" : "Void expense"}</Button>}>
@@ -154,7 +154,7 @@ export function ExpenseView({ r, edit, onClose, onEdit }: { r: Row; edit: boolea
   return (
     <Sheet open onClose={onClose} title={r.payee ?? r.category} footer={edit && r.kind === "exp" && r.status !== "void" ? <div className="grid gap-2">
       {r.status !== "paid" ? <Button className="w-full" onClick={() => setPaying(true)}>Record payment</Button> : null}
-      <div className="grid grid-cols-2 gap-2">{r.source !== "coach_payout" && r.source !== "payroll" && onEdit ? <Button variant="tinted" onClick={onEdit}>Edit</Button> : <span />}{r.source === "payroll" ? <span className="self-center text-[13px] text-muted">Void it from Payroll.</span> : !activePays.length ? <Button variant="plain" className="!text-danger" onClick={() => setVoiding(true)}>Void</Button> : <span />}</div>
+      <div className="grid grid-cols-2 gap-2">{r.source !== "coach_payout" && r.source !== "payroll" && r.source !== "consign_payout" && onEdit ? <Button variant="tinted" onClick={onEdit}>Edit</Button> : <span />}{r.source === "payroll" || r.source === "consign_payout" ? <span className="self-center text-[13px] text-muted">Void it from {r.source === "payroll" ? "Payroll" : "Consignment"}.</span> : !activePays.length ? <Button variant="plain" className="!text-danger" onClick={() => setVoiding(true)}>Void</Button> : <span />}</div>
     </div> : null}>
       <p className="text-[15px] text-muted">{r.category}, {r.description}</p>
       <div className="my-4 flex items-baseline justify-between rounded-[var(--radius-card)] bg-bg px-4 py-3"><span className="text-muted">{r.status === "paid" ? "Paid" : "Balance"}</span><b className="num text-[24px]">{peso(r.status === "paid" ? r.amount : expBalance(r))}</b></div>

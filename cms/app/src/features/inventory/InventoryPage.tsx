@@ -112,7 +112,7 @@ function ItemSheet({ p, edit, sold, onClose, onRestock }: { p: P; edit: boolean;
   const mv = useLiveQuery<{ type: string; qtyChange: number; qtyAfter: number; reason?: string | null; createdAt?: { toMillis(): number } | null }>(tenant ? query(col(tenant, "stockMovements"), where("productId", "==", p.id), orderBy("createdAt", "desc"), limit(40)) : null, [tenant, p.id]);
   const [adj, setAdj] = useState<"spoilage" | "correction" | null>(null);
   const [n, setN] = useState(""), [why, setWhy] = useState(""), [err, setErr] = useState("");
-  const s = stockStatus(p), m = marginPct(p);
+  const s = stockStatus(p), m = marginPct(p), consigned = useLive((x) => !!x.consign[p.id]?.active);
   function save() {
     const v = parseInt(n, 10);
     if (adj === "spoilage" && !(v >= 1)) return setErr("Quantity must be at least 1.");
@@ -131,7 +131,7 @@ function ItemSheet({ p, edit, sold, onClose, onRestock }: { p: P; edit: boolean;
     </Sheet>
   );
   return (
-    <Sheet open onClose={onClose} title={p.name} footer={edit ? <div className="grid grid-cols-2 gap-2"><Button variant="tinted" onClick={() => setAdj("spoilage")}>Adjust</Button><Button onClick={onRestock}>Restock</Button></div> : null}>
+    <Sheet open onClose={onClose} title={p.name} footer={!edit ? null : consigned ? <p className="w-full text-center text-[14px] text-muted">Managed in Consignment.</p> : <div className="grid grid-cols-2 gap-2"><Button variant="tinted" onClick={() => setAdj("spoilage")}>Adjust</Button><Button onClick={onRestock}>Restock</Button></div>}>
       <div className="grid grid-cols-3 gap-2">
         {[["On hand", String(p.stockQty ?? 0), ST[s]![0]], ["Last cost", p.lastCost != null ? peso(p.lastCost) : "—", p.lastSupplier ?? ""], ["Margin", m != null ? `${m}%` : "—", `Sold ${sold} in 30 days`]].map(([k, v, x]) => (
           <div key={k} className="rounded-[var(--radius-card)] bg-bg p-3"><div className="text-[13px] text-muted">{k}</div><div className="num text-[20px] font-semibold">{v}</div><div className="truncate text-[12px] text-muted">{x}</div></div>))}

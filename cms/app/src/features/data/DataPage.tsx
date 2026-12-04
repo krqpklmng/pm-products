@@ -6,6 +6,7 @@ import { Banner, Button, Field, Icon, Sheet, toast } from "@pm/ui";
 import { db } from "@/firebase/init";
 import { col, ref, useLive } from "@/data/live";
 import { audit } from "@/data/writes";
+import { useTabLevel } from "@/lib/useTab";
 import { useSession } from "@/stores/session";
 
 type Any = { [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -17,6 +18,7 @@ const PM: Record<string, string> = { cash: "Cash", gcash_maya: "GCash / Maya", c
 const SETS = [
   ["orders", "Orders", "One row per order"], ["items", "Order items", "One row per item sold"], ["payments", "Account payments", "Payments on charged orders"],
   ["restocks", "Restocks", "Deliveries and their cost"], ["expenses", "Expenses", "Bills and their payments"], ["payouts", "Coach payouts", "Weekly payouts"],
+  ["consign", "Consignment", "Consignors, stock moves and payouts"],
   ["bookings", "Court bookings", "One row per court-hour"], ["openplay", "Open Play", "One row per player slot"], ["audit", "Audit log", "Every sensitive action"],
 ] as const;
 type DS = (typeof SETS)[number][0];
@@ -40,6 +42,16 @@ async function build(tenant: string, pick: DS[], from: string, to: string, voids
   if (pick.includes("payouts")) { const L = (await g("coachPayouts", "weekKey", dk(isoPlus(from, -6)), dk(to))).filter((p) => p.status !== "void");
     out.push({ name: "Coach payouts", cols: [["Week of", "t"], ["Coach", "t"], ["Sessions", "n"], ["Sessions total", "m"], ["Adjustments", "m"], ["Total", "m"], ["Status", "t"]],
       rows: L.map((p) => [p.weekStart, p.coachName, (p.sessions ?? []).length, m(p.sessionsTotal), m((p.adjustments ?? []).reduce((s: number, a: Any) => s + a.amount, 0)), m(p.total), p.status === "final" ? "Final" : "Draft"]) }); }
+  if (pick.includes("consign")) {
+    const { consignors, consign, products } = useLive.getState(), name = (id: string) => products.find((p) => p.id === id)?.name ?? id;
+    out.push({ name: "Consignors", cols: [["Consignor", "t"], ["Contact", "t"], ["Active", "t"], ["Items", "t"]],
+      rows: consignors.map((c) => [c.name, c.contact ?? "", c.active ? "Yes" : "No", Object.entries(consign).filter(([, i]) => i.active && i.consignorId === c.id).map(([id, i]) => `${name(id)} @ ${(i.cost / 100).toFixed(2)}`).join("; ")]) });
+    const M = (await g("consignMoves", "dateKey", dk(from), dk(to))).sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+    out.push({ name: "Consignment moves", cols: [["Date", "t"], ["Type", "t"], ["Consignor", "t"], ["Item", "t"], ["Qty", "n"], ["Consignor price", "m"], ["Amount", "m"], ["Order no.", "t"], ["Reason", "t"], ["Staff", "t"], ["In a payout", "t"]],
+      rows: M.map((x) => [x.date, x.type, x.consignorName, x.productName, x.qty, m(x.cost), m(x.amount), x.orderNo ?? "", x.reason ?? "", x.staffName ?? "", x.payoutId ? "Yes" : "No"]) });
+    const P = (await g("consignPayouts", "upToKey", dk(from), dk(to))).filter((p) => p.status !== "void");
+    out.push({ name: "Consignment payouts", cols: [["Up to", "t"], ["Consignor", "t"], ["Lines", "n"], ["Lines total", "m"], ["Adjustments", "m"], ["Total", "m"], ["Status", "t"]],
+      rows: P.map((p) => [p.upTo, p.consignorName, (p.moveIds ?? []).length, m(p.linesTotal), m(p.total - p.linesTotal), m(p.total), p.status === "final" ? "Final" : "Draft"]) }); }
   if (pick.includes("bookings")) { const L = await g("courtBookings", "date", from, to);
     out.push({ name: "Court bookings", cols: [["Date", "t"], ["Hour", "n"], ["Court", "n"], ["Customer", "t"], ["Item", "t"], ["Coach", "t"], ["Status", "t"], ["Order no.", "t"], ["Mobile", "t"]],
       rows: L.sort((a, b) => (a.date + a.hour).localeCompare(b.date + b.hour)).map((x) => [x.date, x.hour, x.court, x.customerName ?? "", x.product ?? "", x.coachName ?? "", x.status, x.orderNo ?? "", x.phone ?? ""]) }); }
@@ -70,14 +82,14 @@ async function wipe(tenant: string, names: string[]) {
   }
   return { out, failed };
 }
-const EVERYTHING = ["orders", "settlements", "openPlayPaid", "counters", "customers", "duesPayments", "vouchers", "voucherUses", "restocks", "stockMovements", "shifts", "courtBookings", "busy", "openPlayActive", "openPlayManual", "queuePlayers", "queueMatches", "queueLogs", "expenses", "expensePayments", "coachPayouts", "memberships", "auditLog", "ledgerEntries", "ledgerAccounts", "ledgerOpenings"];
+const EVERYTHING = ["orders", "settlements", "openPlayPaid", "counters", "customers", "duesPayments", "vouchers", "voucherUses", "restocks", "stockMovements", "shifts", "courtBookings", "busy", "openPlayActive", "openPlayManual", "queuePlayers", "queueMatches", "queueLogs", "expenses", "expensePayments", "coachPayouts", "memberships", "auditLog", "ledgerEntries", "ledgerAccounts", "ledgerOpenings", "consignMoves", "consignPayouts", "consignItems", "consignors"];
 const WIPES = [
   ["orders", "Delete all orders", "Removes every order, payments on charged orders, Open Play payment records and order counters. Account balances go back to ₱0. Stock, shifts and accounts stay.", ["orders", "settlements", "openPlayPaid", "counters"]],
   ["accounts", "Delete all accounts", "Removes every customer account, their dues payments and memberships. Past orders keep the customer's name.", ["customers", "duesPayments", "memberships"]],
   ["vouchers", "Delete vouchers data", "Removes every voucher code and the free pass log. Orders paid with a voucher stay.", ["vouchers", "voucherUses"]],
   ["ledger", "Delete ledger data", "Removes every ledger entry, account and starting balance. The Ledger goes back to setup. Orders, expenses and restocks stay.", ["ledgerEntries", "ledgerAccounts", "ledgerOpenings"]],
   ["logs", "Delete all logs", "Removes the audit log and the queue log. One new entry records that the logs were cleared.", ["auditLog", "queueLogs"]],
-  ["all", "Delete everything except items", "Keeps the menu, staff, settings, permissions and recurring bills. Deletes all other records, including the ledger. Every item's stock goes to 0 and its last cost is cleared.", EVERYTHING],
+  ["all", "Delete everything except items", "Keeps the menu, staff, settings, permissions and recurring bills. Deletes all other records, including the ledger, consignors and consignment setup. Every item's stock goes to 0 and its last cost is cleared.", EVERYTHING],
 ] as const;
 
 /** Settings › Download data (a formatted Excel file), and with ?delete, Settings › Delete data for owners (V1 Data). */
@@ -98,13 +110,13 @@ export default function DataPage() {
     const tot = Object.values(out).reduce((s, x) => s + x, 0), b = writeBatch(db); audit(b, `${w[1].toLowerCase()} (${tot} records)`, "testing", "settings", "data", w[0]); await b.commit().catch(() => {});
     setMsg(`Deleted ${tot.toLocaleString()} records.${failed.length ? ` Not finished: ${failed.join("; ")}. Run it again to finish the rest.` : ""}`); setW(null); setTyped(""); setWbusy(false);
   }
-  const P = pick;
+  const P = pick, consOn = useTabLevel("a_cons") !== "hide";
   return (
     <div className="mx-auto max-w-3xl px-5 py-5">
       {del ? null : <section className="rounded-[var(--radius-card)] border border-border p-5">
         <h2 className="text-[17px] font-semibold">Download data</h2>
         <p className="mb-4 text-[15px] text-muted">One Excel file with a sheet for each item you pick. Amounts are in pesos.</p>
-        <div className="grid gap-2 sm:grid-cols-3">{SETS.map(([k, n, h]) => { const on = P.has(k); return (
+        <div className="grid gap-2 sm:grid-cols-3">{SETS.filter(([k]) => k !== "consign" || consOn).map(([k, n, h]) => { const on = P.has(k); return (
           <button key={k} aria-pressed={on} onClick={() => { const x = new Set(P); on ? x.delete(k) : x.add(k); setPick(x); }} className={`flex items-start gap-2 rounded-[var(--radius-field)] border-2 p-3 text-left ${on ? "border-accent bg-accent-soft" : "border-border"}`}>
             <Icon name={on ? "check_box" : "check_box_outline_blank"} className={on ? "text-accent" : "text-muted"} /><span><b className="block text-[15px] font-medium">{n}</b><span className="text-[12px] text-muted">{h}</span></span></button>); })}</div>
         <div className="mt-4 flex flex-wrap items-end gap-3">

@@ -328,3 +328,109 @@ describe("Payroll rules", () => {
     await assertFails(getDoc(d(db, "payRates/u1")));
   });
 });
+
+describe("Consignment rules", () => {
+  const MODS = ["core", "consignment", "expenses"];
+  const seed = (f: (db: Firestore) => Promise<void>) => env.withSecurityRulesDisabled(async (ctx) => { await f(ctx.firestore() as unknown as Firestore); });
+  const ctxAs = (r: string, m: Record<string, number>, t = T): Firestore => env.authenticatedContext(`u-${r}`, { t, r, m }).firestore() as unknown as Firestore;
+  const move = (o: Record<string, unknown> = {}) => ({ type: "sale", consignorId: "c1", consignorName: "A", productId: "p1", productName: "P", qty: 2, cost: 50, amount: 100, orderId: "o1", orderNo: 1, date: "2026-12-04", dateKey: "2026-12-04", reason: null, payoutId: null, staffId: "u-cashier", staffName: "C", createdAt: serverTimestamp(), ...o });
+  const order = { cashierId: "u-cashier", total: 100 };
+  beforeEach(() => seed(async (db) => {
+    await setDoc(d(db, "consignItems/i1"), { x: 1 });
+    await setDoc(d(db, "consignItems/p1"), { consignorId: "c1" });
+    await setDoc(d(db, "consignPayouts/y1"), { x: 1 });
+    await setDoc(d(db, "consignMoves/m1"), move({ staffId: "u-admin" }));
+  }));
+  const saleBatch = async (db: Firestore, m: Record<string, unknown>, withOrder = true) => {
+    const b = writeBatch(db);
+    if (withOrder) b.set(d(db, "orders/o1"), order);
+    b.set(d(db, "consignMoves/m2"), m);
+    return b.commit();
+  };
+
+  it("cashier sale move with its order in the batch succeeds", async () => {
+    await assertSucceeds(saleBatch(as("cashier", MODS), move()));
+  });
+  it("sale move without the order, with a wrong amount, or with payoutId fails", async () => {
+    const db = as("cashier", MODS);
+    await assertFails(saleBatch(db, move(), false));
+    await assertFails(saleBatch(db, move({ amount: 99 })));
+    await assertFails(saleBatch(db, move({ payoutId: "x" })));
+  });
+  it("sale works with consignment expired; delivery does not", async () => {
+    const db = ctxAs("cashier", { core: FAR, consignment: 1 });
+    await assertSucceeds(saleBatch(db, move()));
+    await assertFails(setDoc(d(db, "consignMoves/m3"), move({ type: "delivery", amount: 0, orderId: null })));
+  });
+  it("cashier delivers; cannot pullout or damage; admin damage with right amount works", async () => {
+    const db = as("cashier", MODS), adm = as("admin", MODS);
+    await assertSucceeds(setDoc(d(db, "consignMoves/m3"), move({ type: "delivery", amount: 0, orderId: null })));
+    await assertFails(setDoc(d(db, "consignMoves/m4"), move({ type: "pullout", amount: 0, orderId: null })));
+    await assertFails(setDoc(d(db, "consignMoves/m5"), move({ type: "damage", orderId: null })));
+    await assertSucceeds(setDoc(d(adm, "consignMoves/m6"), move({ type: "damage", orderId: null, staffId: "u-admin" })));
+    await assertFails(setDoc(d(adm, "consignMoves/m7"), move({ type: "damage", orderId: null, staffId: "u-admin", amount: 1 })));
+  });
+  it("cashier reads items, cannot write; admin writes", async () => {
+    await assertSucceeds(getDoc(d(as("cashier", MODS), "consignItems/i1")));
+    await assertFails(setDoc(d(as("cashier", MODS), "consignItems/i2"), { x: 1 }));
+    await assertSucceeds(setDoc(d(as("admin", MODS), "consignItems/i2"), { x: 1 }));
+  });
+  it("payouts: cashier cannot read; admin reads and creates", async () => {
+    await assertFails(getDoc(d(as("cashier", MODS), "consignPayouts/y1")));
+    await assertSucceeds(getDoc(d(as("admin", MODS), "consignPayouts/y1")));
+    await assertSucceeds(setDoc(d(as("admin", MODS), "consignPayouts/y2"), { x: 1 }));
+  });
+  it("admin may only set payoutId on a move", async () => {
+    const db = as("admin", MODS);
+    await assertSucceeds(updateDoc(d(db, "consignMoves/m1"), { payoutId: "y1" }));
+    await assertFails(updateDoc(d(db, "consignMoves/m1"), { amount: 1 }));
+  });
+  it("payoutId can't be stamped over another payout; clearing and re-setting works", async () => {
+    const db = as("admin", MODS);
+    await assertSucceeds(updateDoc(d(db, "consignMoves/m1"), { payoutId: "y1" }));
+    await assertFails(updateDoc(d(db, "consignMoves/m1"), { payoutId: "y2" }));
+    await assertSucceeds(updateDoc(d(db, "consignMoves/m1"), { payoutId: null }));
+    await assertSucceeds(updateDoc(d(db, "consignMoves/m1"), { payoutId: "y2" }));
+  });
+  describe("void and tighter sale checks", () => {
+    const vm = (o: Record<string, unknown> = {}) => move({ type: "void", amount: -100, ...o });
+    const voidBatch = async (db: Firestore, m: Record<string, unknown>, voidOrder = true) => {
+      const b = writeBatch(db);
+      if (voidOrder) b.update(d(db, "orders/o1"), { status: "void", voidedAt: serverTimestamp(), voidReason: "x" });
+      b.set(d(db, "consignMoves/m2"), m);
+      return b.commit();
+    };
+    const seedOrder = () => seed((db) => setDoc(d(db, "orders/o1"), { cashierId: "u-cashier", total: 100, subtotal: 100, items: [], status: "paid" }));
+    it("void with negative amount and the order voided in the batch succeeds", async () => {
+      await seedOrder();
+      await assertSucceeds(voidBatch(as("cashier", MODS), vm()));
+    });
+    it("void with positive amount, or without the order status change, fails", async () => {
+      await seedOrder();
+      await assertFails(voidBatch(as("cashier", MODS), vm({ amount: 100 })));
+      await assertFails(voidBatch(as("cashier", MODS), vm(), false));
+    });
+    it("sale against an order that already existed fails", async () => {
+      await seedOrder();
+      await assertFails(setDoc(d(as("cashier", MODS), "consignMoves/m2"), move()));
+    });
+    it("sale with a consignorId that is not the item's fails", async () => {
+      await assertFails(saleBatch(as("cashier", MODS), move({ consignorId: "c2" })));
+    });
+    it("non-integer qty fails", async () => {
+      await assertFails(saleBatch(as("cashier", MODS), move({ qty: 1.5, amount: 75 })));
+    });
+    it("cashier cannot set payoutId, write payouts or consignors", async () => {
+      const db = as("cashier", MODS);
+      await assertFails(updateDoc(d(db, "consignMoves/m1"), { payoutId: "y1" }));
+      await assertFails(setDoc(d(db, "consignPayouts/y2"), { x: 1 }));
+      await assertFails(setDoc(d(db, "consignors/c9"), { x: 1 }));
+    });
+    it("admin cannot write items with consignment expired", async () => {
+      await assertFails(setDoc(d(ctxAs("admin", { core: FAR, consignment: 1 }), "consignItems/i2"), { x: 1 }));
+    });
+  });
+  it("another tenant's owner cannot read moves", async () => {
+    await assertFails(getDoc(d(ctxAs("owner", { core: FAR, consignment: FAR }, "other"), "consignMoves/m1")));
+  });
+});
