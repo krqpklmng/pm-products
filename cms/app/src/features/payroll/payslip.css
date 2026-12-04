@@ -5,6 +5,8 @@
   @page { margin: 14mm; }
   body.print-payslips > *:not(.payslip-root) { display: none !important; }
   body.print-payslips .payslip-root { display: block; }
+  /* index.css hides everything but receipts when printing; show the payslips. */
+  body.print-payslips .payslip-root, body.print-payslips .payslip-root * { visibility: visible !important; }
   body.print-payslips { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .payslip-print { position: relative; break-after: page; padding: 4px 0; color: #111827; }
   .payslip-print:last-child { break-after: auto; }
