@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { getDocs, query, where } from "firebase/firestore";
-import { anViews, blockAt, hourLabel, hoursOf, incomeBy, isoPlus, lineShare, moduleState, peso, storeProfit, streamOf, STREAMS, todayISO, type AnView, type Stream } from "@pm/shared";
+import { anViews, blockAt, consignProfit, hourLabel, hoursOf, incomeBy, isManager, isoPlus, lineShare, moduleState, peso, storeProfit, streamOf, STREAMS, todayISO, type AnView, type ConsignProfitRow, type Stream } from "@pm/shared";
 import { useSession } from "@/stores/session";
 import { Banner, Icon, Segmented } from "@pm/ui";
 import { col, useEventCats, useLive } from "@/data/live";
@@ -54,6 +54,8 @@ function Overview() {
   const tenant = useLive((s) => s.tenant);
   const sched = useBK((s) => s.schedule);
   const ev = useEventCats();
+  // consignor prices are for managers only, like Admin › Consignment
+  const showCons = useSession((s) => isManager(s.claims?.r ?? "") && moduleState(s.license, "consignment", s.now) !== "absent");
   const [p, setP] = useState("today"), [f, setF] = useState(isoPlus(todayISO(), -13)), [t, setT] = useState(todayISO());
   const [from, to] = range(p, f, t), n = days(from, to).length, pf = isoPlus(from, -n), pt = isoPlus(from, -1);
   const [D, setD] = useState<Record<string, Any[]> | null>(null), [err, setErr] = useState("");
@@ -86,7 +88,7 @@ function Overview() {
     return { sales, prev, collected, unpaid: os.filter((o) => o.status === "charged").reduce((s, o) => s + (o.balanceDue ?? 0), 0), free: D.vu!.reduce((s, x) => s + (x.value ?? 0), 0), inc: incomeBy(os as never, ev),
       B, monthly, series, cap, bkd, H, BK, coaching: BK.filter((x) => x.kind === "coaching").length, pending: D.bk!.filter((x) => x.status === "pending").length,
       SL: Object.values(ses).sort((a, b) => a.dk.localeCompare(b.dk) || a.label.localeCompare(b.label)), players: new Set(D.opp!.map((x) => x.cid || x.name)).size,
-      pfit, spend, exp, coach, net: collected - spend - exp };
+      pfit, cons: consignProfit(D.os as never), spend, exp, coach, net: collected - spend - exp };
   }, [D, sched, ev]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
@@ -164,8 +166,41 @@ function Overview() {
               <ol className="text-[14px]">{C.pfit.top.map((x) => <li key={x.name} className="flex justify-between py-1"><span>{x.name} <span className="text-muted">× {x.qty}</span></span><span className="num">{peso(x.sales)}</span></li>)}</ol>
             </section>
           </div>
+          {showCons ? <ConsignProfit rows={C.cons} /> : null}
         </div>
       )}
     </div>
+  );
+}
+
+/** Profit per consignor for the period: sales after discounts minus the consignor price at the time of sale. */
+function ConsignProfit({ rows }: { rows: ConsignProfitRow[] }) {
+  const t = rows.reduce((a, r) => ({ qty: a.qty + r.qty, sales: a.sales + r.sales, cost: a.cost + r.cost, profit: a.profit + r.profit }), { qty: 0, sales: 0, cost: 0, profit: 0 });
+  const m = (p: number, s: number) => `${s ? Math.round((p / s) * 100) : 0}%`, red = (v: number) => (v < 0 ? "text-danger" : "");
+  const th = "pb-1.5 pl-3 text-right font-medium", td = "num whitespace-nowrap border-t border-line py-2 pl-3 text-right";
+  return (
+    <section className="rounded-[var(--radius-card)] border border-border p-4">
+      <h2 className="mb-3 text-[16px] font-semibold">Consignment profit</h2>
+      {!rows.length ? <p className="py-5 text-center text-muted">No consigned items sold in this period.</p> : <>
+        <table className="hidden w-full text-[15px] sm:table">
+          <thead><tr className="text-[13px] text-muted"><th className="pb-1.5 text-left font-medium">Consignor</th><th className={th}>Sold</th><th className={th}>Sales</th><th className={th}>Consignor price</th><th className={th}>Profit</th><th className={th}>Margin</th></tr></thead>
+          <tbody>
+            {rows.map((r) => <tr key={r.consignorId}><td className="border-t border-line py-2">{r.name}</td><td className={td}>{r.qty}</td><td className={td}>{peso(r.sales)}</td><td className={td}>{peso(-r.cost)}</td><td className={`${td} ${red(r.profit)}`}>{peso(r.profit)}</td><td className={`${td} ${red(r.profit)}`}>{m(r.profit, r.sales)}</td></tr>)}
+            <tr className="font-semibold [&>td]:border-t-2 [&>td]:border-ink"><td className="py-2">Total</td><td className={td}>{t.qty}</td><td className={td}>{peso(t.sales)}</td><td className={td}>{peso(-t.cost)}</td><td className={`${td} ${red(t.profit)}`}>{peso(t.profit)}</td><td className={`${td} ${red(t.profit)}`}>{m(t.profit, t.sales)}</td></tr>
+          </tbody>
+        </table>
+        <ul className="sm:hidden">
+          {rows.map((r) => <li key={r.consignorId} className="border-t border-line py-2.5">
+            <div className="flex justify-between gap-2"><span className="min-w-0 truncate font-medium">{r.name}</span><span className={`num ${red(r.profit)}`}>{peso(r.profit)} <span className={r.profit < 0 ? "" : "text-muted"}>{m(r.profit, r.sales)}</span></span></div>
+            <div className="mt-0.5 flex justify-between gap-2 text-[13px] text-muted"><span>{r.qty} sold</span><span className="num">{peso(r.sales)} − {peso(r.cost)}</span></div>
+          </li>)}
+          <li className="border-t-2 border-ink py-2.5">
+            <div className="flex justify-between gap-2 font-semibold"><span>Total, {t.qty} sold</span><span className={`num ${red(t.profit)}`}>{peso(t.profit)} <span className="font-normal text-muted">{m(t.profit, t.sales)}</span></span></div>
+            <div className="mt-0.5 flex justify-between gap-2 text-[13px] text-muted"><span>Sales − consignor price</span><span className="num">{peso(t.sales)} − {peso(t.cost)}</span></div>
+          </li>
+        </ul>
+        <p className="mt-2 flex items-start gap-1.5 text-[13px] text-muted"><Icon name="info" size={16} />Sales are after discounts. Damaged or lost items aren't included. See each consignor's statement.</p>
+      </>}
+    </section>
   );
 }

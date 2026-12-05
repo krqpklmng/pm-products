@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  consignLines, consignorTotals, moveAmount, payoutState, statement, unmarkBlock, unpaidMoves, voidLines,
+  consignLines, consignProfit, consignorTotals, moveAmount, payoutState, statement, unmarkBlock, unpaidMoves, voidLines,
   type ConsignMove, type ConsignPayout,
 } from "./consignment";
 
@@ -124,5 +124,37 @@ describe("consignment", () => {
     expect(unmarkBlock(1, 0)).toMatch(/stock/);
     expect(unmarkBlock(0, 2)).toMatch(/open lines/);
     expect(unmarkBlock(0, 0)).toBeNull();
+  });
+});
+
+describe("consignProfit", () => {
+  const cl = (o: { productId?: string; consignorId?: string; consignorName?: string; qty?: number; cost?: number }) =>
+    ({ productId: "p1", productName: "x", consignorId: "c1", consignorName: "Marco", qty: 1, cost: 10000, ...o });
+  it("per consignor, after discount, voids skipped", () => {
+    const A = { status: "paid", dateKey: "20261201", subtotal: 20000, total: 18000, items: [{ productId: "p1", lineTotal: 15000, qty: 1 }, { productId: "w", lineTotal: 5000, qty: 1 }], consign: [cl({})] };
+    expect(consignProfit([A, { ...A, status: "void" }])).toEqual([{ consignorId: "c1", name: "Marco", qty: 1, sales: 13500, cost: 10000, profit: 3500 }]);
+  });
+  it("same product on two lines counts sales of both, cost once", () => {
+    const o = { status: "paid", dateKey: "20261201", subtotal: 12000, total: 12000, items: [{ productId: "p1", lineTotal: 6000 }, { productId: "p1", lineTotal: 6000 }], consign: [cl({ qty: 2, cost: 4000 })] };
+    expect(consignProfit([o])[0]).toMatchObject({ qty: 2, sales: 12000, cost: 8000, profit: 4000 });
+  });
+  it("renamed consignor stays one row with the latest name", () => {
+    const o = (dk: string, name: string) => ({ status: "paid", dateKey: dk, subtotal: 15000, total: 15000, items: [{ productId: "p1", lineTotal: 15000 }], consign: [cl({ consignorName: name })] });
+    const r = consignProfit([o("20261203", "New"), o("20261201", "Old")]);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ name: "New", qty: 2, sales: 30000 });
+  });
+  it("fully comped sale is a loss", () => {
+    const o = { status: "paid", dateKey: "20261201", subtotal: 0, total: 0, items: [{ productId: "p1", lineTotal: 15000 }], consign: [cl({})] };
+    expect(consignProfit([o])[0]).toMatchObject({ sales: 0, cost: 10000, profit: -10000 });
+  });
+  it("consigned part of a package counts at break-even, not a loss", () => {
+    const o = { status: "paid", dateKey: "20261201", subtotal: 50000, total: 50000, items: [{ productId: "pkg", lineTotal: 50000, qty: 1 }], consign: [cl({ productId: "balls", qty: 2, cost: 5000 })] };
+    expect(consignProfit([o])[0]).toMatchObject({ qty: 2, sales: 10000, cost: 10000, profit: 0 });
+  });
+  it("sorted by profit, orders without consign ignored", () => {
+    const o = (cid: string, price: number) => ({ status: "paid", dateKey: "20261201", subtotal: price, total: price, items: [{ productId: cid, lineTotal: price }], consign: [cl({ productId: cid, consignorId: cid, cost: 1000 })] });
+    const r = consignProfit([o("low", 1100), o("high", 1500), { status: "paid", dateKey: "20261201", subtotal: 900, total: 900, items: [{ productId: "w", lineTotal: 900 }] }]);
+    expect(r.map((x) => x.consignorId)).toEqual(["high", "low"]);
   });
 });

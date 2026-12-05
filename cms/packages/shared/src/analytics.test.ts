@@ -24,6 +24,15 @@ describe("analytics (V1 rules)", () => {
     const os = [{ status: "paid", dateKey: "20261111", subtotal: 5000, total: 5000, items: [{ productId: "w", name: "Water", qty: 2, lineTotal: 5000 }] }, { status: "paid", dateKey: "20261111", subtotal: 900, total: 900, items: [{ productId: "x", name: "Chips", qty: 1, lineTotal: 900 }] }];
     expect(storeProfit(os, rs)).toMatchObject({ withCost: 5000, cogs: 2400, gross: 2600, noCost: 900, top: [{ name: "Water", qty: 2, sales: 5000 }, { name: "Chips", qty: 1, sales: 900 }] });
   });
+  it("store profit costs consigned items at the consignor price", () => {
+    const rs = [{ status: "active", date: "2026-11-01", items: [{ productId: "w", unitCost: 2000 }] }];
+    const os = [{ status: "paid", dateKey: "20261201", subtotal: 20000, total: 20000, items: [{ productId: "p1", name: "Paddle", qty: 1, lineTotal: 15000 }, { productId: "w", name: "Water", qty: 1, lineTotal: 5000 }], consign: [{ productId: "p1", qty: 1, cost: 10000 }] }];
+    expect(storeProfit(os, rs)).toMatchObject({ withCost: 20000, cogs: 12000, gross: 8000, noCost: 0 });
+  });
+  it("same consigned product on two lines is costed once", () => {
+    const os = [{ status: "paid", dateKey: "20261201", subtotal: 12000, total: 12000, items: [{ productId: "p1", name: "Paddle", qty: 1, lineTotal: 6000 }, { productId: "p1", name: "Paddle", qty: 1, lineTotal: 6000 }], consign: [{ productId: "p1", qty: 2, cost: 4000 }] }];
+    expect(storeProfit(os, [])).toMatchObject({ cogs: 8000, noCost: 0 });
+  });
 });
 
 describe("streamOf, new streams", () => {

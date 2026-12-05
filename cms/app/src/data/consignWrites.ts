@@ -27,15 +27,21 @@ export async function saveConsignor(ex: Consignor | null, f: { name: string; con
   send(b, "Consignor");
 }
 
-export async function markConsigned(p: MenuItem, consignor: Consignor, cost: number) {
+/** Marks one or more products (e.g. every size of a shirt) consigned in one batch. */
+export async function markConsigned(ps: MenuItem[], consignor: Consignor, cost: number) {
   okCost(cost);
-  if (useLive.getState().consign[p.id]?.active) throw new Error("Already consigned.");
-  const b = writeBatch(db), qty = stockOf(p), today = todayISO();
+  if (ps.some((p) => useLive.getState().consign[p.id]?.active)) throw new Error("Already consigned.");
+  const b = writeBatch(db);
+  for (const p of ps) { consignOps(b, p, consignor, cost, stockOf(p)); audit(b, `consigned: ${p.name} from ${consignor.name}, consignor price ${peso(cost)}${stockOf(p) > 0 ? `, ${stockOf(p)} in stock` : ""}`, null, "stock", "product", p.id); }
+  send(b, "Consignment");
+}
+
+/** The writes that make a product consigned (up to 3); `qty` on hand is recorded as opening stock. Keep them in one batch. */
+export function consignOps(b: WriteBatch, p: Pick<MenuItem, "name" | "trackStock"> & { id: string }, consignor: Pick<Consignor, "id" | "name">, cost: number, qty: number) {
+  const today = todayISO();
   b.set(ref(T(), "consignItems", p.id), { consignorId: consignor.id, consignorName: consignor.name, cost, active: true, updatedAt: serverTimestamp() });
   if (!p.trackStock) b.update(ref(T(), "products", p.id), { trackStock: true });
   if (qty > 0) addMove(b, { type: "delivery", consignorId: consignor.id, consignorName: consignor.name, productId: p.id, productName: p.name, qty, cost, date: today, dateKey: today.replaceAll("-", ""), reason: "Opening stock" });
-  audit(b, `consigned: ${p.name} from ${consignor.name}, consignor price ${peso(cost)}${qty > 0 ? `, ${qty} in stock` : ""}`, null, "stock", "product", p.id);
-  send(b, "Consignment");
 }
 
 export async function setConsignCost(productId: string, productName: string, cost: number) {

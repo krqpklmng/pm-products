@@ -14,7 +14,7 @@ This is where you ring up sales: drinks, food, court rental, packages and member
 ## What you can do
 1. Open a shift first (enter the cash in the drawer). You can't sell without an open shift.
 2. Tap a category, then tap items to add them to the order. Use the search box to find an item fast.
-3. If an item has options (size, flavor and so on), pick them when asked.
+3. If an item has options (flavor, print name and so on), pick them when asked. For an item sold in sizes, tap it and pick the size. Each size shows how many are left.
 4. Add the customer if you know who it is. Linking an account unlocks credit and member prices.
 5. Tap pay and choose how the customer pays. The choices are cash, GCash/Maya (type the reference number), Card (if your venue turned it on), account credit, or Charge (pay later).
 6. For cash, type the amount received. The screen shows the change.

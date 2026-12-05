@@ -150,9 +150,13 @@ App ─────►│ Auth (username/email logins, custom claims)          �
 | Dec 4 | Queue: Mark as last game, auto-replace in lined-up and called matches (spec `2026-12-04-queue-last-game-design.md`) |
 | Dec 5 | TV display Auto court layout: 2 side by side, 4 as 2x2, 3 and 5 as one column of wide rows (mockup `2026-12-04-tv-court-layout-mockup.html`) |
 | Dec 5 | Queue Standings sheet and Show on TV (spec `2026-12-05-queue-standings-design.md`) |
+| Dec 5 | Consignment profit card on Analytics overview; Store profit counts consigned items at the consignor price (spec `2026-12-05-consignment-profit-design.md`) |
+| Dec 5 | Import venue data from one Excel template, and Delete all items (spec `2026-12-05-data-import-design.md`) |
+| Dec 5 | Product sizes: stock per size, one POS tile with a size sheet, Add sizes in Menu, grouped Inventory, Mark all sizes in Consignment (spec `2026-12-05-product-sizes-design.md`) |
 
 ### Point of Sale, Orders, Shifts (`core`)
 Menu with categories, modifier groups and options, packages (bundles), price change protected by the daily PIN (`priceLog`), cash and GCash/Maya with reference, receipt, orders with void, cash-drawer shifts with Z-report. Staff need an open shift to sell.
+- **Sizes:** each size is its own product ("Group – Label") with optional `variant: { group, label }`; same group + category show as one POS tile with a size sheet (`groupVariants`, `variants.ts`), one Inventory group row, and "Mark all sizes" in Consignment. Stock and consignment stay per product. Spec: `2026-12-05-product-sizes-design.md`.
 
 ### Accounts, Membership, Loyalty
 - **Accounts:** customer accounts with credit limit, Charge (pay later), receive payment, settle and reverse, merge accounts. "Same person" hints link a sign-up to an existing account (by mobile, email, Reclub ID or exact name). Cashiers mark "Same person" or "Not the same", managers can Merge, and Accounts has a "To merge" filter.
@@ -199,6 +203,7 @@ Managers assign shifts (half-hour steps within operating hours, stored as minute
 - **Tabs:** POS `cons` (consigned stock, record a delivery) and admin `a_cons` (consignors, items and prices, stock moves, pull-outs, damage, payouts, statements). `a_cons` is managers only (admin, owner, superadmin) whatever the matrix says.
 - **Payouts:** pick a consignor and an "up to" date, tick lines, add adjustments, save a draft or **Finalize**. Finalize stamps `payoutId` on the lines and creates one unpaid expense (category "Consignment payouts", `source: "consign_payout"`) to pay from Expenses. A line is "for payment" until that expense is fully paid. With Expenses off, the payout counts as paid. Consignment expenses can't be edited or voided from Expenses ("Void it from Consignment."). Voiding a payout is refused once any of it is paid.
 - **Statement:** per consignor and period, print or save as PDF. Shows the consignor price only, never the selling price.
+- **Analytics:** Overview has a "Consignment profit" card for managers (per consignor: sold, sales after discounts, consignor price at the time of sale, profit, margin; damaged or lost items not included). Store profit costs consigned items at their consignor price. Built from the orders the overview already loads (`consignProfit`, `order.consign`). Spec: `2026-12-05-consignment-profit-design.md`.
 - **Elsewhere:** Dashboard shows "owed to consignors" (owed plus for payment) to managers. Menu shows "Consigned by X". Inventory hides Restock and Adjust for consigned items. Data download has a Consignment set.
 - **Manual steps:** deploy rules and indexes (`cd firebase`, then `firebase deploy --only firestore`), and add module `consignment` (name "Consignment") in the Licensing Console, then to each client that buys it. No Worker deploy.
 
@@ -218,7 +223,8 @@ Public first-visit form, off until a manager turns it on (Settings › General �
 ### Staff and Data
 - Staff logins: create, edit, turn off. A superadmin can delete a turned-off login, which frees the email, Google sign-in and username and keeps a tombstone for history. Google account linking is supported.
 - Audit log of sensitive actions.
-- Data: Excel download (exceljs); owners can delete test data.
+- Data: Excel download (exceljs); owners can delete test data, including "Delete all items" (menu, stock history and all consignment).
+- **Import venue data** (Settings › Data): one Excel template (Items, Options, Consignment, Coaches, Accounts), prefilled with the venue's data; upload → preview (new / update / unchanged / error per sheet) → import. Matching names (accounts: mobile) update instead of duplicating. Planner `planImport` (`importer.ts`), file I/O `importFile.ts`, writes `importRun.ts`. Coaches go through `/coach/create` (coach limit). Spec: `2026-12-05-data-import-design.md`.
 
 ## 6. Data model (POS project)
 
@@ -346,6 +352,7 @@ Do one venue at a time. It's reversible: staff just use the other link.
 **Before the first venue:** deploy the rules and indexes, the Worker and the sites. Create the client, assign a package, and check that `companies/{venue}/license/current` exists. Sign in once as the venue owner (V1 accounts get claims on first sign-in).
 
 **Per venue:**
+- [ ] Settings › Data › Import: download the template, fill in (or have the venue fill in) Items, Options, Consignment, Coaches and Accounts, upload, check the preview, import
 - [ ] Settings › Open Play has the Reclub club link
 - [ ] Settings › General: the courts count matches the license (bookings, queue and the public page use the smaller of the two)
 - [ ] Menu: an "Open Play" product with session options ("morning", "evening 1"…)

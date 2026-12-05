@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { bookHrs, needsOptions, peso, productBlock, type MenuItem } from "@pm/shared";
+import { bookHrs, groupVariants, needsOptions, peso, productBlock, type MenuItem, type VariantGroup } from "@pm/shared";
 import { useModuleActive } from "@/lib/modules";
 import { Banner, Button, Icon, Sheet } from "@pm/ui";
 import { useLive } from "@/data/live";
@@ -8,7 +8,8 @@ import { useSession } from "@/stores/session";
 import { useTabLevel } from "@/lib/useTab";
 import { useCart } from "./cartStore";
 import { CartPanel, useTotals } from "./CartPanel";
-import { catIcon, ProductCard } from "./ProductGrid";
+import { catIcon, GroupCard, ProductCard } from "./ProductGrid";
+import { SizeSheet } from "./SizeSheet";
 import { OptionsSheet } from "./OptionsSheet";
 import { PaymentSheet } from "./PaymentSheet";
 import { OpenShiftSheet } from "@/features/shift/ShiftSheets";
@@ -29,6 +30,7 @@ export function PosPage() {
   const [cat, setCat] = useState<string>("fav");
   const [term, setTerm] = useState("");
   const [opts, setOpts] = useState<(MenuItem & { id: string }) | null>(null);
+  const [sizesKey, setSizes] = useState<string | null>(null);
   const bookOn = useModuleActive("bookings");
   const [sheet, setSheet] = useState<"pay" | "open" | "cart" | null>(null);
 
@@ -42,6 +44,8 @@ export function PosPage() {
       .filter((p) => (q ? p.name.toLowerCase().includes(q) || (p.searchKeywords ?? []).join(" ").includes(q) : curCat === "all" ? true : curCat === "fav" ? !!p.favorite : p.categoryId === curCat))
       .sort((a, b) => rank(a.categoryId) - rank(b.categoryId));
   }, [products, categories, curCat, term, memOn]);
+  const tiles = useMemo(() => groupVariants(list), [list]);
+  const sizes = (tiles.find((t) => "kind" in t && t.key === sizesKey) as VariantGroup<MenuItem & { id: string }> | undefined) ?? null;
   const qtyOf = (id: string) => cart.items.filter((l) => l.productId === id).reduce((s, l) => s + l.qty, 0);
   const count = cart.items.reduce((s, l) => s + l.qty, 0);
 
@@ -91,7 +95,10 @@ export function PosPage() {
             </div>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
-              {list.map((p) => <ProductCard key={p.id} p={p} qty={qtyOf(p.id)} readOnly={readOnly} allowPlans={memOn} allowBooking={bookOn} member={isMember} onAdd={() => add(p)} onMinus={() => cart.minusProduct(p.id)} />)}
+              {tiles.map((p) => "kind" in p ? (
+                <GroupCard key={p.key} g={p} qty={p.sizes.reduce((s, x) => s + qtyOf(x.id), 0)} readOnly={readOnly} onOpen={() => setSizes(p.key)}
+                  onMinus={() => { const inCart = p.sizes.filter((x) => qtyOf(x.id)); if (inCart.length === 1) cart.minusProduct(inCart[0]!.id); else setSizes(p.key); }} />
+              ) : <ProductCard key={p.id} p={p} qty={qtyOf(p.id)} readOnly={readOnly} allowPlans={memOn} allowBooking={bookOn} member={isMember} onAdd={() => add(p)} onMinus={() => cart.minusProduct(p.id)} />)}
             </div>
           )}
         </div>
@@ -110,6 +117,7 @@ export function PosPage() {
         <div className="-mx-6 -my-4 h-[70dvh]"><CartPanel readOnly={readOnly} onPay={pay} /></div>
       </Sheet>
 
+      <SizeSheet g={sizes} qtyOf={qtyOf} readOnly={readOnly} onClose={() => setSizes(null)} onPick={(p) => { setSizes(null); add(p); }} onMinus={(p) => cart.minusProduct(p.id)} />
       <OptionsSheet product={opts} groups={groups} hours={opts && bookOn ? bookHrs(opts) : 0} cartSlots={cart.items.flatMap((l) => l.booking?.slots ?? [])}
         onClose={() => setOpts(null)} onAdd={(m, n, bk, co) => opts && cart.add(opts, m, n, bk, co)} />
       <PaymentSheet open={sheet === "pay"} onClose={() => setSheet(null)} />

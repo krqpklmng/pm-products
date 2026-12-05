@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Consignment profit</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0">
+<style>
+:root{--accent:#15803d;--fill:#f2f3f5;--bg:#f5f6f7;--ink:#111827;--muted:#6b7280;--line:rgb(17 24 39/.07);--border:rgb(17 24 39/.08);--danger:#dc2626}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+.ms{font-family:"Material Symbols Rounded";font-size:16px;vertical-align:-3px}
+.note{background:#fffbeb;border-bottom:1px solid #fde68a;padding:8px 20px;font-size:13px;color:#78350f}
+.screens{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--bg)}
+.screens button{border:1px solid var(--border);background:#fff;min-height:40px;padding:0 14px;border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
+.screens button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stage{padding:20px;display:flex;justify-content:center}
+.frame{width:100%;max-width:1100px}.frame.phone{max-width:375px;border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.page{padding:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.chips span{min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:500}
+.chips span.on{background:var(--ink);color:#fff}.chips em{font-style:normal;color:var(--muted);font-size:14px}
+.grid2{display:grid;gap:16px;grid-template-columns:1fr 1fr}.phone .grid2{grid-template-columns:1fr}
+.card{border:1px solid var(--border);border-radius:14px;padding:16px}
+.card.dim{opacity:.45}
+h2{font-size:16px;font-weight:600;margin:0 0 12px}
+dl{margin:0;display:grid;gap:6px}dl div{display:flex;justify-content:space-between}dt{color:var(--muted)}dd{margin:0}
+.tot{border-top:1px solid var(--line);padding-top:8px;font-weight:600}.tot dt{color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}.muted{color:var(--muted)}.neg{color:var(--danger)}.pos{color:var(--accent)}
+.new{outline:2px dashed var(--accent);outline-offset:4px}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:var(--accent);margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;font-weight:500;color:var(--muted);text-align:right;padding:0 0 6px 12px}th:first-child{text-align:left;padding-left:0}
+td{border-top:1px solid var(--line);padding:9px 0 9px 12px;text-align:right}td:first-child{text-align:left;padding-left:0}
+tr.sum td{border-top:2px solid var(--ink);font-weight:600}
+.foot{margin:10px 0 0;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:flex-start}
+.empty{padding:20px 0;text-align:center;color:var(--muted)}
+.sub{display:block;font-size:13px;color:var(--muted)}
+/* phone rows */
+.rows{list-style:none;margin:0;padding:0}.rows li{border-top:1px solid var(--line);padding:10px 0}
+.rows .r1,.rows .r2{display:flex;justify-content:space-between;gap:8px}.rows .r2{font-size:13px;color:var(--muted);margin-top:2px}
+.rows li.sum{border-top:2px solid var(--ink);font-weight:600}
+.screen{display:none}.screen.on{display:block}
+</style>
+</head>
+<body>
+<div class="note">Mockup with sample data. Analytics › Overview, bottom of the page. The dashed outline marks what's new; the Store profit change is noted inline.</div>
+<div class="screens" role="group" aria-label="Screen">
+  <button aria-pressed="true" data-s="desk">Desktop</button>
+  <button aria-pressed="false" data-s="phone">Phone, 375px</button>
+  <button aria-pressed="false" data-s="empty">No consigned sales</button>
+</div>
+
+<!-- DESKTOP -->
+<div class="screen on" id="desk"><div class="stage"><div class="frame"><div class="page">
+  <div class="chips"><span>Today</span><span>7 days</span><span class="on">30 days</span><span>This month</span><span>Custom</span><em>Nov 6 – Dec 5, 2026</em></div>
+  <div class="grid2">
+    <section class="card dim"><h2>Net cash</h2><dl>
+      <div><dt>Money collected</dt><dd class="num">₱412,880.00</dd></div><div><dt>Restocks bought</dt><dd class="num">−₱38,200.00</dd></div><div><dt>Expenses and bills</dt><dd class="num">−₱96,450.00</dd></div>
+      <div class="tot"><dt>Net cash</dt><dd class="num pos">₱278,230.00</dd></div></dl></section>
+    <section class="card"><h2>Store profit</h2><dl>
+      <div><dt>Store sales with a known cost</dt><dd class="num">₱161,350.00</dd></div><div><dt>Cost of those items</dt><dd class="num">−₱119,600.00</dd></div>
+      <div class="tot"><dt>Gross profit</dt><dd class="num">₱41,750.00 <span class="muted" style="font-weight:400">(26%)</span></dd></div></dl>
+      <p class="foot"><span class="ms">info</span><span><b style="color:var(--accent);font-weight:600">Changed:</b> consigned items now count here, using the consignor price as their cost. Before, their ₱100,150.00 sat in "no restock cost yet".</span></p></section>
+  </div>
+  <section class="card new" style="margin-top:16px">
+    <span class="tag">New</span>
+    <h2>Consignment profit</h2>
+    <table>
+      <thead><tr><th>Consignor</th><th>Sold</th><th>Sales</th><th>Consignor price</th><th>Profit</th><th>Margin</th></tr></thead>
+      <tbody>
+        <tr><td>Joola PH</td><td class="num">3</td><td class="num">₱66,000.00</td><td class="num">−₱54,000.00</td><td class="num">₱12,000.00</td><td class="num">18%</td></tr>
+        <tr><td>Marco Reyes</td><td class="num">4</td><td class="num">₱17,600.00</td><td class="num">−₱13,800.00</td><td class="num">₱3,800.00</td><td class="num">22%</td></tr>
+        <tr><td>Court Kicks PH</td><td class="num">2</td><td class="num">₱11,400.00</td><td class="num">−₱8,400.00</td><td class="num">₱3,000.00</td><td class="num">26%</td></tr>
+        <tr><td>Dink Apparel</td><td class="num">9</td><td class="num">₱4,950.00</td><td class="num">−₱3,600.00</td><td class="num">₱1,350.00</td><td class="num">27%</td></tr>
+        <tr><td>Pickle Grip Co.</td><td class="num">1</td><td class="num">₱200.00</td><td class="num">−₱250.00</td><td class="num neg">−₱50.00</td><td class="num neg">−25%</td></tr>
+        <tr class="sum"><td>Total</td><td class="num">19</td><td class="num">₱100,150.00</td><td class="num">−₱80,050.00</td><td class="num">₱20,100.00</td><td class="num">20%</td></tr>
+      </tbody>
+    </table>
+    <p class="foot"><span class="ms">info</span>Sales are after discounts. Damaged or lost items aren't included. See each consignor's statement.</p>
+  </section>
+</div></div></div></div>
+
+<!-- PHONE -->
+<div class="screen" id="phone"><div class="stage"><div class="frame phone"><div class="page">
+  <section class="card new">
+    <span class="tag">New</span>
+    <h2>Consignment profit</h2>
+    <ul class="rows">
+      <li><div class="r1"><b style="font-weight:500">Joola PH</b><span class="num">₱12,000.00 <span class="muted">18%</span></span></div><div class="r2"><span>3 sold</span><span class="num">₱66,000.00 − ₱54,000.00</span></div></li>
+      <li><div class="r1"><b style="font-weight:500">Marco Reyes</b><span class="num">₱3,800.00 <span class="muted">22%</span></span></div><div class="r2"><span>4 sold</span><span class="num">₱17,600.00 − ₱13,800.00</span></div></li>
+      <li><div class="r1"><b style="font-weight:500">Court Kicks PH</b><span class="num">₱3,000.00 <span class="muted">26%</span></span></div><div class="r2"><span>2 sold</span><span class="num">₱11,400.00 − ₱8,400.00</span></div></li>
+      <li><div class="r1"><b style="font-weight:500">Dink Apparel</b><span class="num">₱1,350.00 <span class="muted">27%</span></span></div><div class="r2"><span>9 sold</span><span class="num">₱4,950.00 − ₱3,600.00</span></div></li>
+      <li><div class="r1"><b style="font-weight:500">Pickle Grip Co.</b><span class="num neg">−₱50.00 −25%</span></div><div class="r2"><span>1 sold</span><span class="num">₱200.00 − ₱250.00</span></div></li>
+      <li class="sum"><div class="r1"><span>Total, 19 sold</span><span class="num">₱20,100.00 <span class="muted" style="font-weight:400">20%</span></span></div><div class="r2" style="font-weight:400"><span>Sales − consignor price</span><span class="num">₱100,150.00 − ₱80,050.00</span></div></li>
+    </ul>
+    <p class="foot"><span class="ms">info</span>Sales are after discounts. Damaged or lost items aren't included. See each consignor's statement.</p>
+  </section>
+</div></div></div></div>
+
+<!-- EMPTY -->
+<div class="screen" id="empty"><div class="stage"><div class="frame" style="max-width:720px"><div class="page">
+  <section class="card new">
+    <h2>Consignment profit</h2>
+    <p class="empty">No consigned items sold in this period.</p>
+  </section>
+  <p class="muted" style="font-size:13px;margin-top:12px">Hidden entirely when the venue has no Consignment module, and for roles below admin.</p>
+</div></div></div></div>
+
+<script>
+document.querySelectorAll(".screens button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".screens button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === b.dataset.s));
+}));
+</script>
+</body>
+</html>

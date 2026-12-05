@@ -6,7 +6,7 @@ export const STREAMS = [["court", "Court rental", "#2a78d6"], ["coach", "Coachin
   ["mem", "Membership", "#8b5cf6"], ["ev", "Events and tournaments", "#db2777"]] as const;
 export type Stream = (typeof STREAMS)[number][0];
 interface L { name?: string; productId?: string; categoryId?: string; plan?: unknown; qty?: number; lineTotal?: number; unitPrice?: number; pkg?: { name: string }[]; booking?: { kind?: string } }
-interface O { status: string; openPlay?: unknown; subtotal?: number; total?: number; dateKey?: string; items: L[] }
+interface O { status: string; openPlay?: unknown; subtotal?: number; total?: number; dateKey?: string; items: L[]; consign?: { productId: string; qty: number; cost: number }[] }
 /** Category ids marked "Count as events income". */
 export type EvCats = ReadonlySet<string>;
 
@@ -36,13 +36,16 @@ export function costOn(restocks: R[], pid: string, date: string): number | null 
 export function storeProfit(orders: O[], restocks: R[], evCats?: EvCats) {
   let withCost = 0, cogs = 0, noCost = 0;
   const items: Record<string, { name: string; qty: number; sales: number }> = {};
-  orders.filter((o) => o.status !== "void").forEach((o) => o.items.forEach((l) => {
+  orders.filter((o) => o.status !== "void").forEach((o) => { const costed = new Set<string>(); o.items.forEach((l) => {
     if (streamOf(o, l, evCats) !== "store") return;
     const a = Math.round(lineShare(o, l)), it = (items[l.name ?? "?"] ??= { name: l.name ?? "?", qty: 0, sales: 0 });
     it.qty += l.qty ?? 1; it.sales += a;
+    // consigned: the consignor price snapshot is the cost, counted once per product per order
+    const cs = l.productId ? o.consign?.find((c) => c.productId === l.productId) : undefined;
+    if (cs) { withCost += a; if (!costed.has(cs.productId)) { costed.add(cs.productId); cogs += cs.qty * cs.cost; } return; }
     const d = o.dateKey ? `${o.dateKey.slice(0, 4)}-${o.dateKey.slice(4, 6)}-${o.dateKey.slice(6, 8)}` : "9999-12-31";
     const c = l.pkg || !l.productId ? null : costOn(restocks, l.productId, d);
     if (c == null) noCost += a; else { withCost += a; cogs += c * (l.qty ?? 1); }
-  }));
+  }); });
   return { withCost, cogs, gross: withCost - cogs, noCost, top: Object.values(items).sort((a, b) => b.sales - a.sales).slice(0, 5) };
 }

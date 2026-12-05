@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { doc, query, serverTimestamp, where, writeBatch } from "firebase/firestore";
-import { packagePrice, peso, priceChanged, productBlock, type Category, type MenuItem, type ModifierGroup, type PackageComponent } from "@pm/shared";
+import { bySize, groupKey, packagePrice, peso, priceChanged, productBlock, variantName, type Category, type MenuItem, type ModifierGroup, type PackageComponent } from "@pm/shared";
 import { Banner, Button, Card, Field, Icon, Segmented, Select, Sheet, toast } from "@pm/ui";
 import { db } from "@/firebase/init";
 import { col, ref, useLive } from "@/data/live";
@@ -14,10 +14,11 @@ import { useMembershipOn } from "@/lib/modules";
 
 type Item = MenuItem & { id: string };
 
-async function save(coll: string, id: string | null, data: Record<string, unknown>, summary: string, tenant: string) {
+async function save(coll: string, id: string | null, data: Record<string, unknown>, summary: string, tenant: string, extra?: (b: ReturnType<typeof writeBatch>) => void) {
   const b = writeBatch(db), r = id ? ref(tenant, coll, id) : doc(col(tenant, coll));
   b.set(r, { ...data, updatedAt: serverTimestamp(), ...(id ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
   audit(b, summary, null, "menu", coll, r.id);
+  extra?.(b);
   await b.commit();
   return r.id;
 }
@@ -80,6 +81,7 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
     favorite: !!item?.favorite, available: item?.available !== false, trackStock: !!item?.trackStock, stock: String(item?.stockQty ?? 0), low: String(item?.lowStockThreshold ?? 5),
     groups: item?.modifierGroupIds ?? [], sortOrder: String(item?.sortOrder ?? ""), isPkg: item?.type === "package", needsCoach: !!item?.needsCoach, coachFee: item?.coachFee != null ? fromCentavos(item.coachFee) : "",
     memberPrice: item?.memberPrice != null ? fromCentavos(item.memberPrice) : "",
+    vg: item?.variant?.group ?? "", vl: item?.variant?.label ?? "", renameAll: true,
   });
   const memOn = useMembershipOn(), con = useLive((s) => (item ? s.consign[item.id] : undefined));
   const [comps, setComps] = useState<{ productId: string; qty: string; price: string }[]>((item?.components ?? []).map((c) => ({ productId: c.productId, qty: String(c.qty), price: fromCentavos(c.price) })));
@@ -88,7 +90,12 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
   const pkgTotal = packagePrice(comps.map((c) => ({ price: toCentavos(c.price) || 0 })), feeOk ? fee : null);
   const singles = useMemo(() => items.filter((p) => p.type !== "package" && p.id !== item?.id).sort((a, b) => a.name.localeCompare(b.name)), [items, item]);
   const price = v.isPkg ? pkgTotal : toCentavos(v.price);
-  const valid = v.name.trim() && v.categoryId && price >= 0 && (!v.isPkg || (comps.length && comps.every((c) => c.productId && Number(c.qty) > 0))) && feeOk;
+  const sized = !v.isPkg && !!v.vg.trim() && !!v.vl.trim();
+  const siblings = item && groupKey(item) ? items.filter((p) => p.id !== item.id && groupKey(p) === groupKey(item)) : [];
+  const groupNow = sized ? items.filter((p) => p.id !== item?.id && groupKey(p) === groupKey({ categoryId: v.categoryId, variant: { group: v.vg, label: v.vl } })) : [];
+  const dupSize = groupNow.find((p) => p.variant!.label.trim().toLowerCase() === v.vl.trim().toLowerCase());
+  const renamed = siblings.length > 0 && !!item?.variant && v.vg.trim() !== item.variant.group.trim();
+  const valid = (sized || v.name.trim()) && !dupSize && (!v.isPkg ? !!v.vg.trim() === !!v.vl.trim() : true) && v.categoryId && price >= 0 && (!v.isPkg || (comps.length && comps.every((c) => c.productId && Number(c.qty) > 0))) && feeOk;
 
   async function submit() {
     setBusy(true);
@@ -97,16 +104,21 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
         const x = items.find((p) => p.id === c.productId)!;
         return { productId: c.productId, name: x.name, categoryId: x.categoryId, qty: Number(c.qty), price: toCentavos(c.price) || 0, track: !!x.trackStock, mods: x.modifierGroupIds ?? [] };
       });
-      const name = v.name.trim();
+      const name = sized ? variantName(v.vg, v.vl) : v.name.trim();
       const data: Record<string, unknown> = {
         name, categoryId: v.categoryId, price, favorite: v.favorite, available: v.available, active: true,
         modifierGroupIds: v.isPkg ? [] : v.groups, sortOrder: v.sortOrder.trim() === "" ? null : Number(v.sortOrder),
-        searchKeywords: name.toLowerCase().split(/\s+/).filter(Boolean),
+        searchKeywords: name.toLowerCase().split(/\s+/).filter((w) => w && w !== "–"),
+        variant: sized ? { group: v.vg.trim(), label: v.vl.trim() } : null,
         ...(memOn && !item?.membershipPlanId ? { memberPrice: v.memberPrice.trim() === "" ? null : Math.max(0, toCentavos(v.memberPrice) || 0) } : {}),
         ...(v.isPkg ? { type: "package", components, trackStock: false, stockQty: null, needsCoach: v.needsCoach, coachFee: v.needsCoach ? fee : null } : { type: null, components: null, needsCoach: null, coachFee: null, trackStock: v.trackStock, lowStockThreshold: v.trackStock ? Number(v.low) || 0 : null }),
         ...(!item ? { stockQty: !v.isPkg && v.trackStock ? Number(v.stock) || 0 : null, sold: false, imageUrl: "" } : {}),
       };
-      const id = await save("products", item?.id ?? null, data, `${item ? "item edited" : "item created"}: ${name}`, tenant);
+      const rest = renamed && v.renameAll ? siblings : [];
+      const id = await save("products", item?.id ?? null, data, `${item ? "item edited" : "item created"}: ${name}${rest.length ? `, renamed ${rest.length} other sizes` : ""}`, tenant, (b) => rest.forEach((p) => {
+        const n = variantName(v.vg, p.variant!.label);
+        b.update(ref(tenant, "products", p.id), { name: n, variant: { group: v.vg.trim(), label: p.variant!.label }, searchKeywords: n.toLowerCase().split(/\s+/).filter((w) => w && w !== "–"), updatedAt: serverTimestamp() });
+      }));
       if (priceChanged(item ?? null, price)) logPrice({ productId: id, name, categoryId: v.categoryId, from: item!.price, to: price });
       toast(item ? `${name} saved` : `${name} added`); onClose();
     } catch (e) { toast((e as Error).message, "error"); } finally { setBusy(false); }
@@ -121,7 +133,8 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
     <Sheet open onClose={onClose} title={item ? (ro ? item.name : `Edit ${item.name}`) : "New item"}
       footer={ro ? <Button onClick={onClose}>Close</Button> : <>{item ? <Button variant="plain" className="mr-auto text-danger" onClick={() => void remove()}>Remove</Button> : null}<Button variant="plain" onClick={onClose}>Cancel</Button><Button busy={busy} disabled={!valid} onClick={() => void submit()}>{item ? "Save item" : "Add item"}</Button></>}>
       <fieldset disabled={ro} className="space-y-4">
-        <Field label="Name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
+        {sized ? <div><p className="mb-1.5 text-sm font-medium text-muted">Name</p><p className="flex min-h-11 items-center font-semibold">{variantName(v.vg, v.vl)}</p></div>
+          : <Field label="Name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />}
         {con?.active ? <p className="flex items-center gap-2 text-[14px] text-muted"><Icon name="storefront" size={18} />Consigned by {con.consignorName}. Change it in Consignment.</p> : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <Select label="Category" value={v.categoryId} onChange={(e) => setV({ ...v, categoryId: e.target.value })}>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
@@ -163,6 +176,16 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
           </fieldset>
         ) : (
           <>
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-medium text-muted">Sizes (optional)</legend>
+              <div className="grid grid-cols-[1fr_120px] gap-3">
+                <Field label="Item name" value={v.vg} placeholder="Pickleball Shirt" onChange={(e) => setV({ ...v, vg: e.target.value })} />
+                <Field label="Size" value={v.vl} placeholder="M" onChange={(e) => setV({ ...v, vl: e.target.value })} />
+              </div>
+              <p className="mt-1.5 text-sm text-muted">{dupSize ? <span className="text-danger">{v.vg.trim()} already has size {dupSize.variant!.label}.</span> : !!v.vg.trim() !== !!v.vl.trim() ? "Fill in both, or leave both empty." : "Each size is its own item with its own stock. Sizes of one item show as one tile on the POS."}</p>
+              {renamed ? <label className="mt-2 flex min-h-11 items-center gap-2.5"><input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={v.renameAll} onChange={(e) => setV({ ...v, renameAll: e.target.checked })} />Rename all {siblings.length + 1} sizes</label> : null}
+              {item?.variant && !ro ? <AddSizes tenant={tenant} item={item} have={[item, ...siblings].map((p) => p.variant!.label)} /> : null}
+            </fieldset>
             <label className="flex min-h-11 items-center gap-2.5"><input type="checkbox" className="size-5 accent-[var(--color-accent)]" checked={v.trackStock} onChange={(e) => setV({ ...v, trackStock: e.target.checked })} />Track stock</label>
             {v.trackStock ? (
               <div className="grid gap-4 sm:grid-cols-2">
@@ -187,6 +210,52 @@ function ItemSheet({ ro, tenant, item, cats, groups, items, onClose }: { ro: boo
         <Field label="Order in the menu (optional)" inputMode="numeric" value={v.sortOrder} onChange={(e) => setV({ ...v, sortOrder: e.target.value.replace(/\D/g, "") })} hint="Lower numbers show first." />
       </fieldset>
     </Sheet>
+  );
+}
+
+const SIZE_CHIPS = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
+/** Copies a saved size into new sizes, one product each. Stock starts at 0, filled by a restock. */
+function AddSizes({ tenant, item, have }: { tenant: string; item: Item; have: string[] }) {
+  const [open, setOpen] = useState(false), [pick, setPick] = useState<string[]>([]), [other, setOther] = useState(""), [busy, setBusy] = useState(false);
+  const has = (l: string) => [...have, ...pick].some((x) => x.trim().toLowerCase() === l.trim().toLowerCase());
+  const chips = [...new Set([...SIZE_CHIPS, ...pick])].sort(bySize);
+  async function add() {
+    setBusy(true);
+    try {
+      const b = writeBatch(db), g = item.variant!.group;
+      for (const l of pick) {
+        const r = doc(col(tenant, "products")), name = variantName(g, l);
+        b.set(r, {
+          name, categoryId: item.categoryId, price: item.price, favorite: !!item.favorite, available: item.available !== false, active: true,
+          modifierGroupIds: item.modifierGroupIds ?? [], sortOrder: item.sortOrder ?? null, memberPrice: item.memberPrice ?? null,
+          type: null, components: null, needsCoach: null, coachFee: null, trackStock: !!item.trackStock, lowStockThreshold: item.lowStockThreshold ?? null,
+          stockQty: item.trackStock ? 0 : null, sold: false, imageUrl: item.imageUrl ?? "", variant: { group: g, label: l },
+          searchKeywords: name.toLowerCase().split(/\s+/).filter((w) => w && w !== "–"), createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+        });
+      }
+      audit(b, `sizes added to ${g}: ${pick.join(", ")}`, null, "menu", "products", item.id);
+      await b.commit();
+      toast(`${pick.length} size${pick.length > 1 ? "s" : ""} added`); setPick([]); setOpen(false);
+    } catch (e) { toast((e as Error).message, "error"); } finally { setBusy(false); }
+  }
+  if (!open) return <Button variant="tinted" className="mt-2" onClick={() => setOpen(true)}><Icon name="add" />Add sizes</Button>;
+  return (
+    <div className="mt-3 rounded-[var(--radius-card)] bg-bg p-3.5">
+      <p className="mb-2 text-sm text-muted">Price, category, options and stock settings are copied from {item.variant!.label}. Stock starts at 0.</p>
+      <div className="flex flex-wrap gap-2">
+        {chips.map((l) => { const exists = have.some((x) => x.toLowerCase() === l.toLowerCase()), on = pick.includes(l); return (
+          <button key={l} type="button" disabled={exists} aria-pressed={on} onClick={() => setPick(on ? pick.filter((x) => x !== l) : [...pick, l])}
+            className={`min-h-11 min-w-14 rounded-[var(--radius-field)] px-3 font-medium ${exists ? "bg-fill text-muted" : on ? "bg-accent text-white" : "border border-line bg-surface"}`}>{l}</button>); })}
+      </div>
+      <div className="mt-2 flex items-end gap-2">
+        <Field className="flex-1" label="Other size" value={other} placeholder="Youth" onChange={(e) => setOther(e.target.value)} />
+        <Button variant="tinted" disabled={!other.trim() || has(other)} onClick={() => { setPick([...pick, other.trim()]); setOther(""); }}>Add</Button>
+      </div>
+      <div className="mt-3 flex justify-end gap-2">
+        <Button variant="plain" onClick={() => { setOpen(false); setPick([]); }}>Cancel</Button>
+        <Button busy={busy} disabled={!pick.length} onClick={() => void add()}>{pick.length ? `Add ${pick.length} size${pick.length > 1 ? "s" : ""}` : "Add sizes"}</Button>
+      </div>
+    </div>
   );
 }
 

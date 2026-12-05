@@ -16,6 +16,8 @@ export interface MenuItem {
   /** coaching package: what the coach earns per package; part of the package price. null/missing = not set yet (can't be sold) */
   coachFee?: number | null;
   trackStock?: boolean; stockQty?: number | null; lowStockThreshold?: number | null;
+  /** one size of an item: products with the same group + category show as one item with sizes */
+  variant?: { group: string; label: string } | null;
   available?: boolean; active?: boolean; favorite?: boolean; sortOrder?: number;
   imageUrl?: string; searchKeywords?: string[];
   membershipPlanId?: string; memberPrice?: number | null; memLenN?: number; memLenU?: "months" | "days";

@@ -8,6 +8,7 @@ import { col, ref, useLive } from "@/data/live";
 import { audit } from "@/data/writes";
 import { useTabLevel } from "@/lib/useTab";
 import { useSession } from "@/stores/session";
+import { ImportSection } from "./ImportSection";
 
 type Any = { [k: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Col = [string, "t" | "m" | "n" | "d"];
@@ -89,6 +90,7 @@ const WIPES = [
   ["vouchers", "Delete vouchers data", "Removes every voucher code and the free pass log. Orders paid with a voucher stay.", ["vouchers", "voucherUses"]],
   ["ledger", "Delete ledger data", "Removes every ledger entry, account and starting balance. The Ledger goes back to setup. Orders, expenses and restocks stay.", ["ledgerEntries", "ledgerAccounts", "ledgerOpenings"]],
   ["logs", "Delete all logs", "Removes the audit log and the queue log. One new entry records that the logs were cleared.", ["auditLog", "queueLogs"]],
+  ["items", "Delete all items", "Removes every item, category and option, the stock history, and all consignment: consignors, consigned items, stock moves and payouts, including anything still owed. Orders and restocks keep the item names.", ["products", "categories", "modifierGroups", "stockMovements", "consignItems", "consignors", "consignMoves", "consignPayouts"]],
   ["all", "Delete everything except items", "Keeps the menu, staff, settings, permissions and recurring bills. Deletes all other records, including the ledger, consignors and consignment setup. Every item's stock goes to 0 and its last cost is cleared.", EVERYTHING],
 ] as const;
 
@@ -110,9 +112,10 @@ export default function DataPage() {
     const tot = Object.values(out).reduce((s, x) => s + x, 0), b = writeBatch(db); audit(b, `${w[1].toLowerCase()} (${tot} records)`, "testing", "settings", "data", w[0]); await b.commit().catch(() => {});
     setMsg(`Deleted ${tot.toLocaleString()} records.${failed.length ? ` Not finished: ${failed.join("; ")}. Run it again to finish the rest.` : ""}`); setW(null); setTyped(""); setWbusy(false);
   }
-  const P = pick, consOn = useTabLevel("a_cons") !== "hide";
+  const P = pick, consOn = useTabLevel("a_cons") !== "hide", canImport = useTabLevel("a_data") === "edit";
   return (
     <div className="mx-auto max-w-3xl px-5 py-5">
+      {del || !canImport ? null : <ImportSection />}
       {del ? null : <section className="rounded-[var(--radius-card)] border border-border p-5">
         <h2 className="text-[17px] font-semibold">Download data</h2>
         <p className="mb-4 text-[15px] text-muted">One Excel file with a sheet for each item you pick. Amounts are in pesos.</p>

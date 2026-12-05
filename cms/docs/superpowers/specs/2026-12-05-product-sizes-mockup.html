@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Product sizes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0">
+<style>
+:root{--accent:#15803d;--soft:#dcfce7;--fill:#f2f3f5;--bg:#f5f6f7;--ink:#111827;--muted:#6b7280;--line:rgb(17 24 39/.07);--border:rgb(17 24 39/.08);--danger:#dc2626;--warn:#9a3412}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+.ms{font-family:"Material Symbols Rounded";font-size:20px;vertical-align:-5px}
+.note{background:#fffbeb;border-bottom:1px solid #fde68a;padding:8px 20px;font-size:13px;color:#78350f}
+.screens{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--border);background:var(--bg)}
+.screens button{border:1px solid var(--border);background:#fff;min-height:40px;padding:0 14px;border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
+.screens button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stage{padding:20px;display:flex;justify-content:center;gap:24px;flex-wrap:wrap}
+.frame{width:100%;max-width:1000px}.frame.phone{max-width:375px;border:1px solid var(--border);border-radius:16px;overflow:hidden;position:relative;min-height:640px;background:#fff}
+.page{padding:20px}
+h2{font-size:16px;font-weight:600;margin:0 0 12px}h3{font-size:15px;font-weight:600;margin:0}
+.num{font-variant-numeric:tabular-nums}.muted{color:var(--muted)}.red{color:var(--danger)}.amber{color:var(--warn)}
+.new{outline:2px dashed var(--accent);outline-offset:4px}
+.cap{font-size:13px;color:var(--muted);margin:14px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chips span{min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--fill);font-size:14px;font-weight:500}
+.chips span.on{background:var(--ink);color:#fff}
+/* POS grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.tile{border:1px solid var(--border);border-radius:14px;padding:12px;min-height:132px;display:flex;flex-direction:column;position:relative}
+.tile .img{height:44px;border-radius:10px;background:var(--fill);display:grid;place-items:center;color:var(--muted);margin-bottom:8px}
+.tile b{font-weight:500;font-size:14px}.tile .pr{font-size:14px;color:var(--muted)}
+.tile .st{margin-top:auto;padding-top:6px;font-size:13px}
+.badge{position:absolute;top:8px;right:8px;min-width:24px;height:24px;border-radius:12px;background:var(--accent);color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center;padding:0 6px}
+.sizes-ico{font-size:12px;color:var(--muted);display:inline-flex;gap:3px;align-items:center}
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgb(17 24 39/.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;padding:16px 16px 20px}
+.sheet.side{position:static;border:1px solid var(--border);border-radius:16px;max-width:420px;width:100%}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.x{width:44px;height:44px;border:0;background:none;border-radius:22px;display:grid;place-items:center;color:var(--muted)}
+.szs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.sz{border:1px solid var(--border);border-radius:12px;min-height:64px;padding:8px;text-align:center;display:flex;flex-direction:column;justify-content:center;background:#fff;font:inherit}
+.sz b{font-size:17px;font-weight:600}.sz span{font-size:13px}
+.sz.out{border-color:#fecaca;background:#fef2f2}.sz.out b{color:var(--muted)}
+.sz.in{border-color:var(--accent);background:var(--soft)}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;font-weight:500;color:var(--muted);text-align:right;padding:0 0 6px 12px}th:first-child{text-align:left;padding-left:0}
+td{border-top:1px solid var(--line);padding:10px 0 10px 12px;text-align:right}td:first-child{text-align:left;padding-left:0}
+tr.grp td{font-weight:600;background:var(--bg)}tr.grp td:first-child{padding-left:8px}
+tr.kid td:first-child{padding-left:36px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
+.pill.ok{background:var(--soft);color:var(--accent)}.pill.low{background:#ffedd5;color:var(--warn)}.pill.out{background:#fee2e2;color:var(--danger)}
+/* form */
+.card{border:1px solid var(--border);border-radius:14px;padding:16px}
+.f{margin-bottom:14px}.f label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.in{border:1px solid var(--border);border-radius:10px;min-height:44px;padding:10px 12px;background:#fff}
+.in.ro{background:var(--fill);color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick span{min-height:44px;min-width:56px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:10px;padding:0 12px;font-weight:500}
+.pick span.have{background:var(--fill);color:var(--muted)}.pick span.on{border-color:var(--accent);background:var(--soft);color:var(--accent)}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--border);background:#fff;font:inherit;font-weight:500;padding:0 16px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--bg)}
+.box{width:22px;height:22px;border-radius:6px;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none;margin-top:1px}
+.screen{display:none}.screen.on{display:block}
+</style>
+</head>
+<body>
+<p class="note">Mockup for owner review. Dashed outline = new. Sizes are separate products under the hood; only how they're shown changes.</p>
+<div class="screens" role="toolbar" aria-label="Screens">
+  <button data-s="pos" aria-pressed="true">POS grid</button>
+  <button data-s="sheet" aria-pressed="false">Size sheet</button>
+  <button data-s="menu" aria-pressed="false">Menu › Add sizes</button>
+  <button data-s="inv" aria-pressed="false">Inventory</button>
+  <button data-s="mark" aria-pressed="false">Consignment › Mark</button>
+</div>
+
+<!-- POS -->
+<div class="screen on" id="pos"><div class="stage"><div class="frame"><div class="page">
+  <div class="chips"><span>Favorites</span><span>All</span><span>Drinks</span><span>Snacks</span><span class="on">Merch</span></div>
+  <div class="grid">
+    <div class="tile new"><span class="badge">2</span><div class="img"><span class="ms">apparel</span></div><b>Pickleball Shirt</b><span class="pr num">₱600 – ₱650</span><span class="sizes-ico"><span class="ms" style="font-size:14px;vertical-align:0">straighten</span>6 sizes</span><span class="st amber">S, 2XL out</span></div>
+    <div class="tile new"><div class="img"><span class="ms">apparel</span></div><b>Dri-fit Visor</b><span class="pr num">₱350</span><span class="sizes-ico"><span class="ms" style="font-size:14px;vertical-align:0">straighten</span>2 sizes</span><span class="st amber">Low on L</span></div>
+    <div class="tile"><div class="img"><span class="ms">sports_tennis</span></div><b>Joola Perseus 16mm</b><span class="pr num">₱4,500</span><span class="st amber">3 left</span></div>
+    <div class="tile new"><div class="img"><span class="ms">apparel</span></div><b>Club Hoodie</b><span class="pr num">₱1,200</span><span class="sizes-ico"><span class="ms" style="font-size:14px;vertical-align:0">straighten</span>4 sizes</span><span class="st red">Out of stock</span></div>
+    <div class="tile"><div class="img"><span class="ms">sports_baseball</span></div><b>Franklin X-40 (3 pack)</b><span class="pr num">₱750</span></div>
+  </div>
+  <p class="cap">One tile per shirt. Badge = all sizes in the cart. Search "shirt" or "2XL" finds the tile.</p>
+</div></div></div></div>
+
+<!-- SIZE SHEET -->
+<div class="screen" id="sheet"><div class="stage">
+  <div class="frame phone"><div class="page" style="opacity:.4"><div class="chips"><span class="on">Merch</span></div><div class="grid" style="grid-template-columns:1fr 1fr"><div class="tile"><b>Pickleball Shirt</b></div><div class="tile"><b>Dri-fit Visor</b></div></div></div>
+    <div class="scrim"></div>
+    <div class="sheet new">
+      <div class="sh"><div><h3>Pickleball Shirt</h3><span class="muted" style="font-size:14px">Pick a size</span></div><button class="x" aria-label="Close"><span class="ms">close</span></button></div>
+      <div class="szs">
+        <button class="sz"><b>XS</b><span class="muted">3 left</span></button>
+        <button class="sz out"><b>S</b><span class="red">Out</span></button>
+        <button class="sz in"><b>M</b><span class="muted">5 left · 1 in cart</span></button>
+        <button class="sz"><b>L</b><span class="amber">2 left</span></button>
+        <button class="sz in"><b>XL</b><span class="muted">4 left · 1 in cart</span></button>
+        <button class="sz out"><b>2XL</b><span class="red">Out · ₱650</span></button>
+      </div>
+      <p class="cap">Tap a size to add one. If the shirt has options (e.g. print name), the options sheet opens next. Price is shown only where a size costs more.</p>
+    </div>
+  </div>
+  <div style="max-width:320px;align-self:center">
+    <h2>375px phone</h2>
+    <p class="muted">3 per row, each at least 64px tall. An out-of-stock size can still be picked, same as a single product today. It just shows red.</p>
+    <p class="muted">Minus on the tile with 2 sizes in the cart opens this sheet with a − on M and XL.</p>
+  </div>
+</div></div>
+
+<!-- MENU -->
+<div class="screen" id="menu"><div class="stage">
+  <div class="card new" style="max-width:460px;width:100%">
+    <h2>Sizes</h2>
+    <div class="row2">
+      <div class="f"><label>Item name</label><div class="in">Pickleball Shirt</div></div>
+      <div class="f"><label>Size</label><div class="in">M</div></div>
+    </div>
+    <div class="f"><label>Product name</label><div class="in ro">Pickleball Shirt – M</div></div>
+    <button class="btn"><span class="ms">add</span> Add sizes</button>
+    <p class="cap">Leave both empty for an item without sizes.</p>
+  </div>
+  <div class="sheet side new">
+    <div class="sh"><h3>Add sizes to Pickleball Shirt</h3><button class="x" aria-label="Close"><span class="ms">close</span></button></div>
+    <p class="muted" style="margin:0 0 12px;font-size:14px">Each size becomes its own item with its own stock. Price, category and options are copied from M.</p>
+    <div class="pick"><span>XS</span><span class="on">S</span><span class="have">M</span><span class="on">L</span><span class="on">XL</span><span class="on">2XL</span><span>3XL</span><span><span class="ms">add</span>Other</span></div>
+    <p class="cap">Grey = already exists.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn">Cancel</button><button class="btn pri">Add 4 sizes</button></div>
+  </div>
+</div></div>
+
+<!-- INVENTORY -->
+<div class="screen" id="inv"><div class="stage"><div class="frame" style="max-width:820px"><div class="page">
+  <h2>Inventory</h2>
+  <table>
+    <thead><tr><th>Item</th><th>Stock</th><th>Status</th><th>Last cost</th><th>Price</th></tr></thead>
+    <tbody>
+      <tr class="grp new"><td><span class="ms">expand_more</span> Pickleball Shirt</td><td class="num">14</td><td><span class="pill out">2 out</span></td><td></td><td class="num">₱600 – ₱650</td></tr>
+      <tr class="kid"><td>XS</td><td class="num">3</td><td><span class="pill ok">OK</span></td><td class="num">₱320</td><td class="num">₱600</td></tr>
+      <tr class="kid"><td>S</td><td class="num red">0</td><td><span class="pill out">Out</span></td><td class="num">₱320</td><td class="num">₱600</td></tr>
+      <tr class="kid"><td>M</td><td class="num">5</td><td><span class="pill ok">OK</span></td><td class="num">₱320</td><td class="num">₱600</td></tr>
+      <tr class="kid"><td>L</td><td class="num">2</td><td><span class="pill low">Low</span></td><td class="num">₱320</td><td class="num">₱600</td></tr>
+      <tr class="kid"><td>XL</td><td class="num">4</td><td><span class="pill ok">OK</span></td><td class="num">₱320</td><td class="num">₱600</td></tr>
+      <tr class="kid"><td>2XL</td><td class="num red">0</td><td><span class="pill out">Out</span></td><td class="num">₱350</td><td class="num">₱650</td></tr>
+      <tr><td>Joola Perseus 16mm</td><td class="num">3</td><td><span class="pill low">Low</span></td><td class="num">₱3,200</td><td class="num">₱4,500</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">Restock and adjust still pick one size ("Pickleball Shirt – M"). Group row tap collapses. Low/out filters keep a group if any size matches.</p>
+</div></div></div></div>
+
+<!-- MARK -->
+<div class="screen" id="mark"><div class="stage">
+  <div class="card" style="max-width:440px;width:100%">
+    <h2>Mark as consigned</h2>
+    <div class="f"><label>Item</label><div class="in">Pickleball Shirt – M</div></div>
+    <div class="f"><label>Consignor</label><div class="in">Dink Apparel</div></div>
+    <div class="f"><label>Consignor price</label><div class="in num">₱400.00</div></div>
+    <div class="chk new"><span class="box"><span class="ms" style="font-size:16px;vertical-align:0">check</span></span><div><b style="font-weight:500">Mark all 6 sizes</b><br><span class="muted" style="font-size:14px">XS, S, M, L, XL, 2XL at ₱400.00. You can change one size's price later.</span></div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn">Cancel</button><button class="btn pri">Mark 6 items</button></div>
+  </div>
+  <div style="max-width:320px;align-self:center">
+    <p class="muted">Deliveries, sales, pull-outs, damage, statements and payouts already work per size. Lines read "Pickleball Shirt – M".</p>
+  </div>
+</div></div>
+
+<script>
+document.querySelectorAll(".screens button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".screens button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === b.dataset.s));
+}));
+</script>
+</body>
+</html>

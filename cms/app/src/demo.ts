@@ -162,7 +162,7 @@ function seedPayroll() {
 function seedConsign() {
   const b = writeBatch(db), C = (n: string, id: string) => doc(db, "companies", "pkl", n, id), T = todayISO();
   const who = { mr: "Marco Reyes", ck: "Court Kicks PH", da: "Dink Apparel" } as const;
-  const item = { joola: ["Joola Perseus 16mm", "mr", 300000, 450000], vang: ["Selkirk Vanguard Power Air", "mr", 480000, 650000], asics: ["Asics Gel-Renma, size 9", "ck", 420000, 520000], shirt: ["Dri-fit shirt, black, M", "da", 40000, 60000] } as const;
+  const item = { joola: ["Joola Perseus 16mm", "mr", 300000, 450000], vang: ["Selkirk Vanguard Power Air", "mr", 480000, 650000], asics: ["Asics Gel-Renma, size 9", "ck", 420000, 520000], shirt: ["Dri-fit shirt, black – M", "da", 40000, 60000] } as const;
   let n = 0;
   const mv = (type: "delivery" | "sale" | "damage", pid: keyof typeof item, qty: number, ago: number, x: { reason?: string; payoutId?: string; staff?: string } = {}) => {
     const [productName, cid, cost, price] = item[pid], date = isoPlus(T, -ago), dk = date.replaceAll("-", ""), id = `demo-cm-${++n}`, line = { productId: pid, productName, consignorId: cid, consignorName: who[cid], qty, cost };
@@ -224,7 +224,10 @@ export function startDemo() {
       P("cr", "Court Rental 1 hr", "court", 50000, { favorite: true }), P("tee", "PKL Dri-fit Tee", "merch", 65000, { available: false }),
       P("tourn", "Tournament entry", "events", 80000),
       P("joola", "Joola Perseus 16mm", "merch", 450000, { trackStock: true, stockQty: 3 }), P("vang", "Selkirk Vanguard Power Air", "merch", 650000, { trackStock: true, stockQty: 1 }),
-      P("asics", "Asics Gel-Renma, size 9", "merch", 520000, { trackStock: true, stockQty: 2 }), P("shirt", "Dri-fit shirt, black, M", "merch", 60000, { trackStock: true, stockQty: 8 }),
+      P("asics", "Asics Gel-Renma, size 9", "merch", 520000, { trackStock: true, stockQty: 2 }), P("shirt", "Dri-fit shirt, black – M", "merch", 60000, { trackStock: true, stockQty: 8, variant: { group: "Dri-fit shirt, black", label: "M" } }),
+      P("shirt-l", "Dri-fit shirt, black – L", "merch", 60000, { trackStock: true, stockQty: 4, variant: { group: "Dri-fit shirt, black", label: "L" } }),
+      P("shirt-xl", "Dri-fit shirt, black – XL", "merch", 60000, { trackStock: true, stockQty: 2, variant: { group: "Dri-fit shirt, black", label: "XL" } }),
+      ...([["XS", 3], ["S", 0], ["M", 5], ["L", 2], ["XL", 4], ["2XL", 0]] as const).map(([l, q]) => P(`pbs-${l}`, `Pickleball Shirt – ${l}`, "merch", l === "2XL" ? 65000 : 60000, { trackStock: true, stockQty: q, lowStockThreshold: 2, variant: { group: "Pickleball Shirt", label: l } })),
       P("mplan_m", "Monthly membership", "membership", 50000, { membershipPlanId: "m", memLenN: 1, memLenU: "months" }),
       P("pc", "Private Coaching", "court", 100000, { type: "package", needsCoach: true, coachFee: 50000, components: [{ productId: "cr", name: "Court Rental 1 hr", categoryId: "court", qty: 1, price: 50000, track: false }] }),
     ],
