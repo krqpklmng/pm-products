@@ -1,4 +1,5 @@
 /** Consignment ledger math. Money is integer centavos; dateKey is Asia/Manila YYYYMMDD. */
+import { lineShare } from "./analytics";
 
 export type ConsignMoveType = "sale" | "void" | "delivery" | "pullout" | "damage";
 export const OWED_TYPES: ConsignMoveType[] = ["sale", "void", "damage"];
@@ -111,4 +112,25 @@ export function unmarkBlock(stockQty: number, unpaidCount: number): string | nul
   if (stockQty > 0) return "Pull out or sell the remaining stock first.";
   if (unpaidCount > 0) return "Pay this consignor's open lines first.";
   return null;
+}
+
+export interface ConsignProfitRow { consignorId: string; name: string; qty: number; sales: number; cost: number; profit: number }
+type ProfitOrder = { status: string; dateKey?: string; subtotal?: number; total?: number; items: { productId?: string; lineTotal?: number; unitPrice?: number; qty?: number }[]; consign?: ConsignLine[] };
+/** Profit per consignor from orders: selling share after order discount minus the consignor price snapshot. Voids skipped. */
+export function consignProfit(orders: ProfitOrder[]): ConsignProfitRow[] {
+  const rows = new Map<string, ConsignProfitRow & { dk: string }>();
+  for (const o of orders) {
+    if (o.status === "void" || !o.consign?.length) continue;
+    const dk = o.dateKey ?? "";
+    for (const c of o.consign) {
+      const r = rows.get(c.consignorId) ?? { consignorId: c.consignorId, name: c.consignorName, qty: 0, sales: 0, cost: 0, profit: 0, dk };
+      if (dk >= r.dk) { r.name = c.consignorName; r.dk = dk; }
+      r.qty += c.qty; r.cost += c.qty * c.cost;
+      const own = o.items.filter((l) => l.productId === c.productId);
+      // sold inside a package: the package price isn't split per part, so count it at the consignor price (no profit, no loss)
+      r.sales += own.length ? own.reduce((t, l) => t + lineShare(o, l), 0) : c.qty * c.cost;
+      rows.set(c.consignorId, r);
+    }
+  }
+  return [...rows.values()].map(({ dk: _, ...r }) => { const sales = Math.round(r.sales); return { ...r, sales, profit: sales - r.cost }; }).sort((a, b) => b.profit - a.profit);
 }

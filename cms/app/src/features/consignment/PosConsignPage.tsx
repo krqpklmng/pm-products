@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { bySize } from "@pm/shared";
 import { Button, Icon } from "@pm/ui";
 import { useLive } from "@/data/live";
 import { useTabLevel } from "@/lib/useTab";
@@ -12,7 +13,7 @@ export function PosConsignPage() {
   const [open, setOpen] = useState(false);
   const all = products.filter((p) => consign[p.id]?.active);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const list = all.filter((p) => words.every((w) => `${p.name} ${consign[p.id]!.consignorName}`.toLowerCase().includes(w))).sort((a, b) => a.name.localeCompare(b.name));
+  const list = all.filter((p) => words.every((w) => `${p.name} ${consign[p.id]!.consignorName}`.toLowerCase().includes(w))).sort((a, b) => (a.variant?.group ?? a.name).localeCompare(b.variant?.group ?? b.name) || bySize(a.variant?.label ?? "", b.variant?.label ?? ""));
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-5">

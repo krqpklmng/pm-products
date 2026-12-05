@@ -14,10 +14,11 @@ Defines what you sell: categories, items, packages, options and prices.
 ## What you can do
 1. Add a category first (for example Drinks, Food, Court services), then add items to it.
 2. Add an item: name, price, optional member price, starting stock and low-stock warning.
-3. Add options (such as size) that the cashier is asked about when adding the item.
-4. Build a package: a bundle of items sold at one price. Mark it "Needs a coach" for coaching packages and set the Coach fee.
-5. Set the order items show in (lower numbers show first).
-6. Create the "Open Play" product (with session options) and the "Court Rental" product your venue needs.
+3. Add options (such as flavor or print name) that the cashier is asked about when adding the item. They don't have their own stock.
+4. Sell an item in sizes (for example a shirt in XS to 2XL): fill in "Item name" and "Size" under Sizes, save, then tap **Add sizes**. Each size is its own item with its own stock and price. They show as one tile on the POS.
+5. Build a package: a bundle of items sold at one price. Mark it "Needs a coach" for coaching packages and set the Coach fee.
+6. Set the order items show in (lower numbers show first).
+7. Create the "Open Play" product (with session options) and the "Court Rental" product your venue needs.
 
 ## Settings
 | Setting | What it does | Who can change it |

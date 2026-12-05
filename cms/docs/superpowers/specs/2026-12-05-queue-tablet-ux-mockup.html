@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queue on a tablet mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+<style>
+/* Mockup: Queue page made simpler for non-technical staff on a tablet. Proposal only, not built. */
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:auto;color:#111827;background:#e5e7eb;padding:28px 20px 60px}
+.ms{font-family:"Material Symbols Rounded";font-size:22px;line-height:1;vertical-align:middle;font-weight:normal}
+h1.page{font-size:22px;max-width:1180px;margin:0 auto 6px}
+p.lead{max-width:1180px;margin:0 auto 28px;color:#4b5563}
+.frame{margin:0 auto 18px;flex:none;background:#fff;border-radius:22px;box-shadow:0 10px 30px rgb(0 0 0/.12);overflow:hidden;position:relative}
+.cap{max-width:1180px;margin:34px auto 10px;font-size:13px;font-weight:600;color:#6b7280;text-transform:none}
+.cap b{color:#111827;font-size:16px;display:block;margin-bottom:2px}
+.notes{max-width:1180px;margin:0 auto;display:grid;gap:6px;font-size:14px;color:#374151;padding-left:18px}
+.mu{color:#6b7280}
+.num{font-variant-numeric:tabular-nums}
+.btn{min-height:48px;border-radius:14px;border:0;padding:0 18px;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.pri{background:#15803d;color:#fff}
+.tint{background:#eaf6ee;color:#15803d}
+.fill{background:#f2f3f5;color:#111827}
+.ghost{background:none;color:#6b7280}
+.wide{width:100%}
+.lv{display:inline-grid;place-items:center;height:21px;min-width:27px;padding:0 6px;border-radius:99px;border:1px solid rgb(0 0 0/.15);font-size:11px;font-weight:700}
+.N{background:#2f80ed;color:#fff}.LI{background:#f5c400;color:#1f2937}.HI{background:#f97316;color:#fff}.A{background:#dc2626;color:#fff}.B{background:#fff;color:#1f2937}
+.av{width:36px;height:36px;border-radius:50%;background:#e5e7eb;display:grid;place-items:center;font-weight:700;font-size:12px;color:#4b5563;flex:none}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #eef0f2}
+.top h2{font-size:20px}
+.top .stat{color:#6b7280;font-size:14px}
+.run{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:14px;background:#eaf6ee;color:#15803d;font-weight:600;font-size:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:#15803d}
+.sp{flex:1}
+
+/* landscape */
+.land{width:1180px;flex:none;height:820px;display:grid;grid-template-rows:auto 1fr}
+.body{display:grid;grid-template-columns:1fr 360px;min-height:0}
+.courts{padding:16px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:14px;overflow:hidden;background:#f5f6f7}
+.rail{border-left:1px solid #eef0f2;display:grid;grid-template-rows:auto 1fr;min-height:0}
+.ct{background:#fff;border:2px solid #e5e7eb;border-radius:18px;padding:14px 14px 12px;display:flex;flex-direction:column;cursor:pointer}
+.ct .hd{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.ct .no{font-size:28px;font-weight:700;line-height:1}
+.ct .st{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px}
+.ct .clk{margin-left:auto;font-size:30px;font-weight:700;line-height:1}
+.ct .sub{font-size:12px;color:#6b7280;text-align:right}
+.team{display:grid;gap:2px}
+.pl{display:flex;align-items:center;gap:8px;min-height:36px;font-size:16px;font-weight:500}
+.pl .nm{flex:1;min-width:0}
+.vs{font-size:12px;color:#9ca3af;text-align:center;margin:2px 0}
+.ct .act{margin-top:auto;padding-top:10px;display:flex;gap:8px}
+.ct .act .btn{flex:1}
+.ct.play{border-color:#86c79c}.ct.play .st{background:#eaf6ee;color:#15803d}.ct.play .clk{color:#15803d}
+.ct.late{border-color:#f3a5a5}.ct.late .st{background:#fde8e8;color:#b91c1c}.ct.late .clk{color:#dc2626}
+.ct.called{border-color:#f5b971;background:#fffaf2}.ct.called .st{background:#fdecd3;color:#9a5b05}
+.ct.free{border-style:dashed;background:#fff}.ct.free .st{background:#f2f3f5;color:#4b5563}
+.miss{display:flex;align-items:center;gap:8px;min-height:36px;color:#b91c1c;font-weight:600;font-size:15px}
+.miss .av{background:#fde8e8;color:#b91c1c}
+.freebox{flex:1;display:grid;place-items:center;text-align:center;color:#6b7280;font-size:15px}
+.freebox b{display:block;color:#111827;font-size:17px;margin-bottom:2px}
+
+.nx{padding:14px 16px;border-bottom:1px solid #eef0f2}
+.rh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.rh h3{font-size:17px}
+.nxc{border:1.5px solid #e5e7eb;border-radius:14px;padding:10px 12px}
+.nxc .row{display:flex;gap:6px;flex-wrap:wrap;font-size:15px;font-weight:500;align-items:center}
+.nxc .sep{color:#9ca3af;font-size:12px;font-weight:400}
+.later{margin-top:8px;font-size:14px;color:#6b7280}
+.wl{overflow:hidden;padding:14px 16px}
+.seg{display:flex;background:#f2f3f5;border-radius:12px;padding:3px;margin-bottom:8px}
+.seg span{flex:1;text-align:center;min-height:40px;display:grid;place-items:center;border-radius:10px;font-size:14px;font-weight:500}
+.seg .on{background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.08);font-weight:600}
+.pr{display:flex;align-items:center;gap:10px;min-height:56px;border-bottom:1px solid #f1f2f4}
+.pr .t{flex:1;min-width:0}
+.pr .t b{display:block;font-weight:600;font-size:15px}
+.pr .t small{font-size:13px;color:#6b7280}
+.wait{font-weight:700;font-size:15px;text-align:right;min-width:52px}
+.wait.long{color:#dc2626}
+.badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#fef3c7;color:#92400e;margin-left:4px}
+.chev{color:#9ca3af}
+
+.legend{position:absolute;left:16px;bottom:12px;display:flex;gap:12px;align-items:center;font-size:12px;color:#4b5563;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:6px 10px}
+
+/* overlay sheets */
+.dim{position:absolute;inset:0;background:rgb(17 24 39/.35);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:520px;max-width:100%;background:#fff;border-radius:22px 22px 0 0;padding:20px 22px 22px}
+.sheet .sh{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.sheet .sh b{font-size:22px}
+.x{margin-left:auto;width:44px;height:44px;border-radius:50%;background:#f3f4f6;display:grid;place-items:center;color:#6b7280}
+.big{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;border-radius:16px;border:1.5px solid #e5e7eb;padding:10px 14px;text-align:left;background:#fff;font:inherit;margin-top:10px;cursor:pointer}
+.big .ms{font-size:28px;color:#15803d}
+.big b{display:block;font-size:17px}
+.big small{display:block;color:#6b7280;font-size:14px}
+.big.main{background:#15803d;border-color:#15803d;color:#fff}.big.main .ms,.big.main small{color:#fff}
+.big.warn .ms{color:#b91c1c}.big.warn b{color:#b91c1c}
+.rep{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.rep button{min-height:52px;border-radius:12px;border:1.5px solid #e5e7eb;background:#fff;font:500 15px Inter,system-ui,sans-serif;display:flex;align-items:center;gap:8px;padding:0 10px}
+.rep button .ms{font-size:20px;color:#6b7280;margin-left:auto}
+
+/* portrait */
+.port{width:768px;height:1024px;display:grid;grid-template-rows:auto auto 1fr auto}
+.port .courts{grid-template-columns:1fr 1fr;grid-auto-rows:auto;overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #e5e7eb;background:#fff}
+.tabs span{min-height:64px;display:grid;place-items:center;align-content:center;gap:2px;font-size:13px;font-weight:600;color:#6b7280}
+.tabs .on{color:#15803d}
+.tabs .ms{font-size:26px}
+.nxbar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#eaf6ee;border-bottom:1px solid #d5ecdc;font-size:15px}
+.nxbar b{font-weight:600}
+
+/* compare table */
+table{max-width:1180px;margin:0 auto;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;font-size:14px;width:100%}
+th,td{padding:10px 14px;text-align:left;vertical-align:top;border-bottom:1px solid #f1f2f4}
+th{background:#f9fafb;font-weight:600;color:#4b5563}
+</style>
+</head>
+<body>
+
+<h1 class="page">Queue on a tablet: simpler for staff</h1>
+<p class="lead">Proposal only. Same data and same queue engine. The changes are layout, tap size and words. Sizes are a 11" tablet (1180 × 820 landscape, 768 × 1024 portrait).</p>
+
+<!-- ============ 1. LANDSCAPE BOARD ============ -->
+<div class="cap"><b>1. Landscape: everything on one screen, no scrolling</b>Courts on the left, who is next and who is waiting on the right.</div>
+<div class="frame land">
+  <div class="top">
+    <div>
+      <h2>Evening 1</h2>
+      <div class="stat num">8 playing · 5 waiting · 1 resting</div>
+    </div>
+    <div class="sp"></div>
+    <span class="run"><span class="dot"></span>Queue runs on this tablet</span>
+    <button class="btn fill"><span class="ms">tv</span>TV</button>
+    <button class="btn fill"><span class="ms">leaderboard</span>Standings</button>
+    <button class="btn fill"><span class="ms">more_horiz</span>More</button>
+  </div>
+  <div class="body">
+    <div class="courts">
+      <div class="ct play">
+        <div class="hd"><span class="no">1</span><span class="st">Playing</span><span class="clk num">09:12</span></div>
+        <div class="sub num">of 15 min</div>
+        <div class="team">
+          <div class="pl"><span class="av">JD</span><span class="nm">Juan dela Cruz <span class="badge">Last game</span></span><span class="lv LI">LI</span></div>
+          <div class="pl"><span class="av">MS</span><span class="nm">Mia S</span><span class="lv A">A</span></div>
+          <div class="vs">vs</div>
+          <div class="pl"><span class="av">BR</span><span class="nm">Ben Reyes</span><span class="lv N">N</span></div>
+          <div class="pl"><span class="av">CT</span><span class="nm">Carlo Tan</span><span class="lv N">N</span></div>
+        </div>
+        <div class="act"><button class="btn pri">Game over</button></div>
+      </div>
+      <div class="ct called">
+        <div class="hd"><span class="no">2</span><span class="st">Called · waiting for players</span><span class="clk num" style="font-size:18px;color:#9a5b05">1:40</span></div>
+        <div class="sub">since called</div>
+        <div class="team">
+          <div class="pl"><span class="av">DU</span><span class="nm">Diane Uy</span><span class="lv LI">LI</span></div>
+          <div class="pl"><span class="av">EG</span><span class="nm">Eli Go</span><span class="lv HI">HI</span></div>
+          <div class="vs">vs</div>
+          <div class="pl"><span class="av">GS</span><span class="nm">Gab Sy</span><span class="lv N">N</span></div>
+          <div class="miss"><span class="av"><span class="ms" style="font-size:18px">person_off</span></span>Needs 1 more player</div>
+        </div>
+        <div class="act"><button class="btn tint">Fix players</button></div>
+      </div>
+      <div class="ct free">
+        <div class="hd"><span class="no">3</span><span class="st">Free</span></div>
+        <div class="freebox"><div><b>Court is empty</b>Next up: Ana, Rico, Lea, Paolo</div></div>
+        <div class="act"><button class="btn pri"><span class="ms">campaign</span>Call next to court 3</button></div>
+      </div>
+      <div class="ct late">
+        <div class="hd"><span class="no">4</span><span class="st">Over time</span><span class="clk num">17:05</span></div>
+        <div class="sub num">2:05 over 15 min</div>
+        <div class="team">
+          <div class="pl"><span class="av">KL</span><span class="nm">Kim Lim</span><span class="lv A">A</span></div>
+          <div class="pl"><span class="av">RT</span><span class="nm">Ria Tan</span><span class="lv HI">HI</span></div>
+          <div class="vs">vs</div>
+          <div class="pl"><span class="av">JO</span><span class="nm">Jo Ong</span><span class="lv HI">HI</span></div>
+          <div class="pl"><span class="av">PV</span><span class="nm">Pia Vera</span><span class="lv A">A</span></div>
+        </div>
+        <div class="act"><button class="btn pri">Game over</button></div>
+      </div>
+    </div>
+
+    <div class="rail">
+      <div class="nx">
+        <div class="rh"><h3>Up next</h3><span class="mu" style="font-size:14px">2 lined up</span></div>
+        <div class="nxc">
+          <div class="mu" style="font-size:13px;font-weight:600;margin-bottom:4px">1st</div>
+          <div class="row">Ana <span class="lv LI">LI</span> &amp; Rico <span class="lv LI">LI</span> <span class="sep">vs</span> Lea <span class="lv N">N</span> &amp; Paolo <span class="lv HI">HI</span></div>
+        </div>
+        <div class="later">2nd: Tess, Migs, Bea, Jun</div>
+      </div>
+      <div class="wl">
+        <div class="seg"><span class="on">Waiting 5</span><span>Resting 1</span><span>All 14</span></div>
+        <div class="pr"><span class="av">TS</span><span class="t"><b>Tess Santos</b><small>2 games</small></span><span class="wait long num">18m</span><span class="ms chev">chevron_right</span></div>
+        <div class="pr"><span class="av">MG</span><span class="t"><b>Migs Garcia</b><small>2 games</small></span><span class="wait num">11m</span><span class="ms chev">chevron_right</span></div>
+        <div class="pr"><span class="av">BC</span><span class="t"><b>Bea Cruz</b><small>1 game</small></span><span class="wait num">9m</span><span class="ms chev">chevron_right</span></div>
+        <div class="pr"><span class="av">JL</span><span class="t"><b>Jun Lopez <span class="badge" style="background:#fde8e8;color:#b91c1c">No level</span></b><small>0 games · tap to add level</small></span><span class="wait num">4m</span><span class="ms chev">chevron_right</span></div>
+        <div class="pr"><span class="av">OP</span><span class="t"><b>Ola Paz</b><small>3 games</small></span><span class="wait num">2m</span><span class="ms chev">chevron_right</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="legend"><b>Levels</b><span><span class="lv B">B</span> Beginner</span><span><span class="lv N">N</span> Novice</span><span><span class="lv LI">LI</span> Low int.</span><span><span class="lv HI">HI</span> High int.</span><span><span class="lv A">A</span> Advanced</span></div>
+</div>
+<ul class="notes">
+  <li><b>One button per court</b>, worded for the moment: Game over, Call next to court 3, Fix players. The small pencil and swap icons per player are gone; they move into the court sheet (frame 2).</li>
+  <li><b>Court state in words and color</b>: Playing (green), Called (amber), Over time (red), Free (dashed). Big court number and clock, readable from arm's length.</li>
+  <li><b>Header has 4 things.</b> Courts +/−, TV settings, Queue settings, Stop matchmaking, Make a match, Activity and <b>End session</b> go under More, so End session is never one stray tap away.</li>
+  <li><b>Waiting list sorted by wait time</b>, the long wait in red. Row buttons (Hold, Rest, Group, Left) are replaced by tapping the row (frame 3).</li>
+  <li><b>Level legend</b> on screen, so "LI" and "HI" don't need to be memorized.</li>
+</ul>
+
+<!-- ============ 2. COURT SHEET ============ -->
+<div class="cap"><b>2. Tap a court: what can I do here?</b>Called court example. Each choice says what will happen.</div>
+<div class="frame land" style="height:700px">
+  <div class="dim">
+    <div class="sheet">
+      <div class="sh"><b>Court 2</b><span class="st" style="font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:#fdecd3;color:#9a5b05">Called 1:40 ago</span><span class="x"><span class="ms">close</span></span></div>
+      <p class="mu">Diane, Eli and Gab are called. 1 player is missing.</p>
+      <button class="big"><span class="ms">person_add</span><span><b>Fill the empty spot</b><small>Picks the best waiting player. You can change who.</small></span></button>
+      <div class="mu" style="font-size:13px;font-weight:600;margin-top:14px">Or replace someone who isn't here</div>
+      <div class="rep">
+        <button><span class="av" style="width:30px;height:30px">DU</span>Diane Uy<span class="ms">swap_horiz</span></button>
+        <button><span class="av" style="width:30px;height:30px">EG</span>Eli Go<span class="ms">swap_horiz</span></button>
+        <button><span class="av" style="width:30px;height:30px">GS</span>Gab Sy<span class="ms">swap_horiz</span></button>
+      </div>
+      <button class="big"><span class="ms">campaign</span><span><b>Call again on TV</b><small>Shows the pop-up on the TV again</small></span></button>
+      <button class="big main" style="opacity:.5"><span class="ms">sports_tennis</span><span><b>Players are here, start game</b><small>Available when 4 players are set</small></span></button>
+      <button class="btn ghost wide" style="margin-top:8px">Cancel call, players go back to the line</button>
+    </div>
+  </div>
+</div>
+<ul class="notes">
+  <li>A playing court shows: <b>Game over</b> (then Who won? if results are on), <b>Move to another court</b>, <b>Change a player's level</b>.</li>
+  <li>A free court shows: <b>Call next</b>, <b>Close this court</b>. Replaces the − / + courts counter, which staff rarely understood.</li>
+</ul>
+
+<!-- ============ 3. PLAYER SHEET ============ -->
+<div class="cap"><b>3. Tap a player: plain choices with what each one means</b>Replaces Hold / Rest / Group / Left buttons on every row.</div>
+<div class="frame land" style="height:720px">
+  <div class="dim">
+    <div class="sheet">
+      <div class="sh"><span class="av" style="width:52px;height:52px;font-size:16px">TS</span><span><b>Tess Santos</b><br><span class="mu">Waiting 18 min · 2 games · <span class="lv LI">LI</span> Low intermediate</span></span><span class="x"><span class="ms">close</span></span></div>
+      <button class="big"><span class="ms">self_improvement</span><span><b>Taking a break</b><small>Skipped until they come back. Wait time pauses.</small></span></button>
+      <button class="big"><span class="ms">timer</span><span><b>Stepped out for a few minutes</b><small>Keeps their place in line for up to 10 min</small></span></button>
+      <button class="big"><span class="ms">flag</span><span><b>One more game, then going home</b><small>Leaves after their next game</small></span></button>
+      <button class="big"><span class="ms">group</span><span><b>Play with a partner</b><small>Pick who they want to be teamed with</small></span></button>
+      <button class="big warn"><span class="ms">logout</span><span><b>Went home</b><small>Removed from the queue now</small></span></button>
+      <button class="btn tint wide" style="margin-top:12px"><span class="ms">edit</span>Change level</button>
+    </div>
+  </div>
+</div>
+<ul class="notes">
+  <li>Same statuses as today (Rest, Hold, Last game, Group, Left), described by what the player is doing, not system terms.</li>
+  <li>Went home is red and last. "Hold" shows the real hold limit from Queue settings.</li>
+</ul>
+
+<!-- ============ 4. PORTRAIT ============ -->
+<div class="cap"><b>4. Portrait or small tablet: three tabs at the bottom</b>Thumb-reachable. "Up next" stays pinned on top on every tab.</div>
+<div class="frame port">
+  <div class="top">
+    <div><h2>Evening 1</h2><div class="stat num">8 playing · 5 waiting</div></div>
+    <div class="sp"></div>
+    <span class="run"><span class="dot"></span>Running</span>
+    <button class="btn fill" aria-label="More"><span class="ms">more_horiz</span></button>
+  </div>
+  <div class="nxbar"><span class="ms" style="color:#15803d">schedule</span><span><b>Up next:</b> Ana &amp; Rico vs Lea &amp; Paolo</span></div>
+  <div class="courts">
+    <div class="ct play">
+      <div class="hd"><span class="no">1</span><span class="st">Playing</span><span class="clk num">09:12</span></div>
+      <div class="team">
+        <div class="pl"><span class="av">JD</span><span class="nm">Juan dela Cruz</span><span class="lv LI">LI</span></div>
+        <div class="pl"><span class="av">MS</span><span class="nm">Mia S</span><span class="lv A">A</span></div>
+        <div class="vs">vs</div>
+        <div class="pl"><span class="av">BR</span><span class="nm">Ben Reyes</span><span class="lv N">N</span></div>
+        <div class="pl"><span class="av">CT</span><span class="nm">Carlo Tan</span><span class="lv N">N</span></div>
+      </div>
+      <div class="act"><button class="btn pri">Game over</button></div>
+    </div>
+    <div class="ct called">
+      <div class="hd"><span class="no">2</span><span class="st">Called</span></div>
+      <div class="team">
+        <div class="pl"><span class="av">DU</span><span class="nm">Diane Uy</span><span class="lv LI">LI</span></div>
+        <div class="pl"><span class="av">EG</span><span class="nm">Eli Go</span><span class="lv HI">HI</span></div>
+        <div class="vs">vs</div>
+        <div class="pl"><span class="av">GS</span><span class="nm">Gab Sy</span><span class="lv N">N</span></div>
+        <div class="miss"><span class="av"><span class="ms" style="font-size:18px">person_off</span></span>Needs 1 more</div>
+      </div>
+      <div class="act"><button class="btn tint">Fix players</button></div>
+    </div>
+    <div class="ct free" style="min-height:250px">
+      <div class="hd"><span class="no">3</span><span class="st">Free</span></div>
+      <div class="freebox"><div><b>Court is empty</b></div></div>
+      <div class="act"><button class="btn pri"><span class="ms">campaign</span>Call next</button></div>
+    </div>
+    <div class="ct late">
+      <div class="hd"><span class="no">4</span><span class="st">Over time</span><span class="clk num">17:05</span></div>
+      <div class="team">
+        <div class="pl"><span class="av">KL</span><span class="nm">Kim Lim</span><span class="lv A">A</span></div>
+        <div class="pl"><span class="av">RT</span><span class="nm">Ria Tan</span><span class="lv HI">HI</span></div>
+        <div class="vs">vs</div>
+        <div class="pl"><span class="av">JO</span><span class="nm">Jo Ong</span><span class="lv HI">HI</span></div>
+        <div class="pl"><span class="av">PV</span><span class="nm">Pia Vera</span><span class="lv A">A</span></div>
+      </div>
+      <div class="act"><button class="btn pri">Game over</button></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <span class="on"><span class="ms">sports_tennis</span>Courts 4</span>
+    <span><span class="ms">format_list_numbered</span>Up next 2</span>
+    <span><span class="ms">group</span>Players 14</span>
+  </div>
+</div>
+<ul class="notes">
+  <li>Below about 900px wide the main app sidebar collapses to the menu button, so the queue gets the whole screen.</li>
+</ul>
+
+<!-- ============ 5. WORDING ============ -->
+<div class="cap"><b>5. Words: today vs proposed</b></div>
+<table>
+  <tr><th>Today</th><th>Proposed</th><th>Why</th></tr>
+  <tr><td>End and call next / End only / End game</td><td>Game over (asks "Call the next match here?" only when one is ready)</td><td>One button, one question, instead of three buttons to compare</td></tr>
+  <tr><td>Start game / Call again / Cancel call (3 buttons on card)</td><td>Fix players or Start game on the card, the rest in the court sheet</td><td>Fewer choices on the board</td></tr>
+  <tr><td>Rest / Hold</td><td>Taking a break / Stepped out for a few minutes</td><td>Rest vs Hold was the most confused pair</td></tr>
+  <tr><td>Left</td><td>Went home</td><td>"Left" reads like a direction</td></tr>
+  <tr><td>Needs a player + "?"</td><td>Needs 1 more player</td><td>Says what's wrong and how many</td></tr>
+  <tr><td>"15 min" button (queue settings)</td><td>More › Queue settings</td><td>A number alone doesn't look like a button</td></tr>
+  <tr><td>This device runs the queue</td><td>Queue runs on this tablet</td><td>Names the thing they're holding</td></tr>
+  <tr><td>Wider levels chip</td><td>Mixed levels</td><td>Plainer</td></tr>
+</table>
+
+</body>
+</html>

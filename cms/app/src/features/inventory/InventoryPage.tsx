@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { orderBy, query, where, limit } from "firebase/firestore";
-import { marginPct, peso, soldBy, stockStatus, todayISO, isoPlus, type MenuItem } from "@pm/shared";
+import { groupVariants, marginPct, peso, soldBy, stockStatus, todayISO, isoPlus, type MenuItem, type StockStatus } from "@pm/shared";
 import { Banner, Button, Field, Icon, Segmented, Sheet, toast } from "@pm/ui";
 import { col, useLive } from "@/data/live";
 import { useLiveQuery } from "@/data/useQuery";
@@ -12,6 +12,7 @@ import { RestockSheet, SourcePicker } from "./RestockSheet";
 type P = MenuItem & { id: string };
 const ST: Record<string, [string, string]> = { ok: ["In stock", "text-accent"], low: ["Low", "text-warn"], out: ["Out", "text-danger"], neg: ["Negative", "text-danger"] };
 const MV: Record<string, string> = { sale: "Sold", void_return: "Void returned", restock: "Restock", restock_edit: "Restock edited", restock_void: "Restock voided", spoilage: "Spoilage or loss", correction: "Counted" };
+const WORST: StockStatus[] = ["neg", "out", "low", "ok"];
 const ts = (t?: { toMillis(): number } | null) => (t ? new Date(t.toMillis()).toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "now");
 
 /** Inventory: stock on hand, restocks and adjustments (V1 admin Inventory). `tab` is inv (POS) or a_inv (admin). */
@@ -23,6 +24,7 @@ export function InventoryPage({ tab = "a_inv" }: { tab?: "inv" | "a_inv" }) {
   const [cat, setCat] = useState("all");
   const [st, setSt] = useState("all");
   const [item, setItem] = useState<P | null>(null);
+  const [shut, setShut] = useState<string[]>([]);
   const [rs, setRs] = useState<{ ex: Restock | null; pre?: string } | null>(null);
   const [rv, setRv] = useState<Restock | null>(null);
   const [from, setFrom] = useState(isoPlus(todayISO(), -30)), [to, setTo] = useState(todayISO());
@@ -37,6 +39,17 @@ export function InventoryPage({ tab = "a_inv" }: { tab?: "inv" | "a_inv" }) {
   const value = tracked.reduce((s, p) => s + Math.max(0, p.stockQty ?? 0) * (p.lastCost ?? 0), 0);
   const lows = tracked.filter((p) => stockStatus(p) === "low").length, outs = tracked.filter((p) => ["out", "neg"].includes(stockStatus(p))).length;
 
+  const row = (p: P, size?: string) => { const s = stockStatus(p), m = marginPct(p); return (
+              <tr key={p.id} onClick={() => setItem(p)} className="cursor-pointer border-t border-line hover:bg-bg">
+                <td className={`py-2.5 pr-3.5 ${size ? "pl-12" : "pl-3.5"}`}><b className="font-medium">{size ?? p.name}</b>{size ? null : <div className="text-[13px] text-muted">{cn(p.categoryId)}</div>}</td>
+                <td className="num px-3.5 text-right font-semibold">{p.stockQty ?? 0}</td>
+                <td className={`px-3.5 text-[14px] font-medium ${ST[s]![1]}`}>{ST[s]![0]}</td>
+                <td className="num px-3.5 text-right">{p.lastCost != null ? peso(p.lastCost) : "—"}</td>
+                <td className="num px-3.5 text-right">{peso(p.price)}</td>
+                <td className={`num px-3.5 text-right ${m != null && m < 0 ? "text-danger" : ""}`}>{m != null ? `${m}%` : "—"}</td>
+                <td className="num px-3.5 text-right">{orders.loading ? "…" : sold[p.id] ?? 0}</td>
+                <td className="px-3.5 text-[14px] text-muted">{p.lastRestockAt ?? "—"}</td>
+              </tr>); };
   return (
     <div className="mx-auto max-w-6xl px-5 py-5">
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -72,17 +85,15 @@ export function InventoryPage({ tab = "a_inv" }: { tab?: "inv" | "a_inv" }) {
         <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border">
           <table className="w-full min-w-[720px] text-[15px]">
             <thead><tr className="bg-bg text-left text-[13px] text-muted">{["Item", "On hand", "Status", "Last cost", "Price", "Margin", "Sold, 30 days", "Last restock"].map((h, i) => <th key={h} className={`h-11 px-3.5 font-semibold ${i && i !== 2 && i !== 7 ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
-            <tbody>{list.map((p) => { const s = stockStatus(p), m = marginPct(p); return (
-              <tr key={p.id} onClick={() => setItem(p)} className="cursor-pointer border-t border-line hover:bg-bg">
-                <td className="px-3.5 py-2.5"><b className="font-medium">{p.name}</b><div className="text-[13px] text-muted">{cn(p.categoryId)}</div></td>
-                <td className="num px-3.5 text-right font-semibold">{p.stockQty ?? 0}</td>
+            <tbody>{groupVariants(list).flatMap((g) => "kind" in g ? [(() => { const s = WORST.find((w) => g.sizes.some((p) => stockStatus(p) === w))!, open = !shut.includes(g.key); return (
+              <tr key={g.key} onClick={() => setShut(open ? [...shut, g.key] : shut.filter((k) => k !== g.key))} className="cursor-pointer border-t border-line bg-bg" aria-expanded={open}>
+                <td className="px-3.5 py-2.5"><b className="font-semibold"><Icon name={open ? "expand_more" : "chevron_right"} size={20} className="mr-1 align-[-5px] text-muted" />{g.group}</b><div className="pl-6 text-[13px] text-muted">{cn(g.categoryId)}, {g.sizes.length} sizes</div></td>
+                <td className="num px-3.5 text-right font-semibold">{g.sizes.reduce((t, p) => t + (p.stockQty ?? 0), 0)}</td>
                 <td className={`px-3.5 text-[14px] font-medium ${ST[s]![1]}`}>{ST[s]![0]}</td>
-                <td className="num px-3.5 text-right">{p.lastCost != null ? peso(p.lastCost) : "—"}</td>
-                <td className="num px-3.5 text-right">{peso(p.price)}</td>
-                <td className={`num px-3.5 text-right ${m != null && m < 0 ? "text-danger" : ""}`}>{m != null ? `${m}%` : "—"}</td>
-                <td className="num px-3.5 text-right">{orders.loading ? "…" : sold[p.id] ?? 0}</td>
-                <td className="px-3.5 text-[14px] text-muted">{p.lastRestockAt ?? "—"}</td>
-              </tr>); })}
+                <td colSpan={3} />
+                <td className="num px-3.5 text-right">{orders.loading ? "…" : g.sizes.reduce((t, p) => t + (sold[p.id] ?? 0), 0)}</td>
+                <td />
+              </tr>); })(), ...(shut.includes(g.key) ? [] : g.sizes.map((p) => row(p, p.variant!.label)))] : [row(g)])}
               {!list.length ? <tr><td colSpan={8} className="p-8 text-center text-muted">{tracked.length ? "No items match. Clear the search or filters." : 'No tracked items yet. Turn on "Track stock" for a product in Menu.'}</td></tr> : null}
             </tbody>
           </table>
